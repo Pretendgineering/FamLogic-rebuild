@@ -14,7 +14,13 @@ import org.famlogic.core.api.infrastructure.ApiClient
 import org.famlogic.core.api.infrastructure.ClientException
 import org.famlogic.core.api.models.AddHealthEntryRequest
 import org.famlogic.core.api.models.EditHealthEntryRequest
+import org.famlogic.core.api.models.AddHealthAppointmentRequest
+import org.famlogic.core.api.models.AddHealthIllnessRequest
+import org.famlogic.core.api.models.EditHealthAppointmentRequest
+import org.famlogic.core.api.models.EditHealthIllnessRequest
+import org.famlogic.core.api.models.HealthAppointment
 import org.famlogic.core.api.models.HealthEntry
+import org.famlogic.core.api.models.HealthIllness
 import org.famlogic.core.calendar.WallTime
 import org.famlogic.core.session.ApiProblem
 import org.famlogic.core.session.ShellProblem
@@ -26,6 +32,15 @@ interface HealthBackend {
     suspend fun addEntry(groupId: String, f: EntryForm) { throw ShellProblem("This cannot be done yet.") }
     suspend fun editEntry(groupId: String, e: HealthEntry, f: EntryForm) { throw ShellProblem("This cannot be done yet.") }
     suspend fun deleteEntry(groupId: String, entryId: String) { throw ShellProblem("This cannot be done yet.") }
+    suspend fun visits(groupId: String): List<HealthAppointment> = emptyList()
+    suspend fun addVisit(groupId: String, f: VisitForm) { throw ShellProblem("This cannot be done yet.") }
+    suspend fun editVisit(groupId: String, a: HealthAppointment, f: VisitForm) { throw ShellProblem("This cannot be done yet.") }
+    suspend fun markVisit(groupId: String, a: HealthAppointment, done: Boolean) { throw ShellProblem("This cannot be done yet.") }
+    suspend fun deleteVisit(groupId: String, id: String) { throw ShellProblem("This cannot be done yet.") }
+    suspend fun illnesses(groupId: String): List<HealthIllness> = emptyList()
+    suspend fun addIllness(groupId: String, f: IllnessForm) { throw ShellProblem("This cannot be done yet.") }
+    suspend fun editIllness(groupId: String, i: HealthIllness, f: IllnessForm) { throw ShellProblem("This cannot be done yet.") }
+    suspend fun deleteIllness(groupId: String, id: String) { throw ShellProblem("This cannot be done yet.") }
 }
 
 object NoHealthBackend : HealthBackend
@@ -73,6 +88,26 @@ class ApiHealthBackend(baseUrl: String, client: Call.Factory = ApiClient.default
     }
     override suspend fun deleteEntry(groupId: String, entryId: String) { guarded { api.deleteHealthEntry(groupId, entryId) } }
 
+    override suspend fun visits(groupId: String) = guarded { api.listHealthAppointments(groupId).appointments }
+    override suspend fun addVisit(groupId: String, f: VisitForm) {
+        guarded { api.addHealthAppointment(groupId, AddHealthAppointmentRequest(title = f.title.trim(), changeId = newChangeId(), day = f.day, questions = f.questions.map { it.trim() }.filter { it.isNotEmpty() }, notes = f.notes.trim())) }
+    }
+    override suspend fun editVisit(groupId: String, a: HealthAppointment, f: VisitForm) {
+        guarded { api.editHealthAppointment(groupId, a.id, EditHealthAppointmentRequest(baseRevision = a.revision, changeId = newChangeId(), title = f.title.trim(), day = f.day, questions = f.questions.map { it.trim() }.filter { it.isNotEmpty() }, notes = f.notes.trim())) }
+    }
+    override suspend fun markVisit(groupId: String, a: HealthAppointment, done: Boolean) {
+        guarded { api.editHealthAppointment(groupId, a.id, EditHealthAppointmentRequest(baseRevision = a.revision, changeId = newChangeId(), done = done)) }
+    }
+    override suspend fun deleteVisit(groupId: String, id: String) { guarded { api.deleteHealthAppointment(groupId, id) } }
+    override suspend fun illnesses(groupId: String) = guarded { api.listHealthIllnesss(groupId).illnesses }
+    override suspend fun addIllness(groupId: String, f: IllnessForm) {
+        guarded { api.addHealthIllness(groupId, AddHealthIllnessRequest(title = f.title.trim(), started = f.started, changeId = newChangeId(), ended = f.ended, log = f.log.filter { it.text.isNotBlank() })) }
+    }
+    override suspend fun editIllness(groupId: String, i: HealthIllness, f: IllnessForm) {
+        guarded { api.editHealthIllness(groupId, i.id, EditHealthIllnessRequest(baseRevision = i.revision, changeId = newChangeId(), title = f.title.trim(), started = f.started, ended = f.ended, log = f.log.filter { it.text.isNotBlank() })) }
+    }
+    override suspend fun deleteIllness(groupId: String, id: String) { guarded { api.deleteHealthIllness(groupId, id) } }
+
     private suspend fun <T> guarded(block: suspend () -> T): T = try {
         block()
     } catch (e: IOException) {
@@ -110,6 +145,9 @@ class HealthModel(
     private val clock: () -> Instant = Instant::now,
     private val zone: ZoneId = ZoneId.systemDefault(),
 ) {
+    /** Visit notes and illness episodes sit beside the log and open and clear with it. */
+    val visits = VisitNotesModel(backend, scope, onSignedOut)
+    val illness = IllnessModel(backend, scope, onSignedOut, clock, zone)
     private val _state = MutableStateFlow(HealthState())
     val state: StateFlow<HealthState> = _state
     private var groupId: String? = null
@@ -117,9 +155,11 @@ class HealthModel(
     fun open(groupId: String) {
         if (this.groupId != groupId) _state.value = HealthState()
         this.groupId = groupId
+        visits.open(groupId)
+        illness.open(groupId)
         reload()
     }
-    fun clear() { groupId = null; _state.value = HealthState() }
+    fun clear() { groupId = null; _state.value = HealthState(); visits.clear(); illness.clear() }
     fun reload() { scope.launch { load() } }
 
     private fun fail(e: ShellProblem, fallback: String) {
