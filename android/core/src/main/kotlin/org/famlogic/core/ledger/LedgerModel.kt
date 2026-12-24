@@ -15,6 +15,7 @@ import org.famlogic.core.api.infrastructure.ClientException
 import org.famlogic.core.api.models.LedgerAccount
 import org.famlogic.core.api.models.LedgerAccountRequest
 import org.famlogic.core.api.models.LedgerCategory
+import org.famlogic.core.api.models.LedgerCategoryRequest
 import org.famlogic.core.api.models.LedgerCurrency
 import org.famlogic.core.api.models.LedgerCurrencyTotal
 import org.famlogic.core.api.models.LedgerTransaction
@@ -53,6 +54,7 @@ interface LedgerBackend {
     suspend fun categories(groupId: String): List<LedgerCategory>
     suspend fun transactions(groupId: String, accountId: String): List<LedgerTransaction>
     suspend fun createAccount(groupId: String, request: LedgerAccountRequest)
+    suspend fun createCategory(groupId: String, request: LedgerCategoryRequest)
     suspend fun addTransaction(groupId: String, request: LedgerTransactionRequest)
     suspend fun deleteTransaction(groupId: String, transactionId: String)
 }
@@ -62,6 +64,7 @@ object NoLedgerBackend : LedgerBackend {
     override suspend fun categories(groupId: String): List<LedgerCategory> = emptyList()
     override suspend fun transactions(groupId: String, accountId: String): List<LedgerTransaction> = emptyList()
     override suspend fun createAccount(groupId: String, request: LedgerAccountRequest) = error("no server")
+    override suspend fun createCategory(groupId: String, request: LedgerCategoryRequest) = error("no server")
     override suspend fun addTransaction(groupId: String, request: LedgerTransactionRequest) = error("no server")
     override suspend fun deleteTransaction(groupId: String, transactionId: String) = error("no server")
 }
@@ -72,6 +75,7 @@ class ApiLedgerBackend(baseUrl: String, client: Call.Factory = ApiClient.default
     override suspend fun categories(groupId: String) = guarded { api.listLedgerCategories(groupId).categories }
     override suspend fun transactions(groupId: String, accountId: String) = guarded { api.listLedgerTransactions(groupId, accountId = accountId).transactions }
     override suspend fun createAccount(groupId: String, request: LedgerAccountRequest) { guarded { api.createLedgerAccount(groupId, request) } }
+    override suspend fun createCategory(groupId: String, request: LedgerCategoryRequest) { guarded { api.createLedgerCategory(groupId, request) } }
     override suspend fun addTransaction(groupId: String, request: LedgerTransactionRequest) { guarded { api.addLedgerTransaction(groupId, request) } }
     override suspend fun deleteTransaction(groupId: String, transactionId: String) { guarded { api.deleteLedgerTransaction(groupId, transactionId) } }
 
@@ -187,6 +191,8 @@ class LedgerModel(
 
     fun back() = _state.update { it.copy(openId = null, transactions = emptyList(), form = null, error = "") }
     fun cancel() = _state.update { it.copy(form = null, error = "") }
+    /** Re-read accounts and categories, for the parts of Budget that change them. */
+    fun refresh() { scope.launch { load() } }
     fun edit(f: LedgerForm) = _state.update { it.copy(form = f) }
     fun startAccount() = _state.update { it.copy(form = LedgerForm.AddAccount()) }
 
@@ -235,6 +241,24 @@ class LedgerModel(
                 }
             } catch (e: ShellProblem) { failed = true; problem(e, "That did not work.") }
             _state.update { it.copy(busy = false, form = if (failed) it.form else null) }
+            val keep = _state.value.error.takeIf { failed }
+            load()
+            if (keep != null) _state.update { it.copy(error = keep) }
+        }
+    }
+
+    /** A new category from a name and whether it is for money in or out; the list reloads so it shows at once. */
+    fun addCategory(name: String, income: Boolean) {
+        val g = groupId ?: return
+        if (name.isBlank()) return
+        _state.update { it.copy(busy = true, error = "") }
+        scope.launch {
+            val b = backend() ?: return@launch
+            var failed = false
+            try {
+                b.createCategory(g, LedgerCategoryRequest(name = name.trim(), flow = if (income) LedgerCategoryRequest.Flow.income else LedgerCategoryRequest.Flow.expense, changeId = UUID.randomUUID().toString()))
+            } catch (e: ShellProblem) { failed = true; problem(e, "That did not work.") }
+            _state.update { it.copy(busy = false) }
             val keep = _state.value.error.takeIf { failed }
             load()
             if (keep != null) _state.update { it.copy(error = keep) }

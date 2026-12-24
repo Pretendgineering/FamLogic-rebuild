@@ -37,6 +37,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+object NoPanels {
+    val budgets = org.famlogic.core.ledger.BudgetsModel({ org.famlogic.core.ledger.NoBudgetsBackend }, CoroutineScope(Dispatchers.Unconfined), { 2 })
+    val goals = org.famlogic.core.ledger.GoalsModel({ org.famlogic.core.ledger.NoGoalsBackend }, CoroutineScope(Dispatchers.Unconfined), { 2 })
+}
+
 /** The Cedar household's ledger: made-up people and amounts only. */
 class FakeLedger : LedgerBackend by NoLedgerBackend {
     val log = mutableListOf<String>()
@@ -60,6 +65,7 @@ class FakeLedger : LedgerBackend by NoLedgerBackend {
         fail?.let { throw org.famlogic.core.session.ShellProblem(it) }
         log += "account ${request.name} ${request.kind.value} ${request.currency} ${request.opening} ${request.changeId.isNotEmpty()}"
     }
+    override suspend fun createCategory(groupId: String, request: org.famlogic.core.api.models.LedgerCategoryRequest) { log += "category ${request.name} ${request.flow.value}" }
     override suspend fun addTransaction(groupId: String, request: LedgerTransactionRequest) {
         fail?.let { throw org.famlogic.core.session.ShellProblem(it) }
         log += "txn ${request.accountId} ${request.amount} ${request.payee} ${request.date} ${request.categoryId} ${request.status?.value}"
@@ -78,7 +84,7 @@ class LedgerTest {
 
     @Test fun accountsShowTheirOwnCurrencyAndNeverAddAcrossCurrencies() {
         val m = model(FakeLedger())
-        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(m) } }
+        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(m, NoPanels.budgets, NoPanels.goals) } }
         rule.onNodeWithText("Cedar checking").assertExists()
         // Each shows on its account's row and once in the balances, each in its own currency.
         assertEquals(2, rule.onAllNodesWithText("956.79 USD", substring = true).fetchSemanticsNodes().size)
@@ -91,7 +97,7 @@ class LedgerTest {
     @Test fun addingAnAccountReadsTheOpeningBalanceInItsCurrency() {
         val b = FakeLedger()
         val m = model(b)
-        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(m) } }
+        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(m, NoPanels.budgets, NoPanels.goals) } }
         rule.onNodeWithText("Add an account").performClick()
         assertFalse(m.canSave(m.state.value.form))
         rule.onNodeWithContentDescription("Account name").performTextReplacement("Lake savings")
@@ -115,7 +121,7 @@ class LedgerTest {
     @Test fun anAccountOpensWithItsEntriesAndAMoneyOutEntryIsSavedNegative() {
         val b = FakeLedger()
         val m = model(b)
-        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(m) } }
+        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(m, NoPanels.budgets, NoPanels.goals) } }
         rule.onNodeWithText("Cedar checking").performClick()
         rule.onNodeWithText("Corner market, 2026-12-20").assertExists()
         rule.onNodeWithText("\u221243.21 USD, pending, Groceries", substring = true).assertExists()
@@ -169,7 +175,7 @@ class LedgerTest {
     @Test fun anEntryCanBeDeleted() {
         val b = FakeLedger()
         val m = model(b)
-        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(m) } }
+        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(m, NoPanels.budgets, NoPanels.goals) } }
         rule.onNodeWithText("Cedar checking").performClick()
         rule.onNodeWithText("Delete Corner market, 2026-12-20").performClick()
         assertEquals(listOf("delete t1"), b.log)
@@ -178,14 +184,14 @@ class LedgerTest {
 
     @Test fun emptyLedgerSaysSo() {
         val m = model(FakeLedger().also { it.accounts.clear() })
-        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(m) } }
+        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(m, NoPanels.budgets, NoPanels.goals) } }
         rule.onNodeWithText("No accounts yet").assertExists()
     }
 
     @Test fun picturesInEasyDarkAndTablet() {
         val m = model(FakeLedger())
         m.show("a1")
-        rule.setContent { FamTheme(UiPrefs(mode = UiMode.Easy, scheme = SchemePref.Dark)) { LedgerCard(m) } }
+        rule.setContent { FamTheme(UiPrefs(mode = UiMode.Easy, scheme = SchemePref.Dark)) { LedgerCard(m, NoPanels.budgets, NoPanels.goals) } }
         shot("entries-easy-dark")
     }
 }

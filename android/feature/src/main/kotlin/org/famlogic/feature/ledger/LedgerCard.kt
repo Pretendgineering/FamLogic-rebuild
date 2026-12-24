@@ -6,9 +6,14 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import org.famlogic.core.api.models.LedgerAccountRequest
+import org.famlogic.core.ledger.BudgetsModel
+import org.famlogic.core.ledger.GoalsModel
 import org.famlogic.core.ledger.LedgerForm
 import org.famlogic.core.ledger.LedgerModel
 import org.famlogic.core.ledger.LedgerState
@@ -25,16 +30,32 @@ import org.famlogic.core.ui.FamDateTimeField
 import org.famlogic.core.ui.FamField
 import org.famlogic.core.ui.FamCheckLine
 import org.famlogic.core.ui.FamSkeleton
+import org.famlogic.core.ui.NavItem
+import org.famlogic.core.ui.FamTabs
 import org.famlogic.core.ui.FamText
 import org.famlogic.core.ui.FamTextStyle
 
-/** Budget on Android, the accounts part: my accounts with a balance in each one's own currency, and the entries in each. Never a total across currencies. */
+/** Budget on Android: my accounts, budgets and goals, one tab each, all in the person's own ledger. Never a total across currencies. */
+@Composable
+fun LedgerCard(model: LedgerModel, budgets: BudgetsModel, goals: GoalsModel) {
+    var tab by rememberSaveable { mutableStateOf("accounts") }
+    FamCard(title = "Budget") {
+        FamTabs(listOf(NavItem("accounts", "Accounts", emptyList()), NavItem("budgets", "Budgets", emptyList()), NavItem("goals", "Goals", emptyList())), tab, { tab = it })
+        when (tab) {
+            "budgets" -> BudgetsPanel(budgets, model)
+            "goals" -> GoalsPanel(goals, model)
+            else -> AccountsPanel(model)
+        }
+    }
+}
+
+/** The accounts part: my accounts with a balance in each one's own currency, and the entries in each. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LedgerCard(model: LedgerModel) {
+private fun AccountsPanel(model: LedgerModel) {
     val s by model.state.collectAsState()
     val c = Fam.colors
-    FamCard(title = "Budget") {
+    run {
         if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
         val f = s.form
         val ok = model.canSave(f)

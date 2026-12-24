@@ -70,6 +70,8 @@ interface ShellBackend {
     val mySettings: org.famlogic.core.notices.SettingsBackend get() = org.famlogic.core.notices.NoSettingsBackend
     val pantry: org.famlogic.core.pantry.PantryBackend get() = org.famlogic.core.pantry.NoPantryBackend
     val ledger: org.famlogic.core.ledger.LedgerBackend get() = org.famlogic.core.ledger.NoLedgerBackend
+    val budgets: org.famlogic.core.ledger.BudgetsBackend get() = org.famlogic.core.ledger.NoBudgetsBackend
+    val goals: org.famlogic.core.ledger.GoalsBackend get() = org.famlogic.core.ledger.NoGoalsBackend
     val board: org.famlogic.core.board.BoardBackend get() = org.famlogic.core.board.NoBoardBackend
     val pictures: org.famlogic.core.photos.PicturesBackend get() = org.famlogic.core.photos.NoPicturesBackend
     val meals: org.famlogic.core.meals.MealsBackend get() = org.famlogic.core.meals.NoMealsBackend
@@ -179,6 +181,8 @@ class ApiBackend(
     override val mySettings = org.famlogic.core.notices.ApiSettingsBackend(baseUrl, client)
     override val pantry = org.famlogic.core.pantry.ApiPantryBackend(baseUrl, client)
     override val ledger = org.famlogic.core.ledger.ApiLedgerBackend(baseUrl, client)
+    override val budgets = org.famlogic.core.ledger.ApiBudgetsBackend(baseUrl, client)
+    override val goals = org.famlogic.core.ledger.ApiGoalsBackend(baseUrl, client)
     override val board = org.famlogic.core.board.ApiBoardBackend(baseUrl, client)
     override val pictures = org.famlogic.core.photos.ApiPicturesBackend(baseUrl, client)
     override val meals = org.famlogic.core.meals.ApiMealsBackend(baseUrl, client)
