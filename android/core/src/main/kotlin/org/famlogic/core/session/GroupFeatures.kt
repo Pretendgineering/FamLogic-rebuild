@@ -25,6 +25,7 @@ enum class GroupFeature(val label: String, val hint: String, val area: String? =
     Contacts("Contacts", "Shared address book", section = GroupSection.People),
     Maintenance("Maintenance", "Home, vehicles and renewals", "maintenance", section = GroupSection.Household),
     Trips("Trips", "Plan a trip and its itinerary", "trips", section = GroupSection.Household),
+    Ledger("Budget", "Your own private accounts and transactions", "ledger", section = GroupSection.Household),
     Cameras("Cameras", "Pictures from home cameras, when you are allowed to see them", section = GroupSection.Safety),
     ScreenTime("Screen time", "Devices, app rules and requests for a child's phone", "launcher", section = GroupSection.Safety),
     Vault("Vault", "Sealed family documents", groupAdminOnly = true, section = GroupSection.Account),

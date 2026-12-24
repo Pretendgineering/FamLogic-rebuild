@@ -472,6 +472,10 @@ private fun GroupPart(feature: GroupFeature, active: GroupMembership, state: She
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.pantry.open(active.groupId) }
             org.famlogic.feature.pantry.PantryCard(model.pantry)
         }
+        GroupFeature.Ledger -> {
+            LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.ledger.open(active.groupId) }
+            org.famlogic.feature.ledger.LedgerCard(model.ledger)
+        }
         GroupFeature.Recipes -> {
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.recipes.open(active.groupId) }
             org.famlogic.feature.recipes.RecipesCard(model.recipes)
