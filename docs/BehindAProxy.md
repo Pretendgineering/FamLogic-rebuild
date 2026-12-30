@@ -79,7 +79,12 @@ Cloudflare also sees all your traffic. That is the price of the free protection;
 
 Many households keep FamLogic reachable only from the home network on purpose, usually with a proxy access list that allows only home addresses (for example 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12), or a country or address block for everything else. That is a good setup, and it works with the Android app, with two things to know.
 
-**A phone on mobile data is outside the house.** The proxy sees the phone's mobile address, not a home address, and the access list refuses it. Depending on the proxy, the refusal is a 403 or a closed connection. The app cannot tell this apart from a broken server, so it reports a network or access error. The fix is not to loosen the list but to make the phone look like it is at home, in one of two ways:
+**A phone on mobile data is outside the house.** The proxy sees the phone's mobile address, not a home address, and the access list refuses it. What the app says depends on how the proxy refuses:
+
+- **A bare 403 or 401** (an access list or a login wall, with no FamLogic answer in it). Newer versions of the app, from the release after 30 December 2026, say on opening: "The server's address refused this phone. Some homes only allow the server on home Wi-Fi or over a VPN." Your sign-in is kept and nothing is lost; it works again once the phone is on that network. Older versions show a general "cannot reach the server" line.
+- **A closed connection with no answer** (for example NPMplus's 444, or a firewall drop) or **an error or web page** from the proxy. The app cannot tell these from a server that is down, so it says it cannot reach the server.
+
+The fix is not to loosen the list but to make the phone look like it is at home, in one of two ways:
 
 1. **Reach the proxy through a VPN.** Put the phone on a private network that reaches home: Tailscale, WireGuard, or your router's VPN. Over the VPN the proxy sees a home or VPN address, which the list allows. Allow the VPN's range in the access list if the proxy sees it as a different address (Tailscale uses 100.64.0.0/10). Turn on the VPN, or "always on" for it, on each family phone. [RemoteAccess.md](RemoteAccess.md) covers Tailscale.
 2. **Use the same name inside and outside.** Give the proxy a name such as `famlogic.example.test` with a real certificate, and use that one name in the app. Outside the house the name does not reach anything (or, with a VPN, reaches it); inside, local DNS (the router, Pi-hole, AdGuard Home or your DNS server) answers with the proxy's home address. The phone is then at home whenever it is on the house Wi-Fi and uses the same address everywhere else.
