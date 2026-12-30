@@ -2,6 +2,7 @@
 // so a number never changes through rounding or conversion.
 import type { HealthEntry } from '../api/client';
 import { clockHour12 } from '../lib/clockPref.svelte';
+import { appLocale } from '../lib/locale.svelte';
 
 export const metrics: { id: string; label: string; units: string[] }[] = [
   { id: 'weight', label: 'Weight', units: ['kg', 'lb', 'st'] },
@@ -43,7 +44,7 @@ export function headline(e: HealthEntry): string {
 export function when(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
+  return d.toLocaleString(appLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
 }
 
 /** A datetime-local value for an RFC 3339 time, in the person's own zone. */

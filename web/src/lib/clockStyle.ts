@@ -1,3 +1,4 @@
+import { appLocale } from './locale.svelte';
 // The person's own clock style (the "display.clock_style" setting): "12" (the default, as the clock always was),
 // "24", or "phone" to follow the device.
 
@@ -15,7 +16,7 @@ export const hour24For = (style: ClockStyle, tileChoice: boolean | undefined, de
 
 export const deviceUses24 = (): boolean => {
   try {
-    return new Intl.DateTimeFormat([], { hour: 'numeric' }).resolvedOptions().hourCycle?.startsWith('h2') === true;
+    return new Intl.DateTimeFormat(appLocale(), { hour: 'numeric' }).resolvedOptions().hourCycle?.startsWith('h2') === true;
   } catch {
     return false;
   }

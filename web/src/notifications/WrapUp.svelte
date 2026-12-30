@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { appLocale } from '../lib/locale.svelte';
   // The end-of-day wrap-up for grown-ups: off until a person turns it on for themselves. At the hour they pick they get
   // one notice that holds no content, and the day's counts are read here. It changes nothing. A younger person is not
   // offered it: the server refuses it, and the section stays out of sight.
@@ -15,7 +16,7 @@
   let error = $state('');
   let busy = $state(false);
   const hours = Array.from({ length: 24 }, (_, h) => h);
-  const hourText = (h: number) => new Date(2026, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric', hour12: clockHour12() });
+  const hourText = (h: number) => new Date(2026, 0, 1, h).toLocaleTimeString(appLocale(), { hour: 'numeric', hour12: clockHour12() });
 
   async function load() {
     try {

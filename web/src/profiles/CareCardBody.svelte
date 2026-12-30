@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { appLocale } from '../lib/locale.svelte';
   import { clockHour12 } from '../lib/clockPref.svelte';
   // What a caregiver sees. The recipient page and the manager's preview both use this,
   // so the preview is the same thing, not a lookalike.
   import type { CareCardView } from '../api/client';
   import { sectionTitle } from './kinds';
   let { view }: { view: CareCardView } = $props();
-  const until = $derived(new Date(view.expiresAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short', hour12: clockHour12() }));
+  const until = $derived(new Date(view.expiresAt).toLocaleString(appLocale(), { dateStyle: 'medium', timeStyle: 'short', hour12: clockHour12() }));
 </script>
 
 <div class={view.allowPrint ? 'care' : 'care noprint'}>

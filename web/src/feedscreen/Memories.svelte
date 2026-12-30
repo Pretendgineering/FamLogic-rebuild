@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { appLocale } from '../lib/locale.svelte';
   // Memories: posts from earlier years that fall on today's date. They are read under today's
   // access rules, and a person can turn them off or hide one post, one person's posts or this
   // day of the year. Hiding changes only their own Memories and never touches a post.
@@ -60,7 +61,7 @@
       <ul>
         {#each data.posts as p (p.id)}
           <li>
-            <div class="meta"><strong>{nameOf(p.author)}</strong> <span class="quiet">{yearsAgo(p.posted, date)}, {new Date(p.posted).toLocaleDateString([], { dateStyle: 'long' })}</span></div>
+            <div class="meta"><strong>{nameOf(p.author)}</strong> <span class="quiet">{yearsAgo(p.posted, date)}, {new Date(p.posted).toLocaleDateString(appLocale(), { dateStyle: 'long' })}</span></div>
             <p class="body">{p.text}</p>
             <div class="acts">
               <button class="link" type="button" onclick={() => hidePost(p)}>Hide this memory</button>
