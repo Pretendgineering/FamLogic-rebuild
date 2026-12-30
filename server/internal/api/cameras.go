@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 
 	"github.com/pretendgineering/famlogic/server/internal/cameras"
@@ -33,6 +34,12 @@ type CameraAlertService interface {
 	MapCamera(ctx context.Context, a records.Actor, cameraID, frigateName string) error
 	AlertPrefs(ctx context.Context, a records.Actor) (cameras.AlertPrefs, error)
 	SetAlertPrefs(ctx context.Context, a records.Actor, p cameras.AlertPrefs) (cameras.AlertPrefs, error)
+}
+
+// CameraPopupService is camera events popping up on a shared screen. A camera service that has it gets these routes too.
+type CameraPopupService interface {
+	SetDisplayPopup(ctx context.Context, a records.Actor, cameraID, displayID string, on bool) error
+	DisplayPopups(ctx context.Context, a records.Actor, cameraID string) ([]string, error)
 }
 
 func apiFrigate(i cameras.FrigateInfo) CameraFrigate {
@@ -240,8 +247,31 @@ func cameraRoutes(mux *http.ServeMux, id Identity, gs Groups, cs CameraService) 
 			fail(w, err)
 			return
 		}
-		writeJSON(w, http.StatusOK, CameraDisplayList{DisplayIds: list})
+		out := CameraDisplayList{DisplayIds: list}
+		if pp, ok := cs.(CameraPopupService); ok {
+			pops, err := pp.DisplayPopups(r.Context(), a, r.PathValue("cameraId"))
+			if err != nil {
+				fail(w, err)
+				return
+			}
+			out.PopupDisplayIds = &pops
+		}
+		writeJSON(w, http.StatusOK, out)
 	})
+	if pp, ok := cs.(CameraPopupService); ok {
+		route("PUT "+g+"/{cameraId}/displays/{displayId}/popup", true, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+			var in CameraPopupRequest
+			if err := json.NewDecoder(io.LimitReader(r.Body, 1<<10)).Decode(&in); err != nil {
+				writeError(w, http.StatusBadRequest, "that is not a valid request")
+				return
+			}
+			if err := pp.SetDisplayPopup(r.Context(), a, r.PathValue("cameraId"), r.PathValue("displayId"), in.Enabled); err != nil {
+				fail(w, err)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+		})
+	}
 	route("PUT "+g+"/{cameraId}/displays/{displayId}", true, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
 		if err := cs.GrantDisplay(r.Context(), a, r.PathValue("cameraId"), r.PathValue("displayId")); err != nil {
 			fail(w, err)

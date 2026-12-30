@@ -10893,6 +10893,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/cameras/{cameraId}/displays/{displayId}/popup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                cameraId: string;
+                displayId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Let a camera's events pop up on a shared screen
+         * @description Only a group admin, and only for a screen already granted this camera. Separate from showing the camera in a tile and off until turned on. Taking the screen's grant back also ends it.
+         */
+        put: operations["setCameraDisplayPopup"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups/{groupId}/cameras/{cameraId}/displays/{displayId}": {
         parameters: {
             query?: never;
@@ -11321,6 +11345,48 @@ export interface paths {
          * @description Called with the screen's own token. Answers only if the screen's settings list cameras. Lists only the cameras an admin granted to this one screen, with their names and nothing else.
          */
         get: operations["getDisplayCameras"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/display/camera-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Camera events that may pop up on this screen
+         * @description Called with the screen's own token. Returns only events for cameras an admin turned pop-ups on for this one screen, and only recent ones. With no `after` (0 is a real point) it returns none and the cursor for now, so a screen that has just started never replays. Carries a camera name and a kind of object, never a picture.
+         */
+        get: operations["getDisplayCameraEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/display/camera-events/{cameraId}/snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cameraId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The picture for a camera pop-up on a screen
+         * @description Called with the screen's own token. A picture only if this screen may pop this camera up; a screen with only an ordinary grant, or one whose pop-up was turned off, is told it does not exist. Sent with no-store and never kept.
+         */
+        get: operations["getDisplayCameraEventSnapshot"];
         put?: never;
         post?: never;
         delete?: never;
@@ -17387,6 +17453,26 @@ export interface components {
         };
         CameraDisplayList: {
             displayIds: string[];
+            /** @description The screens that may pop this camera up. */
+            popupDisplayIds?: string[];
+        };
+        CameraPopupRequest: {
+            enabled: boolean;
+        };
+        ScreenCameraEvent: {
+            /** Format: int64 */
+            id: number;
+            cameraId: string;
+            cameraName: string;
+            /** @description The kind of object: person, doorbell, car and so on. */
+            label: string;
+            /** Format: date-time */
+            at: string;
+        };
+        ScreenCameraEvents: {
+            /** Format: int64 */
+            cursor: number;
+            events: components["schemas"]["ScreenCameraEvent"][];
         };
         CameraViewer: {
             membershipId: string;
@@ -56947,6 +57033,59 @@ export interface operations {
             };
         };
     };
+    setCameraDisplayPopup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                cameraId: string;
+                displayId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CameraPopupRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     grantCameraDisplay: {
         parameters: {
             query?: never;
@@ -58365,6 +58504,95 @@ export interface operations {
             };
             /** @description This screen does not show that. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getDisplayCameraEvents: {
+        parameters: {
+            query?: {
+                after?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The events and the cursor to ask after. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenCameraEvents"];
+                };
+            };
+            /** @description This screen is not paired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getDisplayCameraEventSnapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cameraId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description This screen is not paired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such camera for this screen. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Asked again too soon. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The camera could not be reached. */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
