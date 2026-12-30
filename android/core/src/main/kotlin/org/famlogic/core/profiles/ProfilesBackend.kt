@@ -29,6 +29,8 @@ import org.famlogic.core.tasks.newChangeId
 data class CardForm(
     val name: String = "", val preferredName: String = "", val pronouns: String = "", val birthday: String = "",
     val emoji: String = "", val species: String = "",
+    /** The account this card is linked to; empty for none. */
+    val member: String = "",
 )
 
 sealed interface CareResult {
@@ -47,6 +49,10 @@ interface ProfilesBackend {
     suspend fun memorial(groupId: String, pet: Profile, on: Boolean): Profile
     suspend fun addSection(groupId: String, profileId: String, kind: ProfileKind, title: String, fields: List<Pair<String, String>>): ProfileSection
     suspend fun editSection(groupId: String, section: ProfileSection, title: String, fields: List<ProfileFieldInput>): ProfileSection
+    /** Link a card to an account, or unlink it with an empty [member]. */
+    suspend fun link(groupId: String, current: Profile, member: String): Profile
+    /** Who may read a section: [ids] null means everyone, otherwise only those people. */
+    suspend fun setSectionAudience(groupId: String, section: ProfileSection, ids: List<String>?): ProfileSection
     suspend fun deleteSection(groupId: String, sectionId: String)
     suspend fun care(groupId: String, profileId: String): List<PetCareEntry>
     suspend fun logCare(groupId: String, profileId: String, kind: PetCareEntry.Kind, confirm: Boolean): CareResult
@@ -73,6 +79,8 @@ object NoProfilesBackend : ProfilesBackend {
     override suspend fun detail(groupId: String, profileId: String) = none()
     override suspend fun create(groupId: String, form: CardForm) = none()
     override suspend fun edit(groupId: String, current: Profile, form: CardForm) = none()
+    override suspend fun link(groupId: String, current: Profile, member: String) = none()
+    override suspend fun setSectionAudience(groupId: String, section: ProfileSection, ids: List<String>?) = none()
     override suspend fun delete(groupId: String, profileId: String) = none()
     override suspend fun memorial(groupId: String, pet: Profile, on: Boolean) = none()
     override suspend fun addSection(groupId: String, profileId: String, kind: ProfileKind, title: String, fields: List<Pair<String, String>>) = none()
@@ -104,6 +112,7 @@ class ApiProfilesBackend(private val baseUrl: String, client: Call.Factory = Har
             CreateProfileRequest(
                 name = form.name.trim(), changeId = newChangeId(), preferredName = form.preferredName.trim(), pronouns = form.pronouns.trim(),
                 birthday = form.birthday.trim(), emoji = form.emoji.trim(), species = form.species.trim(),
+                member = form.member.takeIf { it.isNotEmpty() && form.species.isBlank() },
             ),
         )
     }
@@ -123,6 +132,14 @@ class ApiProfilesBackend(private val baseUrl: String, client: Call.Factory = Har
     }
     override suspend fun editSection(groupId: String, section: ProfileSection, title: String, fields: List<ProfileFieldInput>) = guarded {
         api.editProfileSection(groupId, section.id, EditProfileSectionRequest(section.revision, newChangeId(), title.trim(), fields))
+    }
+    override suspend fun link(groupId: String, current: Profile, member: String) = guarded {
+        api.linkProfile(groupId, current.id, org.famlogic.core.api.models.LinkProfileRequest(current.revision, member, newChangeId()))
+    }
+    override suspend fun setSectionAudience(groupId: String, section: ProfileSection, ids: List<String>?) = guarded {
+        val a = if (ids == null) org.famlogic.core.api.models.TaskAudience(org.famlogic.core.api.models.TaskAudience.Kind.everyone)
+        else org.famlogic.core.api.models.TaskAudience(org.famlogic.core.api.models.TaskAudience.Kind.selected, ids)
+        api.setProfileSectionAudience(groupId, section.id, org.famlogic.core.api.models.ProfileAudienceRequest(a))
     }
     override suspend fun deleteSection(groupId: String, sectionId: String) = guarded { api.deleteProfileSection(groupId, sectionId) }
     override suspend fun care(groupId: String, profileId: String) = guarded { api.listPetCare(groupId, profileId).propertyEntries }
