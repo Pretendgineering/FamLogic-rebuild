@@ -210,9 +210,15 @@ func (s *Service) RemoveMedicine(ctx context.Context, a Actor, id string) error 
 		return err
 	}
 	for _, d := range doses {
+		if strings.HasPrefix(d.ID, "hcd_") {
+			continue // a dose a carer gave lives in its own table, removed below
+		}
 		if err := s.Records.Delete(ctx, a, d.ID); err != nil {
 			return err
 		}
+	}
+	if _, err := s.DB.ExecContext(ctx, `DELETE FROM health_care_doses WHERE group_id = ? AND medicine_id = ?`, a.GroupID, id); err != nil {
+		return err
 	}
 	return s.Records.Delete(ctx, a, id)
 }
