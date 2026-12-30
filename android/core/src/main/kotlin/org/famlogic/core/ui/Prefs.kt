@@ -31,14 +31,16 @@ data class UiPrefs(
     val mode: UiMode = UiMode.Standard,
     val theme: String = DEFAULT_THEME,
     val scheme: SchemePref = SchemePref.System,
+    val reading: Reading = Reading(),
 ) {
     companion object {
         const val DEFAULT_THEME = "dracula"
 
-        fun from(mode: String?, theme: String?, scheme: String?) = UiPrefs(
+        fun from(mode: String?, theme: String?, scheme: String?, reading: Reading = Reading()) = UiPrefs(
             UiMode.from(mode),
             theme?.takeIf { it in Tokens.themes } ?: DEFAULT_THEME,
             SchemePref.from(scheme),
+            reading,
         )
     }
 }

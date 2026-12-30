@@ -116,13 +116,16 @@ private fun Tab(item: NavItem, isSelected: Boolean, onClick: () -> Unit, modifie
             .padding(horizontal = Fam.space(2), vertical = Fam.space(2)),
         contentAlignment = Alignment.Center,
     ) {
-        FamText(item.label, color = if (isSelected) c.text else c.muted, weight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        FamText(item.label, color = if (isSelected) c.text else c.muted, weight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center, size = barLabelSize())
     }
 }
 
 /** The bar at the bottom of the app: where a person is, and the other places they can go. */
 @Composable
-fun FamBottomBar(items: List<NavItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+fun FamBottomBar(items: List<NavItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) = FamBars { FamBottomBarBody(items, selected, onSelect, modifier) }
+
+@Composable
+private fun FamBottomBarBody(items: List<NavItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier) {
     val c = Fam.colors
     Row(
         modifier
@@ -145,7 +148,7 @@ fun FamBottomBar(items: List<NavItem>, selected: String, onSelect: (String) -> U
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 PlaceIcon(it, isSel, width = 64.dp)
-                FamText(it.label, style = FamTextStyle.Hint, color = if (isSel) c.text else c.muted, weight = if (isSel) FontWeight.Bold else null)
+                FamText(it.label, style = FamTextStyle.Hint, color = if (isSel) c.text else c.muted, weight = if (isSel) FontWeight.Bold else null, size = barLabelSize())
             }
         }
     }
@@ -163,7 +166,10 @@ private fun PlaceIcon(item: NavItem, isSelected: Boolean, width: Dp) {
 
 /** The rail for tablets and wide screens: on the right on Android. One place per item, an icon pill over its label. */
 @Composable
-fun FamRail(items: List<NavItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+fun FamRail(items: List<NavItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) = FamBars { FamRailBody(items, selected, onSelect, modifier) }
+
+@Composable
+private fun FamRailBody(items: List<NavItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier) {
     val c = Fam.colors
     androidx.compose.foundation.layout.Column(
         modifier.width(92.dp).fillMaxHeight().padding(vertical = Fam.space(3)).semantics { contentDescription = "Main places" },
@@ -182,7 +188,7 @@ fun FamRail(items: List<NavItem>, selected: String, onSelect: (String) -> Unit, 
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 PlaceIcon(it, isSel, width = 52.dp)
-                FamText(it.label, style = FamTextStyle.Hint, color = if (isSel) c.text else c.muted, weight = FontWeight.Bold)
+                FamText(it.label, style = FamTextStyle.Hint, color = if (isSel) c.text else c.muted, weight = FontWeight.Bold, size = barLabelSize())
             }
         }
     }
