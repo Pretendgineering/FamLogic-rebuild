@@ -1,0 +1,10 @@
+# Traefik in front of FamLogic (static settings). Traefik streams by default and has no request body limit
+# unless the buffering middleware is added; do not add it to FamLogic's router.
+entryPoints:
+  web:
+    address: ":18103"
+providers:
+  file:
+    filename: /etc/traefik/dynamic.yml
+log:
+  level: INFO
