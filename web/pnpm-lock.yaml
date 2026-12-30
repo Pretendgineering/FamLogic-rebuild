@@ -12,6 +12,12 @@ importers:
         specifier: ^1.5.4
         version: 1.5.4
     devDependencies:
+      '@fontsource/atkinson-hyperlegible':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource/opendyslexic':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@sveltejs/vite-plugin-svelte':
         specifier: ^6.2.4
         version: 6.2.4(svelte@5.62.0)(vite@7.3.8(@types/node@26.6.12))
@@ -208,6 +214,12 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource/atkinson-hyperlegible@6.0.0':
+    resolution: {integrity: sha512-50jlNlsmF3ty63hiY88tL/ECFBXuPYOSxZQEOxOP6nZpGqF9F+yFCPzaetFqyApQzczAkS5p0UDPuYVTOgUWhg==}
+
+  '@fontsource/opendyslexic@6.0.0':
+    resolution: {integrity: sha512-6+Gt1/CnrnuQjbkzDKWdcvn0ja6tZ6H1LzJ38h72eUjKXMbMgAlmItY7JIFUnA9c/Q6uWGv7dcabBJQR1sg4EQ==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1011,6 +1023,10 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@fontsource/atkinson-hyperlegible@6.0.0': {}
+
+  '@fontsource/opendyslexic@6.0.0': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

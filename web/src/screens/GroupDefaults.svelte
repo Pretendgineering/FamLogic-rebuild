@@ -75,6 +75,6 @@
 <style>
   .gd { display: grid; gap: var(--s2); margin-top: var(--s5); }
   .note { margin: 0; color: var(--c-muted); font-size: var(--font-hint); }
-  .row { display: grid; gap: var(--s1); max-width: 28rem; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); max-width: min(28rem, 100%); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
 </style>

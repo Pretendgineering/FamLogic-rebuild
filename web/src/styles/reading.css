@@ -1,0 +1,88 @@
+/* Reading settings (XC-ACCESS, IDEA-381): how text is drawn, chosen by each person in Settings.
+   Each rule follows an attribute that ui/reading.ts puts on the page root. They change the look only. */
+@import '@fontsource/atkinson-hyperlegible/latin-400.css';
+@import '@fontsource/atkinson-hyperlegible/latin-700.css';
+@import '@fontsource/opendyslexic/latin-400.css';
+@import '@fontsource/opendyslexic/latin-700.css';
+
+/* Type: the same letter shapes for text, titles and controls. Titles lose their serif, which is part of the point. */
+html[data-font='clear'] {
+  --serif: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+html[data-font='dyslexia'] {
+  --serif: 'OpenDyslexic', system-ui, sans-serif;
+}
+html[data-font='clear'] :is(body, h1, h2, h3, h4, button, input, select, textarea) {
+  font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+html[data-font='dyslexia'] :is(body, h1, h2, h3, h4, button, input, select, textarea) {
+  font-family: 'OpenDyslexic', system-ui, sans-serif;
+}
+
+/* Size: one step and two steps up from the view the person is in. Controls keep their minimum size. */
+html[data-size='larger'] {
+  --font-title: 31px;
+  --font-card: 23px;
+  --font-body: 18px;
+  --font-hint: 16px;
+}
+html[data-size='largest'] {
+  --font-title: 34px;
+  --font-card: 26px;
+  --font-body: 20px;
+  --font-hint: 18px;
+}
+html[data-mode='easy'][data-size='larger'] {
+  --font-title: 37px;
+  --font-card: 29px;
+  --font-body: 22px;
+  --font-hint: 20px;
+}
+html[data-mode='easy'][data-size='largest'] {
+  --font-title: 40px;
+  --font-card: 32px;
+  --font-body: 24px;
+  --font-hint: 22px;
+}
+
+/* Spacing: Wider is the most WCAG 1.4.12 asks a page to survive. */
+html[data-spacing='wide'] body {
+  line-height: 1.6;
+  letter-spacing: 0.05em;
+  word-spacing: 0.1em;
+}
+html[data-spacing='wider'] body {
+  line-height: 1.8;
+  letter-spacing: 0.12em;
+  word-spacing: 0.16em;
+}
+html[data-spacing='wide'] :is(p, li),
+html[data-spacing='wider'] :is(p, li) {
+  margin-block-end: 0.5em;
+}
+
+html[data-weight='bold'] body {
+  font-weight: 600;
+}
+
+/* Left-aligned: centred lines of text start at the left (the right in a right-to-left language). */
+html[data-align='left'] :is(main, dialog) :is(p, h1, h2, h3, h4, li, label, div, span, td, th):not(:is(button, [role='tab'], [role='switch']) *) {
+  text-align: start !important;
+}
+
+/* Narrow: pages that read as text keep to a comfortable line length. */
+html[data-width='narrow'] .measure {
+  max-width: 46rem;
+}
+
+/* The bars name places in a few letters, so extra spacing would cut the names; they keep the letter shapes, size and weight. */
+html[data-spacing] .nav :is(*, *::before, *::after) {
+  letter-spacing: normal;
+  word-spacing: normal;
+}
+html[data-size] .nav .name {
+  font-size: 14px;
+}
+html[data-font='dyslexia'] .nav .name {
+  font-size: 11px;
+}
