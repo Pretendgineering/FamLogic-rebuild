@@ -23,6 +23,10 @@ class SharedPrefsSettings(context: Context) : DeviceSettings {
         get() = p.getString("heldCards", null)
         set(v) { p.edit().putString("heldCards", v).apply() }
 
+    override var sunrise: Boolean
+        get() = p.getBoolean("sunrise", false)
+        set(v) { p.edit().putBoolean("sunrise", v).apply() }
+
     override var startMode: String?
         get() = p.getString("startMode", null)
         set(v) { p.edit().putString("startMode", v).apply() }
