@@ -470,7 +470,8 @@ private fun GroupPart(feature: GroupFeature, active: GroupMembership, state: She
         }
         GroupFeature.Pantry -> {
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.pantry.open(active.groupId) }
-            org.famlogic.feature.pantry.PantryCard(model.pantry)
+            LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.stores.open(active.groupId) }
+            org.famlogic.feature.pantry.PantryCard(model.pantry, model.stores)
         }
         GroupFeature.Recipes -> {
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.recipes.open(active.groupId) }
