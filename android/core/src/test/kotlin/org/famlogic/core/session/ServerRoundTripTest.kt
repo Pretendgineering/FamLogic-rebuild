@@ -684,6 +684,7 @@ class ServerRoundTripTest {
         syncRoundTrip(b, gid)
         storesRoundTrip(b, gid)
         feedPicturesRoundTrip(b, gid)
+        progressRoundTrip(b, gid)
         groupDefaultsRoundTrip(b, gid)
         clockRoundTrip(b, gid)
         supportRoundTrip(b)
@@ -923,6 +924,26 @@ class ServerRoundTripTest {
         assertEquals(listOf(pl.id), b.polls.list(gid, soup.id, "").polls.map { it.id })
         f.delete(gid, soup.id)
         assertEquals(listOf("Pinned: bins out Tuesday"), f.posts(gid, null, 30).posts.map { it.text })
+    }
+
+    /** A tracker with a target and a milestone: made, added to, shown with where it stands, changed and archived. */
+    private suspend fun progressRoundTrip(b: ApiBackend, gid: String) {
+        val p = b.progress
+        b.tools.setEnabled(gid, "progress", true)
+        assertTrue(p.list(gid).isEmpty())
+        p.save(gid, null, org.famlogic.core.api.models.TrackerRequest("Reading", org.famlogic.core.api.models.TrackerRequest.Kind.count, "minutes", 100.0, milestones = listOf(org.famlogic.core.api.models.TrackerMilestone("Halfway", 50.0))))
+        val made = p.list(gid).single()
+        assertEquals(0.0, made.current, 0.0)
+        assertEquals("Only you", org.famlogic.core.progress.ProgressWords.whoSees(made, { "x" }, made.ownerId))
+        p.addEntry(gid, made.id, 60.0, "Chapter 4")
+        val now = p.list(gid).single()
+        assertEquals(60.0, now.current, 0.0)
+        assertEquals("60 of 100 minutes", org.famlogic.core.progress.ProgressWords.standing(now))
+        assertEquals(true, now.milestones!!.single().reached)
+        p.save(gid, made.id, org.famlogic.core.api.models.TrackerRequest("Reading more", org.famlogic.core.api.models.TrackerRequest.Kind.count, "minutes", 200.0))
+        assertEquals("Reading more", p.list(gid).single().name)
+        p.archive(gid, made.id)
+        assertTrue(p.list(gid).isEmpty())
     }
 
     private suspend fun feedPicturesRoundTrip(b: ApiBackend, gid: String) {
