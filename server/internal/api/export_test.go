@@ -86,6 +86,12 @@ func TestExportHoldsOnlyWhatThePersonCanRead(t *testing.T) {
 	if rec := do(h, "POST", g+"/exports", rt.Token, map[string]any{"modules": []string{"tasks"}, "from": "soon"}); rec.Code != 400 {
 		t.Fatalf("bad date: %d", rec.Code)
 	}
+	if rec := do(h, "POST", g+"/exports", rt.Token, map[string]any{"modules": []string{"tasks"}, "password": "short"}); rec.Code != 400 {
+		t.Fatalf("a short password: %d", rec.Code)
+	}
+	if rec := do(h, "POST", g+"/exports", rt.Token, map[string]any{"modules": []string{"tasks"}, "password": "a long quiet password"}); rec.Code != 200 || bytes.Contains(rec.Body.Bytes(), []byte("tasks.json")) == false || bytes.Contains(rec.Body.Bytes(), []byte("\"Shared")) {
+		t.Fatalf("a locked export: %d", rec.Code)
+	}
 
 	var pv ExportPreview
 	rec := do(h, "POST", g+"/exports/preview", rt.Token, body)

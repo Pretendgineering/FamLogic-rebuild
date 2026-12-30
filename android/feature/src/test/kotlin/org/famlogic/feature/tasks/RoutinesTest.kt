@@ -94,6 +94,27 @@ class RoutinesTest {
         File(System.getenv("FAMLOGIC_SHOTS") ?: "build/screenshots").also { it.mkdirs() }.let { rule.onRoot().captureRoboImage(File(it, "routines-phone.png").path) }
     }
 
+    @Test fun `a step ticked with no connection shows as waiting to send and cannot be ticked again`() {
+        val b = FakeRoutines()
+        val kept = mutableListOf<Pair<String, Int>>()
+        val q = object : org.famlogic.core.routines.RoutineQueue {
+            override val offline = true
+            override fun add(groupId: String, runId: String, position: Int): String { kept += runId to position; return "r1" }
+            override fun waiting(groupId: String) = kept.map { org.famlogic.core.routines.stepKey(it.first, it.second) }.toSet()
+        }
+        val m = RoutinesModel({ b }, CoroutineScope(Dispatchers.Unconfined), queue = q).also { it.open("g1", "m-g1") }
+        show(m)
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Done: Get dressed").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("run1" to 1), kept)
+        assertEquals(emptyList<String>(), b.log)
+        rule.onNodeWithContentDescription("Waiting to send: Get dressed").assertExists()
+        rule.onNodeWithText("Waiting to send", substring = true).assertExists()
+        rule.onNodeWithContentDescription("Done: Get dressed").assertDoesNotExist()
+        File(System.getenv("FAMLOGIC_SHOTS") ?: "build/screenshots").also { it.mkdirs() }.let { rule.onRoot().captureRoboImage(File(it, "routine-waiting-phone.png").path) }
+    }
+
     @Test fun `asking for more time is remembered so it cannot be asked twice`() {
         val b = FakeRoutines()
         show(model(b))

@@ -351,7 +351,7 @@
     padding: 0 var(--s2);
   }
   input[type='checkbox'] { width: var(--control-min); height: var(--control-min); flex: none; }
-  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
   .card {
     display: flex;
     gap: var(--s2);

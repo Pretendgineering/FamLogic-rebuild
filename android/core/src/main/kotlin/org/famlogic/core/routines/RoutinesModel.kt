@@ -108,12 +108,15 @@ data class RoutinesState(
     val error: String = "",
     val editing: RoutineEditing? = null,
     val dayKinds: List<Pair<String, String>> = emptyList(),
+    /** Steps marked done on this phone that are waiting for the connection ([stepKey]). */
+    val waiting: Set<String> = emptySet(),
 )
 
 class RoutinesModel(
     private val backend: () -> RoutinesBackend?,
     private val scope: CoroutineScope,
     private val onSignedOut: () -> Unit = {},
+    private val queue: RoutineQueue? = null,
 ) {
     private val _state = MutableStateFlow(RoutinesState())
     val state: StateFlow<RoutinesState> = _state
@@ -143,32 +146,45 @@ class RoutinesModel(
         val g = groupId ?: return
         try {
             val book = b.book(g, me)
-            _state.update { it.copy(book = book, loading = false, error = if (keepError) it.error else "") }
+            _state.update { it.copy(book = book, waiting = queue?.waiting(g) ?: emptySet(), loading = false, error = if (keepError) it.error else "") }
         } catch (e: ShellProblem) {
             if (e.signedOut) onSignedOut()
-            _state.update { it.copy(loading = false, error = e.message ?: "Could not load routines.") }
+            // With no connection the Offline banner already says so, and what is on screen stays.
+            val quiet = e.offline && queue != null && _state.value.book.runs.isNotEmpty()
+            _state.update { it.copy(loading = false, waiting = queue?.waiting(g) ?: it.waiting, error = if (quiet) "" else e.message ?: "Could not load routines.") }
         }
     }
 
-    private fun act(key: String, block: suspend (RoutinesBackend, String) -> Unit) {
+    private fun act(key: String, waits: Pair<String, Int>? = null, block: suspend (RoutinesBackend, String) -> Unit) {
         val g = groupId ?: return
         _state.update { it.copy(busy = key, error = "") }
         scope.launch {
             val b = backend() ?: return@launch
             var failed = false
+            val q = queue
             try {
-                block(b, g)
+                if (waits != null && q != null && q.offline) keep(q, g, waits.first, waits.second) else block(b, g)
             } catch (e: ShellProblem) {
-                failed = true
-                if (e.signedOut) onSignedOut()
-                _state.update { it.copy(error = e.message ?: "Could not do that.") }
+                if (e.offline && waits != null && q != null) keep(q, g, waits.first, waits.second)
+                else {
+                    failed = true
+                    if (e.signedOut) onSignedOut()
+                    _state.update { it.copy(error = e.message ?: "Could not do that.") }
+                }
             }
             _state.update { it.copy(busy = "") }
             load(keepError = failed)
         }
     }
 
-    fun tick(run: RoutineRun, position: Int, done: Boolean) = act(run.id + position) { b, g -> b.step(g, run.id, position, done) }
+    private fun keep(q: RoutineQueue, g: String, runId: String, position: Int) {
+        q.add(g, runId, position)
+        _state.update { it.copy(waiting = it.waiting + stepKey(runId, position)) }
+    }
+
+    /** Marking a step done may wait on this phone when there is no connection; taking it back needs one. */
+    fun tick(run: RoutineRun, position: Int, done: Boolean) =
+        act(run.id + position, waits = if (done) run.id to position else null) { b, g -> b.step(g, run.id, position, done) }
     fun ask(run: RoutineRun, position: Int, kind: RoutineHelpRequest.Kind) = act("a" + run.id + kind.value) { b, g -> b.ask(g, run.id, position, kind) }
     fun end(run: RoutineRun) = act("e" + run.id) { b, g -> b.end(g, run.id) }
     fun answer(h: RoutineHelp, extraSecs: Int) = act(h.id) { b, g -> b.answer(g, h.id, extraSecs) }
