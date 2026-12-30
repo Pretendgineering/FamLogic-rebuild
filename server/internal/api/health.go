@@ -83,7 +83,7 @@ func apiCondition(c health.Condition) HealthCondition {
 }
 
 func apiAppointment(a health.Appointment) HealthAppointment {
-	return HealthAppointment{Id: a.ID, Revision: a.Revision, Title: a.Title, Day: a.On, Questions: a.Questions, Notes: a.Notes, Done: a.Done, By: optional(a.By)}
+	return HealthAppointment{Id: a.ID, Revision: a.Revision, Title: a.Title, Day: a.On, Questions: a.Questions, Notes: a.Notes, Done: a.Done, By: optional(a.By), FollowUp: optional(a.FollowUp)}
 }
 
 func apiIllness(i health.Illness) HealthIllness {
@@ -389,7 +389,7 @@ func healthRoutes(mux *http.ServeMux, id Identity, gs Groups, hs HealthService) 
 		if in.Questions != nil {
 			qs = *in.Questions
 		}
-		v, err := hs.AddAppointment(r.Context(), a, health.AppointmentInput{Title: in.Title, On: str(in.Day), Notes: str(in.Notes), Questions: qs, ChangeID: in.ChangeId})
+		v, err := hs.AddAppointment(r.Context(), a, health.AppointmentInput{Title: in.Title, On: str(in.Day), Notes: str(in.Notes), Questions: qs, FollowUp: str(in.FollowUp), ChangeID: in.ChangeId})
 		if err != nil {
 			fail(w, err)
 			return
@@ -401,7 +401,7 @@ func healthRoutes(mux *http.ServeMux, id Identity, gs Groups, hs HealthService) 
 		if !decode(w, r, &in) {
 			return
 		}
-		v, err := hs.EditAppointment(r.Context(), a, r.PathValue("appointmentId"), in.BaseRevision, health.AppointmentEdit{Title: in.Title, On: in.Day, Notes: in.Notes, Questions: in.Questions, Done: in.Done}, in.ChangeId)
+		v, err := hs.EditAppointment(r.Context(), a, r.PathValue("appointmentId"), in.BaseRevision, health.AppointmentEdit{Title: in.Title, On: in.Day, Notes: in.Notes, Questions: in.Questions, Done: in.Done, FollowUp: in.FollowUp}, in.ChangeId)
 		if err != nil {
 			fail(w, err)
 			return

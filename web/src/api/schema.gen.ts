@@ -15004,6 +15004,8 @@ export interface components {
             done: boolean;
             /** @description The carer who added it. Left out when the person made it. */
             by?: string;
+            /** @description A day to be reminded, only for the person's own notes. Left out when none; a carer never sees it. */
+            followUp?: string;
         };
         HealthAppointmentList: {
             appointments: components["schemas"]["HealthAppointment"][];
@@ -15014,6 +15016,8 @@ export interface components {
             questions?: string[];
             notes?: string;
             changeId: string;
+            /** @description A day to be reminded. The reminder names nothing about the note. */
+            followUp?: string;
         };
         EditHealthAppointmentRequest: {
             baseRevision: number;
@@ -15023,6 +15027,8 @@ export interface components {
             notes?: string;
             done?: boolean;
             changeId: string;
+            /** @description A day to be reminded. An empty day clears it. */
+            followUp?: string;
         };
         HealthIllnessLine: {
             day: string;
