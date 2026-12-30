@@ -33,23 +33,17 @@ func TestRulesCannotCostWithoutLimit(t *testing.T) {
 	}
 	// Too many different times a day.
 	for name, rule := range map[string]string{
-		"every second":      "FREQ=DAILY;BYHOUR=" + listOf(24) + ";BYMINUTE=" + listOf(60) + ";BYSECOND=" + listOf(60),
-		"every minute":      "FREQ=DAILY;BYHOUR=" + listOf(24) + ";BYMINUTE=" + listOf(60),
-		"yearly every min":  "FREQ=YEARLY;BYHOUR=" + listOf(24) + ";BYMINUTE=" + listOf(60),
-		"a very long rule":  "FREQ=DAILY;BYHOUR=" + strings.Repeat("1,", MaxRuleLength) + "1",
-		"every five, plus1": "FREQ=DAILY;BYHOUR=" + listOf(24) + ";BYMINUTE=0,1,2,3,4,5,6,7,8,9,10,11,12",
+		"every second":     "FREQ=DAILY;BYHOUR=" + listOf(24) + ";BYMINUTE=" + listOf(60) + ";BYSECOND=" + listOf(60),
+		"every 30 seconds": "FREQ=DAILY;BYHOUR=" + listOf(24) + ";BYMINUTE=" + listOf(60) + ";BYSECOND=0,30",
+		"a very long rule": "FREQ=DAILY;BYHOUR=" + strings.Repeat("1,", MaxRuleLength) + "1",
 	} {
 		if _, err := ParseRule(rule); err == nil {
 			t.Fatalf("%s was accepted", name)
 		}
 	}
-	// Up to the limit is still fine: every five minutes all day.
-	five := make([]string, 0, 12)
-	for m := 0; m < 60; m += 5 {
-		five = append(five, strconv.Itoa(m))
-	}
-	if _, err := ParseRule("FREQ=DAILY;BYHOUR=" + listOf(24) + ";BYMINUTE=" + strings.Join(five, ",")); err != nil {
-		t.Fatalf("every five minutes should be allowed: %v", err)
+	// Up to the limit is still fine: once a minute all day, as the snoozed-reminder sweep does.
+	if _, err := ParseRule("FREQ=DAILY;BYHOUR=" + listOf(24) + ";BYMINUTE=" + listOf(60)); err != nil {
+		t.Fatalf("every minute should be allowed: %v", err)
 	}
 	// Frequencies finer than a day are refused, quickly and as unsupported (the engine reads this as a bad rule).
 	for _, f := range []string{"HOURLY", "MINUTELY", "SECONDLY"} {
@@ -68,7 +62,7 @@ func TestAwkwardRulesReturnPromptly(t *testing.T) {
 		"30 February":            "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30",
 		"the 366th day, 3 years": "FREQ=YEARLY;INTERVAL=3;BYYEARDAY=366",
 		"31 February monthly":    "FREQ=MONTHLY;INTERVAL=1000;BYMONTH=2;BYMONTHDAY=31",
-		"densest allowed":        "FREQ=DAILY;BYHOUR=" + listOf(24) + ";BYMINUTE=0,5,10,15,20,25,30,35,40,45,50,55",
+		"densest allowed":        "FREQ=DAILY;BYHOUR=" + listOf(24) + ";BYMINUTE=" + listOf(60),
 		"every 5th set position": "FREQ=YEARLY;BYDAY=MO,TU,WE,TH,FR,SA,SU;BYSETPOS=1,2,3,4,5,-1,-2,-3",
 	} {
 		r, err := ParseRule(rule)
@@ -99,7 +93,7 @@ func TestEngineRefusesAndSurvivesRulesItCannotRun(t *testing.T) {
 	e := newEngine(db, c, "a")
 	rec := &recorder{}
 	e.Register("test.note", rec.handler)
-	for _, rule := range []string{"FREQ=HOURLY;BYMINUTE=30", "FREQ=MINUTELY", "FREQ=SECONDLY", "FREQ=DAILY;BYHOUR=" + listOf(24) + ";BYMINUTE=" + listOf(60)} {
+	for _, rule := range []string{"FREQ=HOURLY;BYMINUTE=30", "FREQ=MINUTELY", "FREQ=SECONDLY", "FREQ=DAILY;BYHOUR=" + listOf(24) + ";BYMINUTE=" + listOf(60) + ";BYSECOND=0,30"} {
 		err := e.Put(ctx, Source{Key: "x", Kind: "test.note", Start: "2026-08-10T18:00:00", Zone: "UTC", Rule: rule})
 		if !errors.Is(err, ErrBad) {
 			t.Fatalf("%q: %v", rule, err)

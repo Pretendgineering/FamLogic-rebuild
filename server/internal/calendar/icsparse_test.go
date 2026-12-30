@@ -101,7 +101,7 @@ func TestOneOverlyDenseRuleSkipsOnlyThatEvent(t *testing.T) {
 	}
 	feed := "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\n" +
 		"BEGIN:VEVENT\r\nUID:ok1@lake\r\nSUMMARY:Choir\r\nDTSTART:20261229T190000Z\r\nRRULE:FREQ=WEEKLY;COUNT=4\r\nEND:VEVENT\r\n" +
-		"BEGIN:VEVENT\r\nUID:bad1@lake\r\nSUMMARY:Every minute\r\nDTSTART:20261229T190000Z\r\nRRULE:FREQ=DAILY;BYHOUR=" + strings.Join(hours, ",") + ";BYMINUTE=" + strings.Join(minutes, ",") + "\r\nEND:VEVENT\r\n" +
+		"BEGIN:VEVENT\r\nUID:bad1@lake\r\nSUMMARY:Every minute\r\nDTSTART:20261229T190000Z\r\nRRULE:FREQ=DAILY;BYHOUR=" + strings.Join(hours, ",") + ";BYMINUTE=" + strings.Join(minutes, ",") + ";BYSECOND=0,30\r\nEND:VEVENT\r\n" +
 		"BEGIN:VEVENT\r\nUID:bad2@lake\r\nSUMMARY:Hourly\r\nDTSTART:20261229T190000Z\r\nRRULE:FREQ=HOURLY\r\nEND:VEVENT\r\n" +
 		"BEGIN:VEVENT\r\nUID:bad3@lake\r\nSUMMARY:Long\r\nDTSTART:20261229T190000Z\r\nRRULE:FREQ=DAILY;BYHOUR=" + strings.Repeat("1,", 600) + "1\r\nEND:VEVENT\r\n" +
 		"BEGIN:VEVENT\r\nUID:ok2@lake\r\nSUMMARY:Call\r\nDTSTART:20261230T100000Z\r\nEND:VEVENT\r\n" +

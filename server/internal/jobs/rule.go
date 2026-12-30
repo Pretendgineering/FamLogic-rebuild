@@ -56,8 +56,9 @@ var dayNames = [...]string{"SU", "MO", "TU", "WE", "TH", "FR", "SA"}
 const (
 	// MaxRuleLength is the longest rule text accepted.
 	MaxRuleLength = 1024
-	// MaxTimesPerDay is the most times a rule may name in one day: every five minutes. Anything denser is refused.
-	MaxTimesPerDay = 288
+	// MaxTimesPerDay is the most times a rule may name in one day: once a minute, which the snoozed-reminder sweep
+	// uses. Anything denser (down to the second) is refused.
+	MaxTimesPerDay = 1440
 )
 
 // ParseRule reads an RRULE value such as "FREQ=WEEKLY;BYDAY=MO,WE". A leading
@@ -139,7 +140,7 @@ func ParseRule(s string) (*Rule, error) {
 	r.ByHour, r.ByMinute, r.BySecond, r.BySetPos = uniqueInts(r.ByHour), uniqueInts(r.ByMinute), uniqueInts(r.BySecond), uniqueInts(r.BySetPos)
 	r.ByDay = uniqueDays(r.ByDay)
 	if n := max(len(r.ByHour), 1) * max(len(r.ByMinute), 1) * max(len(r.BySecond), 1); n > MaxTimesPerDay {
-		return nil, fmt.Errorf("jobs: that rule names %d times a day; at most %d (every five minutes) are allowed", n, MaxTimesPerDay)
+		return nil, fmt.Errorf("jobs: that rule names %d times a day; at most %d (once a minute) are allowed", n, MaxTimesPerDay)
 	}
 	if r.Freq == "" {
 		return nil, errors.New("jobs: recurrence rule has no FREQ")
