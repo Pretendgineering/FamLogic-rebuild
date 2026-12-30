@@ -15,6 +15,24 @@
       "reset": "off, nobody sees that I am away on the people list (XC-DAYPROFILES)"
     },
     {
+      "key": "display.clock_style",
+      "label": "Clock style",
+      "type": "enum",
+      "allowed": [
+        "12",
+        "24",
+        "phone"
+      ],
+      "default": "12",
+      "scope": "membership",
+      "readableBy": "self",
+      "changeableBy": "self",
+      "adminLockable": false,
+      "storage": "server",
+      "sync": "eligible clients",
+      "reset": "the 12-hour clock, as the clock has always been; choose Phone to follow the device"
+    },
+    {
       "key": "notice.mode",
       "label": "Notifications from this group",
       "type": "enum",
