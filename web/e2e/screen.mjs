@@ -140,7 +140,8 @@ check(true, 'the code comes down when it is used, expires or is cancelled');
 // A camera event an admin allowed pops up over the page, says what happened in plain words, and closes.
 await page.waitForSelector('.popup >> text=Someone is at Front door', { timeout: 20000 });
 check(await page.locator('.popup img').count() === 1, 'the pop-up shows the picture');
-await page.click('.popup button:has-text("Close")');
+check(await page.evaluate(() => document.activeElement?.textContent === 'Close'), 'Close has focus, so the remote\'s Select closes the pop-up');
+await page.keyboard.press('Enter');
 await page.waitForSelector('.popup', { state: 'detached' });
 await page.waitForSelector('img[alt="Beach day"]');
 check(sent.some((x) => x.includes('/v1/display/photos/blob_a/file Bearer dsp_abc')), 'the picture frame fetches pictures with the screen token');

@@ -329,6 +329,9 @@
 <section class="displays" aria-label="Family Display">
   {#if error}<Banner kind="error">{error}</Banner>{/if}
 
+  <!-- Quiet time and a message are what an adult in the kitchen reaches for first, so they lead the page. -->
+  {#if screens.length > 0 && canMake}<NoticesPanel {api} {group} {screens} />{/if}
+
   <h2>Shared screens</h2>
   {#if !loaded}
     <p class="quiet">Loading.</p>
@@ -362,8 +365,6 @@
     </ul>
   {/if}
   {#if canManage}<div class="top"><Button onclick={newScreen}>Add a screen</Button></div>{/if}
-
-  {#if screens.length > 0 && canMake}<NoticesPanel {api} {group} {screens} />{/if}
 
   <PinCard {api} {group} />
   <ParentPinCard {api} {group} />

@@ -256,3 +256,5 @@ With flight mode on, open a conversation and send a message. It should show Wait
 ## Touch and keyboard (Android)
 
 In Settings, Touch and keyboard, choose Largest, switch on the thick focus ring and ignoring repeat presses. Buttons and fields should be clearly bigger everywhere. With a keyboard or Switch Access, a thick ring should follow the control it is on. Press a button twice quickly: it should act once. Not yet run on a real phone.
+
+- On a real TV: when a camera pop-up appears, press Select on the remote and check it closes without pausing the page rotation; and check the join code, a Morning Board profile and the pop-up all show in the TV app. Not yet run on a TV.

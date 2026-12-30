@@ -10,6 +10,11 @@
   let { api, suppressed = false }: { api: ScreenApi; suppressed?: boolean } = $props();
 
   let shown = $state<{ id: number; cameraId: string; words: string; url: string } | null>(null);
+  // On a TV the remote's Select presses whatever has focus, so Close takes focus when a picture pops up.
+  let closeButton = $state<HTMLButtonElement | undefined>();
+  $effect(() => {
+    if (shown) closeButton?.focus();
+  });
   let cursor: number | undefined;
   let ask: ReturnType<typeof setInterval> | undefined;
   let away: ReturnType<typeof setTimeout> | undefined;
@@ -63,7 +68,7 @@
     <img src={shown.url} alt="The latest picture from the camera" />
     <div class="row">
       <strong>{shown.words}</strong>
-      <button type="button" onclick={close}>Close</button>
+      <button type="button" bind:this={closeButton} onclick={close}>Close</button>
     </div>
   </section>
 {/if}
