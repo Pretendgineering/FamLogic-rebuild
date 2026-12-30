@@ -397,7 +397,7 @@
   legend { padding: 0 var(--s1); color: var(--c-muted); font-size: var(--font-hint); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
   .screentime { display: grid; gap: var(--s3); min-width: 0; }
   h2 { margin: 0; font-size: var(--font-title); }
-  h3 { margin: var(--s2) 0 0; font-size: var(--font-body); }
+  h3 { margin: var(--s2) 0 0; font-size: var(--font-card); }
   .list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); min-width: 0; }
   .list > li { min-width: 0; }
   .card { display: grid; gap: var(--s2); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-tile); padding: var(--s2) var(--s3); overflow-wrap: anywhere; }

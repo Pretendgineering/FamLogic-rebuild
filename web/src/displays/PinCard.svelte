@@ -92,7 +92,7 @@
   .kind legend { font-size: var(--font-hint); color: var(--c-muted); text-transform: uppercase; letter-spacing: 0.04em; padding: 0; }
   .opt { display: flex; gap: var(--s2); align-items: center; }
   .pin { display: grid; gap: var(--s3); min-width: 0; }
-  h2 { margin: 0; font-size: var(--font-title); }
+  h2 { margin: 0; font-size: var(--font-card); }
   .quiet { color: var(--c-muted); font-size: var(--font-hint); margin: 0; }
   .f { display: grid; gap: var(--s1); min-width: 0; }
   .acts { display: flex; gap: var(--s2); flex-wrap: wrap; margin-top: var(--s2); }

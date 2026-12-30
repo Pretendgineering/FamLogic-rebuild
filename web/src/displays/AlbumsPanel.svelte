@@ -248,7 +248,7 @@
 
 <style>
   .albums { display: grid; gap: var(--s3); min-width: 0; }
-  h2 { margin: 0; font-size: var(--font-title); }
+  h2 { margin: 0; font-size: var(--font-card); }
   .list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); min-width: 0; }
   .card { display: grid; gap: var(--s2); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-tile); padding: var(--s2) var(--s3); overflow-wrap: anywhere; }
   .title { font-weight: 600; }
