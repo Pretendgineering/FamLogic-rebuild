@@ -91,7 +91,7 @@
       open = false;
       await load();
     } catch (e) {
-      error = e instanceof ApiError ? e.message : 'Could not name a carer.';
+      error = e instanceof ApiError && e.status === 403 ? 'That is not allowed. Not everyone can be given care of health records, and a Group Admin can name a carer only for someone who cannot end it themselves.' : e instanceof ApiError ? e.message : 'Could not name a carer.';
     } finally {
       busy = '';
     }

@@ -1,4 +1,5 @@
 import type { ChatConversation } from '../api/client';
+import { clockHour12 } from '../lib/clockPref.svelte';
 
 /** The honest statement about how messages are kept. Shown on the Chat screen. */
 export const sealedStatement =
@@ -20,7 +21,8 @@ export function supervisedLine(c: Pick<ChatConversation, 'supervised' | 'supervi
 }
 
 /** The time a message was sent, for a line of text. */
-export const sentAt = (iso: string): string => iso.slice(0, 16).replace('T', ' ') + ' UTC';
+export const sentAt = (iso: string): string =>
+  new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
 
 /** The spec's default windows (06L). The server enforces them; these only decide which buttons to offer. */
 /** The default windows; a group can change them, and the Chat screen asks the server for the real ones. */

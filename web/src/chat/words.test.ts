@@ -17,7 +17,7 @@ describe('chat words', () => {
     expect(sealedStatement).toContain('not end-to-end encrypted');
     expect(sealedStatement).toContain('can read private conversations');
     expect(sealedStatement).not.toContain('audit');
-    expect(sentAt('2026-12-23T10:05:00.000Z')).toBe('2026-12-23 10:05 UTC');
+    expect(sentAt('2026-12-23T10:05:00.000Z')).toMatch(/^Dec 2[23], \d{1,2}:\d{2}\s?(AM|PM)$/i);
   });
 });
 
