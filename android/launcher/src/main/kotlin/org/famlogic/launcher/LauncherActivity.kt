@@ -127,6 +127,8 @@ class LauncherActivity : ComponentActivity() {
     private var launched: Pair<String, Instant>? = null
     // Words shared to FamLogic from another app, waiting for a signed-in person on an ordinary Home. Held in memory only.
     private var shared by androidx.compose.runtime.mutableStateOf<String?>(null)
+    // The Quick Settings tile asked for Quick add.
+    private var quickAsked by androidx.compose.runtime.mutableStateOf(false)
     private lateinit var dayWatch: DayWatch
     private val homeTick = androidx.compose.runtime.mutableIntStateOf(0)
     private val homeRole = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { homeTick.intValue++ }
@@ -157,6 +159,7 @@ class LauncherActivity : ComponentActivity() {
 
     private fun takeShare(intent: Intent?) {
         intent ?: return
+        if (org.famlogic.core.share.EntryPoints.wantsQuickAdd(intent.action)) quickAsked = true
         org.famlogic.core.share.ShareIntake.text(intent.action, intent.type, intent.getCharSequenceExtra(Intent.EXTRA_TEXT), intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT))?.let { shared = it }
     }
 
@@ -274,15 +277,17 @@ class LauncherActivity : ComponentActivity() {
             onSunrise = { vm.settings.sunrise = it; sunriseOn = it },
         )
         SunriseEffect(this, sunriseOn, vm.settings.serverUrl, shell.activeGroupId, shell.groups.firstOrNull { it.groupId == shell.activeGroupId }?.membershipId)
-        // A share opens Quick add on Home once someone is signed in with a group and setup is over; the preview comes first.
+        // A share, or the Quick Settings tile, opens Quick add on Home once someone is signed in with a group and setup is over; the preview comes first.
         val share = shared
-        LaunchedEffect(share, main != null, shell.activeGroupId, step) {
-            if (share != null && main != null && shell.activeGroupId != null && step == SetupStep.Done) {
+        val asked = quickAsked
+        LaunchedEffect(share, asked, main != null, shell.activeGroupId, step) {
+            if ((share != null || asked) && main != null && shell.activeGroupId != null && step == SetupStep.Done) {
                 vm.shell.quickAdd.clear()
-                vm.shell.quickAdd.text(share)
+                if (share != null) vm.shell.quickAdd.text(share)
                 vm.shell.openHome.value = "quick"
                 apps = false
                 shared = null
+                quickAsked = false
             }
         }
         val tiles = LauncherTiles(vm.launcher, { prefs }, ::open, { apps = true })

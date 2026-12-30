@@ -39,6 +39,17 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <!-- A Quick Settings tile that opens Quick add. It opens a screen that already exists and grants nothing. -->
+        <service
+            android:name=".QuickAddTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_quick_add"
+            android:label="Quick add"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
         <service
             android:name="org.famlogic.core.appupdate.AutoUpdateJobService"
             android:exported="false"
