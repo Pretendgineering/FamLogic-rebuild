@@ -434,7 +434,7 @@ export class Api {
     this.call<{ invites: CalendarInvite[] }>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/invites`, { invites });
   eventAttendance = (groupId: string, eventId: string) => this.call<{ attendance: CalendarAttendance[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/attendance`);
   setEventAttendance = (groupId: string, eventId: string, body: { member: string; status: CalendarAttendance['status'] | ''; occurrence?: string }) =>
-    this.call<void>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/attendance`, body);
+    this.call<void>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/attendance`, { member: body.member, ...(body.status ? { status: body.status } : {}), ...(body.occurrence ? { occurrence: body.occurrence } : {}) });
   answerInvite = (groupId: string, eventId: string, body: { response: CalendarInvite['response']; guests?: number; occurrence?: string }) =>
     this.call<void>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/rsvp`, body);
   calendarInvitations = (groupId: string) => this.call<{ invitations: CalendarInvitation[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/calendar/invitations`);

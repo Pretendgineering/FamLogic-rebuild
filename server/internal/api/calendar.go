@@ -803,7 +803,11 @@ func calendarRoutes(mux *http.ServeMux, id Identity, gs Groups, cs CalendarServi
 		if in.Occurrence != nil {
 			occ = *in.Occurrence
 		}
-		if err := cs.SetAttendance(r.Context(), a, r.PathValue("eventId"), occ, in.Member, string(in.Status)); err != nil {
+		status := ""
+		if in.Status != nil {
+			status = string(*in.Status)
+		}
+		if err := cs.SetAttendance(r.Context(), a, r.PathValue("eventId"), occ, in.Member, status); err != nil {
 			fail(w, err)
 			return
 		}

@@ -16149,10 +16149,10 @@ export interface components {
             /** @description The wall-clock start of one date of a repeating event; leave out for a single event. */
             occurrence?: string;
             /**
-             * @description Came, did not come, or empty to clear the note.
+             * @description Came or did not come. Leave it out to clear the note.
              * @enum {string}
              */
-            status: "" | "came" | "did_not_come";
+            status?: "came" | "did_not_come";
         };
         CalendarInviteList: {
             invites: components["schemas"]["CalendarInvite"][];

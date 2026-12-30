@@ -114,7 +114,7 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
     await page.waitForFunction(() => true);
     await page.getByRole('button', { name: 'Did not come' }).click();
     await page.waitForTimeout(300);
-    check(state.marked.length === 3 && state.marked[1].status === 'did_not_come' && state.marked[2].status === '', `${label}: change and clear were not sent ${JSON.stringify(state.marked)}`);
+    check(state.marked.length === 3 && state.marked[1].status === 'did_not_come' && state.marked[2].status === undefined, `${label}: change and clear were not sent ${JSON.stringify(state.marked)}`);
     // Reachable by keyboard: Tab from the leave-by field reaches Save when to leave.
     await page.getByLabel('Minutes to get there').fill('0');
     await page.getByRole('button', { name: 'Save when to leave' }).click();

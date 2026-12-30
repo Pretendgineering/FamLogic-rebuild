@@ -2865,16 +2865,16 @@ func (e LedgerCsvMappingDateOrder) Valid() bool {
 
 // Defines values for LedgerCsvMappingDecimal.
 const (
-	LedgerCsvMappingDecimalDot   LedgerCsvMappingDecimal = "."
-	LedgerCsvMappingDecimalEmpty LedgerCsvMappingDecimal = ","
+	Dot   LedgerCsvMappingDecimal = "."
+	Empty LedgerCsvMappingDecimal = ","
 )
 
 // Valid indicates whether the value is a known member of the LedgerCsvMappingDecimal enum.
 func (e LedgerCsvMappingDecimal) Valid() bool {
 	switch e {
-	case LedgerCsvMappingDecimalDot:
+	case Dot:
 		return true
-	case LedgerCsvMappingDecimalEmpty:
+	case Empty:
 		return true
 	default:
 		return false
@@ -4832,7 +4832,6 @@ func (e ServerHealthState) Valid() bool {
 const (
 	SetCalendarAttendanceRequestStatusCame       SetCalendarAttendanceRequestStatus = "came"
 	SetCalendarAttendanceRequestStatusDidNotCome SetCalendarAttendanceRequestStatus = "did_not_come"
-	SetCalendarAttendanceRequestStatusEmpty      SetCalendarAttendanceRequestStatus = ""
 )
 
 // Valid indicates whether the value is a known member of the SetCalendarAttendanceRequestStatus enum.
@@ -4841,8 +4840,6 @@ func (e SetCalendarAttendanceRequestStatus) Valid() bool {
 	case SetCalendarAttendanceRequestStatusCame:
 		return true
 	case SetCalendarAttendanceRequestStatusDidNotCome:
-		return true
-	case SetCalendarAttendanceRequestStatusEmpty:
 		return true
 	default:
 		return false
@@ -14181,11 +14178,11 @@ type SetCalendarAttendanceRequest struct {
 	// Occurrence The wall-clock start of one date of a repeating event; leave out for a single event.
 	Occurrence *string `json:"occurrence,omitempty"`
 
-	// Status Came, did not come, or empty to clear the note.
-	Status SetCalendarAttendanceRequestStatus `json:"status"`
+	// Status Came or did not come. Leave it out to clear the note.
+	Status *SetCalendarAttendanceRequestStatus `json:"status,omitempty"`
 }
 
-// SetCalendarAttendanceRequestStatus Came, did not come, or empty to clear the note.
+// SetCalendarAttendanceRequestStatus Came or did not come. Leave it out to clear the note.
 type SetCalendarAttendanceRequestStatus string
 
 // SetCalendarInvitesRequest defines model for SetCalendarInvitesRequest.
