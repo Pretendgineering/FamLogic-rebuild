@@ -10,8 +10,8 @@ describe('input settings', () => {
   it('start as standard and keep what was chosen', () => {
     const s = memory();
     expect(readInput(s)).toEqual(defaultInput);
-    saveInput(s, { targets: 'largest', focus: 'thick', guard: true, calm: true });
-    expect(readInput(s)).toEqual({ targets: 'largest', focus: 'thick', guard: true, calm: true });
+    saveInput(s, { targets: 'largest', focus: 'thick', guard: true, calm: true, scan: '3' });
+    expect(readInput(s)).toEqual({ targets: 'largest', focus: 'thick', guard: true, calm: true, scan: '3' });
     expect(isStandardInput(readInput(s))).toBe(false);
   });
   it('fall back to standard for a value it does not know', () => {
@@ -21,8 +21,8 @@ describe('input settings', () => {
   });
   it('set one attribute on the page root for each setting', () => {
     const root = { dataset: {} as Record<string, string | undefined> };
-    applyInput(root, { targets: 'larger', focus: 'thick', guard: true, calm: false });
-    expect(root.dataset).toEqual({ targets: 'larger', focus: 'thick', guard: 'on', motion: 'standard' });
+    applyInput(root, { targets: 'larger', focus: 'thick', guard: true, calm: false, scan: '2' });
+    expect(root.dataset).toEqual({ targets: 'larger', focus: 'thick', guard: 'on', motion: 'standard', scan: '2' });
   });
 });
 
