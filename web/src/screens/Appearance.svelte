@@ -8,7 +8,8 @@
   import { themeLabels, themeNotes, themeSwatches } from '../ui/themes.gen';
   import { places } from '../shell/places';
   import { RAIL_EVENT, moveTo, orderIds, readRail, saveRail } from '../shell/railOrder';
-  let { api, group }: { api?: Api; group?: GroupMembership } = $props();
+  // compact is the small View, Colors and Theme row on the screens before sign-in.
+  let { api, group, compact = false }: { api?: Api; group?: GroupMembership; compact?: boolean } = $props();
   let prefs = $state<Prefs>(readPrefs(localStorage));
 
   // ---- the clock: the person's own choice in this group, kept on the server ----
@@ -116,6 +117,14 @@
       <option value="easy">Easy Viewing</option>
     </select>
   </label>
+  {#if compact}
+    <label>
+      Theme
+      <select bind:value={prefs.theme} onchange={change}>
+        {#each themeIds as id (id)}<option value={id}>{themeLabels[id]}</option>{/each}
+      </select>
+    </label>
+  {/if}
   <label>
     Colors
     <select bind:value={prefs.scheme} onchange={change}>
@@ -135,6 +144,7 @@
     </label>
   {/if}
 </div>
+{#if !compact}
 {#if clockMsg}<p class="quiet" role="alert">{clockMsg}</p>{/if}
 
 <p class="section-label">Colors</p>
@@ -169,6 +179,7 @@
 
 {#if api && group && group.isGroupAdmin}
   <GroupDefaults {api} {group} />
+{/if}
 {/if}
 
 <style>
