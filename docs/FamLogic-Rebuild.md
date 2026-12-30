@@ -4867,6 +4867,8 @@ Acceptance example: Two children sharing a display see distinct labels, icons an
 
 **Extended 13 December 2026 (IDEA-223).** A gentle sunrise on bedside Launcher tablets where brightness control is supported, plus “OK to wake” colour cues for small children, always paired with a non-colour cue (icon, shape or sound). Tested on real hardware.
 
+**Built in S25 task 19 (Proposed engineering choices):** the gentle sunrise is a switch under Settings, This device on the launcher, **off unless someone turns it on** (not offered on a shared screen). While it is on, from the "nearly time" to the wake time of the Wake Up Clock schedule for the person signed in on the tablet, the launcher's own window brightens smoothly from very dim to full and the tablet stays awake. It changes only that window's brightness, never the system setting, and gives it back as soon as the ramp ends, the switch goes off or the launcher leaves the screen. It uses the schedule the tablet already holds, so it keeps going with no signal, and it reads nothing but the clock. The existing OK to wake colours keep their words and symbols (never colour alone). Not built or not proven: a line that says so on a tablet that ignores window brightness, and everything on real hardware.
+
 [Decision finder](#decisions)
 
 ##### What the prototype does

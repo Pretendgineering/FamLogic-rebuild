@@ -211,6 +211,7 @@ class LauncherActivity : ComponentActivity() {
         val kindStore = remember { PrefsDeviceKindStore(this@LauncherActivity) }
         var kind by remember { mutableStateOf(kindStore.kind()) }
         var homeAsked by remember { mutableStateOf(kindStore.homeAsked()) }
+        var sunriseOn by remember { mutableStateOf(vm.settings.sunrise) }
         val isHome = homeTick.intValue >= 0 && isHomeApp()
         // A grown-up adding a child's tablet from the tablet is signed out afterwards. The step is kept on disk, and
         // finding it half done at start-up counts as needing the sign-out, so closing the app cannot leave the child signed in.
@@ -257,7 +258,11 @@ class LauncherActivity : ComponentActivity() {
                 kindStore.clear(); kind = null; homeAsked = false
             },
             onHomeSettings = { runCatching { startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS)) }.onFailure { chooseHomeApp() } },
+            // A bedside tablet can brighten gently before the wake time; a shared screen or TV has no use for it.
+            sunrise = if (kind == DeviceKind.Display) null else sunriseOn,
+            onSunrise = { vm.settings.sunrise = it; sunriseOn = it },
         )
+        SunriseEffect(this, sunriseOn, vm.settings.serverUrl, shell.activeGroupId, shell.groups.firstOrNull { it.groupId == shell.activeGroupId }?.membershipId)
         val tiles = LauncherTiles(vm.launcher, { prefs }, ::open, { apps = true })
         // The server decides what is on offer, so the updater is built again when this device is pointed at another server.
         val serverUrl = vm.settings.serverUrl
