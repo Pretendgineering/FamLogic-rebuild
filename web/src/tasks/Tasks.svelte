@@ -21,6 +21,7 @@
   import { allowed } from '../chores/stars';
   import Chores from '../chores/Chores.svelte';
   import { kindTab, showTime, tabs } from './kinds';
+  import { offerUndo } from '../lib/undoBar.svelte';
 
   let { api, group, refresh, onchanged }: { api: Api; group: GroupMembership; refresh: number; onchanged?: () => void } = $props();
 
@@ -173,6 +174,7 @@
       else await api.reopenTask(group.groupId, t.id, t.revision, newChangeId());
       await load();
       onchanged?.();
+      if (done) offerUndo(`Marked done: ${t.title}.`, () => putBack(t.id));
     } catch (e) {
       if (lostConnection(e)) {
         await keep(KIND_TASK_COMPLETE, t, { done });
@@ -201,12 +203,26 @@
       await load();
     }
   }
+  // Undo asks the server again, with the task's current revision, so someone else's later edit is never overwritten.
+  async function putBack(id: string) {
+    await load();
+    const fresh = all.find((x) => x.id === id);
+    if (!fresh) throw new Error('That task has changed, so it cannot be put back.');
+    await api.reopenTask(group.groupId, id, fresh.revision, newChangeId());
+    await load();
+    onchanged?.();
+  }
   async function remove(t: Task) {
     editing = null;
     try {
       await api.deleteTask(group.groupId, t.id);
       await load();
       onchanged?.();
+      offerUndo(`Deleted: ${t.title}. It stays in the recycle bin.`, async () => {
+        await api.restoreTask(group.groupId, t.id);
+        await load();
+        onchanged?.();
+      });
     } catch (e) {
       error = e instanceof ApiError ? e.message : 'Could not delete that.';
     }

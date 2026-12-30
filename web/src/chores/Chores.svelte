@@ -3,6 +3,7 @@
   // and the trades between people. Everything here is decided on the server; a
   // button the person may not use simply answers with a plain reason.
   import { onMount, untrack } from 'svelte';
+  import { offerUndo } from '../lib/undoBar.svelte';
   import { Api, ApiError, type ChoreOccurrence, type ChoreTrade, type GroupMembership, type Member, type PendingChoreCredit } from '../api/client';
   import { newChangeId } from '../lib/ids';
   import { KIND_CHORE_COMPLETE, lostConnection, offlineChanges, waitingChoreIds } from '../lib/offlineChanges';
@@ -107,6 +108,11 @@
     await act(o.id, async () => {
       try {
         await api.completeChore(group.groupId, o.id, changeId);
+        offerUndo(`Marked done: ${o.title}.`, async () => {
+          await api.undoChore(group.groupId, o.id);
+          await load();
+          onchanged?.();
+        });
       } catch (e) {
         if (lostConnection(e)) return keep();
         throw e;
