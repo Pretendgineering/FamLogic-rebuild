@@ -59,7 +59,9 @@ await page.route('**/v1/**', (route) => {
   if (u.pathname === '/v1/groups/g1/chat/conversations/c1/messages' && req.method() === 'GET') return json({ messages: [...log].reverse() });
   if (u.pathname === '/v1/groups/g1/chat/conversations/c2/messages') return json({ messages: [{ id: 'y1', senderId: 'm3', sender: 'Sam', kind: 'message', text: 'Seen only by supervision', sentAt: '2026-12-23T10:05:00.000Z', mine: false }] });
   if (u.pathname === '/v1/groups/g1/blobs') { calls.push(`UPLOAD ${u.searchParams.get('purpose')} ${u.searchParams.get('name')}`); return json({ id: 'blob_a1', purpose: 'chat', contentType: 'image/png', name: 'lake.png', size: 4, sha256: 'x', state: 'pending', createdAt: new Date().toISOString() }, 201); }
-  if (u.pathname === '/v1/groups/g1/chat/conversations/c1/messages') { const b = req.postDataJSON(); calls.push(`SEND ${b.text}${(b.attachmentIds ?? []).map((i) => ' +' + i).join('')}`); log.push({ id: log.length === 1 ? 'x2' : 'y' + log.length, senderId: 'm1', sender: 'Robin', kind: 'message', text: b.text, sentAt: new Date().toISOString(), mine: true, ...(b.text === '' && (b.attachmentIds ?? []).length > 0 ? { attachments: [{ id: 'au1', name: 'Voice message.webm', contentType: 'audio/webm', size: 7 }] } : {}) }); return json(log[log.length - 1], 201); }
+  if (u.pathname === '/v1/groups/g1/chat/conversations/c1/messages') { const b = req.postDataJSON(); calls.push(`SEND ${b.text}${(b.attachmentIds ?? []).map((i) => ' +' + i).join('')}`); log.push({ id: log.length === 1 ? 'x2' : 'y' + log.length, senderId: 'm1', sender: 'Robin', kind: 'message', text: b.text, sentAt: new Date().toISOString(), mine: true, ...(b.text === '' && (b.attachmentIds ?? []).length > 0 ? { attachments: [{ id: 'au1', name: 'Voice message.webm', contentType: 'audio/webm', size: 7 }] } : (b.attachmentIds ?? []).includes('blob_a1') ? { attachments: [{ id: 'blob_a1', name: 'lake.png', contentType: 'image/png', size: 4 }] } : {}) }); return json(log[log.length - 1], 201); }
+  if (u.pathname === '/v1/groups/g1/albums') return json({ albums: [{ id: 'al1', revision: 1, name: 'Family pictures', owner: 'm9', private: false, audience: { kind: 'group' }, photos: 3, canAdd: true, canRemove: false }, { id: 'al2', revision: 1, name: 'Read only', owner: 'm9', private: false, audience: { kind: 'group' }, photos: 1, canAdd: false, canRemove: false }], canMakeShared: true, canMakePrivate: true });
+  if (/^\/v1\/groups\/g1\/chat\/messages\/[^/]+\/attachments\/blob_a1\/album$/.test(u.pathname) && req.method() === 'POST') { const b = req.postDataJSON(); calls.push(`TOALBUM ${b.albumId} ${b.caption}`); return json({ id: 'ph1', revision: 1, albumId: b.albumId, fileId: 'blob_c', caption: b.caption, taken: '', added: new Date().toISOString(), canRemove: true }, 201); }
   if (u.pathname === '/v1/groups/g1/chat/conversations/c1/polls' && req.method() === 'POST') { const b = req.postDataJSON(); calls.push(`ASKPOLL ${b.question} ${b.options.length}${b.anonymous ? ' anonymous' : ''}`); const m = { id: 'pl1', senderId: 'm1', sender: 'Robin', kind: 'poll', text: b.question, sentAt: new Date().toISOString(), mine: true }; log.push(m); return json({ message: m, poll: { id: 'p1', question: b.question, options: [] } }, 201); }
   if (u.pathname === '/v1/groups/g1/polls') { return json({ polls: log.some((x) => x.id === 'pl1') ? [{ id: 'p1', revision: 1, hostKind: 'chat', hostId: 'pl1', owner: 'm1', question: 'Lunch?', multiple: false, anonymous: true, results: 'after_vote', allowAdd: false, closed: false, created: new Date().toISOString(), voted: false, myChoices: [], resultsVisible: false, canVote: true, canClose: true, sentTo: [], options: [{ id: 'o1', text: 'Pizza' }, { id: 'o2', text: 'Tacos' }] }] : [], canMake: true }); }
   if (u.pathname.endsWith('/attachments/au1')) { calls.push('PLAY'); return route.fulfill({ status: 200, contentType: 'audio/webm', body: Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3]) }); }
@@ -116,6 +118,16 @@ await page.getByRole('textbox', { name: 'Message' }).fill('Look');
 await page.getByRole('button', { name: 'Send' }).click();
 await page.waitForSelector('text=Look');
 check(calls.includes('UPLOAD chat lake.png') && calls.includes('SEND Look +blob_a1'), 'the file is uploaded for chat and sent with the message: ' + calls.join('|'));
+// A picture I sent can be copied into an album, on purpose, after being told who will see it.
+await page.getByRole('button', { name: 'Add lake.png to an album' }).click();
+await page.getByRole('dialog').getByText('Read only').count().then((n) => check(n === 0, 'an album I cannot add to is not offered'));
+await page.getByRole('dialog').getByLabel('Album').selectOption('al1');
+await page.getByText('Everyone in Cedar can see it').waitFor();
+await page.getByRole('dialog').getByLabel('Caption (optional)').fill('At the lake');
+await page.getByRole('button', { name: 'Add to album' }).click();
+await page.getByText('Added to Family pictures').waitFor();
+check(calls.includes('TOALBUM al1 At the lake'), 'the copy is asked for with the chosen album: ' + calls.join('|'));
+await page.getByRole('button', { name: 'Close' }).click();
 check((await text()).includes('FamLogic does not turn it into text'), 'the form explains voice messages');
 await page.getByRole('button', { name: 'Record a voice message' }).click();
 await page.getByRole('button', { name: 'Stop' }).click();
