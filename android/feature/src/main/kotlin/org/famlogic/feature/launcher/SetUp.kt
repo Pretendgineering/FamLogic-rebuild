@@ -18,7 +18,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -35,6 +40,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.famlogic.core.launcher.DeviceKind
+import org.famlogic.core.launcher.LauncherModel
+import org.famlogic.core.ui.FamField
 import org.famlogic.core.ui.BannerKind
 import org.famlogic.core.ui.ButtonKind
 import org.famlogic.core.ui.FamBanner
@@ -175,12 +182,36 @@ fun FinishHandOver(busy: Boolean, error: String, onRetry: () -> Unit, onHere: ()
     }
 }
 
+/**
+ * Asks for the group's parent PIN on this device. A right one unlocks this device's settings until the app restarts.
+ * A Group Admin does not need it. The server counts wrong tries and locks a member out for a few minutes.
+ */
+@Composable
+fun ParentPinGate(model: LauncherModel, groupId: String, what: String, modifier: Modifier = Modifier) {
+    val s by model.state.collectAsState()
+    var pin by remember { mutableStateOf("") }
+    LaunchedEffect(groupId) { model.loadParentPin(groupId) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
+        if (s.parentPinSet == false) {
+            FamText("A grown-up needs to set a parent PIN first, under Screen time, or sign in on this device. Then $what.", color = Fam.colors.muted)
+        } else {
+            FamText("Ask a grown-up to type the parent PIN to $what.")
+            FamField("Parent PIN", pin, { pin = it.filter(Char::isDigit).take(8) }, password = true, keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword, error = s.unlockError)
+            FamButton("Unlock", { model.unlock(groupId, pin) }, busy = s.unlocking)
+        }
+    }
+}
+
 /** What the launcher tells Settings about this device, so Settings can show it and offer the changes. */
 class ThisDevice(
     val kind: DeviceKind?,
     val isHomeApp: Boolean,
     val onChangeKind: () -> Unit,
     val onHomeSettings: () -> Unit,
+    /** On a child's tablet the changes wait for a grown-up: a Group Admin signed in, or the parent PIN. */
+    val model: LauncherModel? = null,
+    val groupId: String? = null,
+    val isAdmin: Boolean = true,
 )
 
 /** Set by the launcher only; the phone app has no Home screen of its own to set up, so it shows nothing there. */
@@ -189,11 +220,17 @@ val LocalThisDevice = staticCompositionLocalOf<ThisDevice?> { null }
 /** At the top of Groups: what this device is, and the two ways back. */
 @Composable
 fun ThisDeviceCard(d: ThisDevice) {
+    val unlocked = d.model?.state?.collectAsState()?.value?.unlocked == true
+    val held = d.kind == DeviceKind.Kids && !d.isAdmin && !unlocked && d.model != null && d.groupId != null
     FamCard(title = "This device") {
         FamText(d.kind?.let { "Set up as: ${it.title}." } ?: "Not set up yet.")
         FamText(if (d.isHomeApp) "FamLogic is your Home app." else "FamLogic is not your Home app. The Home button opens another one.")
-        FamButton("Choose the Home app", d.onHomeSettings, kind = ButtonKind.Secondary)
-        FamButton("Change what this device is", d.onChangeKind, kind = ButtonKind.Secondary)
-        FamText("Changing it asks again after you confirm. A child's tablet leaves its list of rules until it is picked again.", style = FamTextStyle.Hint, color = Fam.colors.muted)
+        if (held) {
+            ParentPinGate(d.model!!, d.groupId!!, "change this device")
+        } else {
+            FamButton("Choose the Home app", d.onHomeSettings, kind = ButtonKind.Secondary)
+            FamButton("Change what this device is", d.onChangeKind, kind = ButtonKind.Secondary)
+            FamText("Changing it asks again after you confirm. A child's tablet leaves its list of rules until it is picked again.", style = FamTextStyle.Hint, color = Fam.colors.muted)
+        }
     }
 }

@@ -12068,6 +12068,11 @@ type PantryReminder struct {
 	Days int `json:"days"`
 }
 
+// ParentPinStatus defines model for ParentPinStatus.
+type ParentPinStatus struct {
+	Set bool `json:"set"`
+}
+
 // PasswordRequest defines model for PasswordRequest.
 type PasswordRequest struct {
 	Password string `json:"password"`
@@ -13977,6 +13982,11 @@ type SetOverrideRequest struct {
 
 // SetOverrideRequestState defines model for SetOverrideRequest.State.
 type SetOverrideRequestState string
+
+// SetParentPinRequest defines model for SetParentPinRequest.
+type SetParentPinRequest struct {
+	Pin string `json:"pin"`
+}
 
 // SetPrerequisitesRequest defines model for SetPrerequisitesRequest.
 type SetPrerequisitesRequest struct {
@@ -16086,6 +16096,12 @@ type AdjustPantryItemJSONRequestBody = AdjustPantryRequest
 
 // AddPantryLotJSONRequestBody defines body for AddPantryLot for application/json ContentType.
 type AddPantryLotJSONRequestBody = AddPantryLotRequest
+
+// SetParentPinJSONRequestBody defines body for SetParentPin for application/json ContentType.
+type SetParentPinJSONRequestBody = SetParentPinRequest
+
+// CheckParentPinJSONRequestBody defines body for CheckParentPin for application/json ContentType.
+type CheckParentPinJSONRequestBody = SetParentPinRequest
 
 // CreatePlaceReminderJSONRequestBody defines body for CreatePlaceReminder for application/json ContentType.
 type CreatePlaceReminderJSONRequestBody = PlaceReminderRequest

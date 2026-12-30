@@ -27609,6 +27609,166 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/parent-pin:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getParentPin
+      summary: Whether the group has a parent PIN
+      description: >-
+        Never returns the PIN. Any member of the group may ask, so a child's device knows whether to ask for one.
+      tags: [display]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParentPinStatus'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: setParentPin
+      summary: Set the group's parent PIN
+      description: >-
+        Group Admins only. 4 to 8 digits, not an obvious one such as 1234. Replaces any earlier one and clears everyone's wrong tries.
+      tags: [display]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetParentPinRequest'
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParentPinStatus'
+        '400':
+          description: Not a usable PIN.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Only a Group Admin may.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: clearParentPin
+      summary: Remove the group's parent PIN
+      description: >-
+        Group Admins only.
+      tags: [display]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParentPinStatus'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Only a Group Admin may.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/parent-pin/check:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: checkParentPin
+      summary: Check a parent PIN typed on a device
+      description: >-
+        For any member of the group. A wrong PIN, and a group with none, answer the same. After five wrong tries that member is locked out for five minutes, even for the right PIN. It opens nothing on the server; it only lets a device unlock its own settings.
+      tags: [display]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetParentPinRequest'
+      responses:
+        '204':
+          description: The PIN is right.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: That did not work.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Locked for a few minutes after too many wrong tries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/display/people:
     get:
       operationId: listScreenPeople
@@ -40149,6 +40309,16 @@ components:
       required: [cameras]
       properties:
         cameras: {type: array, items: {$ref: '#/components/schemas/ScreenCamera'}}
+    ParentPinStatus:
+      type: object
+      required: [set]
+      properties:
+        set: {type: boolean}
+    SetParentPinRequest:
+      type: object
+      required: [pin]
+      properties:
+        pin: {type: string, maxLength: 8}
     ScreenPinStatus:
       type: object
       required: [set]

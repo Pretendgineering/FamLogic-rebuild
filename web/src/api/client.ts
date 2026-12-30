@@ -731,6 +731,9 @@ export class Api {
   screenPin = (groupId: string) => this.call<{ set: boolean; style?: 'digits' | 'pictures' }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/shared-screen-pin`);
   setScreenPin = (groupId: string, pin: string, style: 'digits' | 'pictures' = 'digits') => this.call<{ set: boolean; style?: 'digits' | 'pictures' }>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/shared-screen-pin`, { pin, style });
   clearScreenPin = (groupId: string) => this.call<{ set: boolean }>('DELETE', `/v1/groups/${encodeURIComponent(groupId)}/shared-screen-pin`);
+  parentPin = (groupId: string) => this.call<{ set: boolean }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/parent-pin`);
+  setParentPin = (groupId: string, pin: string) => this.call<{ set: boolean }>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/parent-pin`, { pin });
+  clearParentPin = (groupId: string) => this.call<{ set: boolean }>('DELETE', `/v1/groups/${encodeURIComponent(groupId)}/parent-pin`);
   immichSources = (groupId: string) => this.call<{ sources: ImmichSource[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/immich-sources`);
   addImmichSource = (groupId: string, name: string, link: string) => this.call<ImmichSource>('POST', `/v1/groups/${encodeURIComponent(groupId)}/immich-sources`, { name, link });
   deleteImmichSource = (groupId: string, sourceId: string) => this.call<void>('DELETE', `/v1/groups/${encodeURIComponent(groupId)}/immich-sources/${encodeURIComponent(sourceId)}`);

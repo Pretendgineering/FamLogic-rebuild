@@ -228,3 +228,81 @@ func TestOwnScreenPinRoutes(t *testing.T) {
 		t.Fatalf("clear: %d %s", rec.Code, rec.Body)
 	}
 }
+
+func TestParentPinRoutes(t *testing.T) {
+	dir := t.TempDir()
+	l, _ := datadir.Prepare(filepath.Join(dir, "data"))
+	db, _ := testdb.Open(filepath.Join(l.DB, "f.db"))
+	t.Cleanup(func() { db.Close() })
+	ms, _ := migrate.Embedded()
+	if _, err := migrate.Up(db, ms, dir, time.Now); err != nil {
+		t.Fatal(err)
+	}
+	svc, _ := identity.NewService(db, identity.Params{Memory: 8, Time: 1, Threads: 1}, nil)
+	const pw = "a long made-up password"
+	boot, _ := svc.Bootstrap(context.Background(), identity.BootstrapInput{Username: "Jules", Password: pw, GroupName: "Cedar", DeviceName: "Laptop", DeviceKind: "web"})
+	svc.CreateAccount(context.Background(), "Casey", pw)
+	kid, _ := svc.Login(context.Background(), "Casey", pw, "Tablet", "tablet")
+	svc.CreateAccount(context.Background(), "Lee", pw)
+	stranger, _ := svc.Login(context.Background(), "Lee", pw, "Phone", "phone")
+	gs := groups.NewService(db, nil)
+	var caseyID string
+	if err := db.QueryRow(`SELECT id FROM accounts WHERE username = 'Casey'`).Scan(&caseyID); err != nil {
+		t.Fatal(err)
+	}
+	inv, err := gs.Invite(context.Background(), boot.Session.AccountID, boot.Group.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := gs.Accept(context.Background(), caseyID, inv.Token, "Casey"); err != nil {
+		t.Fatal(err)
+	}
+	h := Handler(Deps{Version: "v", Identity: svc, Groups: gs, ScreenIdentity: &screenid.Service{DB: db}})
+	p := "/v1/groups/" + boot.Group.ID + "/parent-pin"
+	admin, child := boot.Session.Token, kid.Token
+	if rec := do(h, "GET", p, "", nil); rec.Code != 401 {
+		t.Fatalf("signed out: %d", rec.Code)
+	}
+	if rec := do(h, "GET", p, stranger.Token, nil); rec.Code != 404 {
+		t.Fatalf("not in the group: %d", rec.Code)
+	}
+	if rec := do(h, "GET", p, child, nil); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"set":false`) {
+		t.Fatalf("a member may ask: %d %s", rec.Code, rec.Body)
+	}
+	if rec := do(h, "PUT", p, child, map[string]string{"pin": "2580"}); rec.Code != 403 {
+		t.Fatalf("a child cannot set the parent PIN: %d", rec.Code)
+	}
+	if rec := do(h, "DELETE", p, child, nil); rec.Code != 403 {
+		t.Fatalf("a child cannot remove it: %d", rec.Code)
+	}
+	for _, bad := range []string{"1234", "12", "abcd", ""} {
+		if rec := do(h, "PUT", p, admin, map[string]string{"pin": bad}); rec.Code != 400 {
+			t.Fatalf("%q: %d", bad, rec.Code)
+		}
+	}
+	rec := do(h, "PUT", p, admin, map[string]string{"pin": "2580"})
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"set":true`) || strings.Contains(rec.Body.String(), "2580") {
+		t.Fatalf("set: %d %s", rec.Code, rec.Body)
+	}
+	if rec := do(h, "POST", p+"/check", child, map[string]string{"pin": "9999"}); rec.Code != 403 {
+		t.Fatalf("wrong: %d", rec.Code)
+	}
+	if rec := do(h, "POST", p+"/check", child, map[string]string{"pin": "2580"}); rec.Code != 204 {
+		t.Fatalf("right: %d %s", rec.Code, rec.Body)
+	}
+	for i := 0; i < screenid.MaxWrong; i++ {
+		do(h, "POST", p+"/check", child, map[string]string{"pin": "9999"})
+	}
+	if rec := do(h, "POST", p+"/check", child, map[string]string{"pin": "2580"}); rec.Code != 429 {
+		t.Fatalf("locked after too many wrong tries: %d", rec.Code)
+	}
+	if rec := do(h, "POST", p+"/check", admin, map[string]string{"pin": "2580"}); rec.Code != 204 {
+		t.Fatalf("the lock is per member: %d", rec.Code)
+	}
+	if rec := do(h, "DELETE", p, admin, nil); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"set":false`) {
+		t.Fatalf("clear: %d %s", rec.Code, rec.Body)
+	}
+	if rec := do(h, "POST", p+"/check", admin, map[string]string{"pin": "2580"}); rec.Code != 403 {
+		t.Fatalf("a group with none answers like a wrong PIN: %d", rec.Code)
+	}
+}

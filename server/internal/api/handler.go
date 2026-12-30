@@ -404,6 +404,7 @@ func Handler(d Deps) http.Handler {
 		}
 		if d.ScreenIdentity != nil && d.Groups != nil {
 			screenPinRoutes(mux, d.Identity, d.Groups, d.ScreenIdentity)
+			parentPinRoutes(mux, d.Identity, d.Groups, d.ScreenIdentity)
 		}
 		if d.Immich != nil && d.Albums != nil && d.Groups != nil {
 			immichRoutes(mux, d.Identity, d.Groups, d.Albums, d.Immich)

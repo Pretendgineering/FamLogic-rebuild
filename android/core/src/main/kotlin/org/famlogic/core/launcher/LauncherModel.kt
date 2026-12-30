@@ -63,6 +63,12 @@ interface LauncherBackend {
     /** The people a grown-up may add a tablet for (membership id and name). */
     suspend fun people(groupId: String): List<Pair<String, String>> = emptyList()
 
+    /** Whether the group has a parent PIN. A group with none leaves the settings open to a Group Admin only. */
+    suspend fun parentPinSet(groupId: String): Boolean = false
+
+    /** Checks a parent PIN typed on this device. Returns normally when it is right; otherwise throws with the plain reason. */
+    suspend fun checkParentPin(groupId: String, pin: String) { throw ShellProblem("This is not available here.") }
+
     /** Registers this tablet as a managed device for a child. Needs the right to create shared Screen time records; the server decides. */
     suspend fun register(groupId: String, name: String, subjectId: String, zone: String): DeviceInfo = throw ShellProblem("This is not available here.")
 }
@@ -89,6 +95,13 @@ class MemoryLauncherStore : LauncherStore {
 class ApiLauncherBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : LauncherBackend {
     private val api = LauncherApi(baseUrl, client)
     private val groups = org.famlogic.core.api.apis.GroupsApi(baseUrl, client)
+    private val display = org.famlogic.core.api.apis.DisplayApi(baseUrl, client)
+
+    override suspend fun parentPinSet(groupId: String) = guarded { display.getParentPin(groupId).set }
+
+    override suspend fun checkParentPin(groupId: String, pin: String) {
+        guarded { display.checkParentPin(groupId, org.famlogic.core.api.models.SetParentPinRequest(pin)) }
+    }
 
     override suspend fun people(groupId: String) = guarded { groups.listMembers(groupId).members.map { it.membershipId to it.displayName } }
 
@@ -165,6 +178,11 @@ data class LauncherState(
     /** The people a grown-up can add this tablet for, and whether adding is under way. */
     val people: List<Pair<String, String>> = emptyList(),
     val adding: Boolean = false,
+    /** Whether the group has a parent PIN (null until asked), and the state of typing one on this device. */
+    val parentPinSet: Boolean? = null,
+    val unlocked: Boolean = false,
+    val unlocking: Boolean = false,
+    val unlockError: String = "",
 )
 
 /**
@@ -177,6 +195,8 @@ class LauncherModel(
     private val scope: CoroutineScope,
     private val now: () -> Instant = { Instant.now() },
     private val onSignedOut: () -> Unit = {},
+    /** How long a right parent PIN keeps this device's settings open. */
+    private val unlockMillis: Long = 5 * 60_000L,
 ) {
     private val _state = MutableStateFlow(LauncherState())
     val state: StateFlow<LauncherState> = _state
@@ -205,6 +225,39 @@ class LauncherModel(
                 _state.update { it.copy(choices = list, error = "") }
             } catch (e: ShellProblem) { problem(e) }
         }
+    }
+
+    fun loadParentPin(groupId: String) {
+        scope.launch {
+            val b = backend() ?: return@launch
+            try { _state.update { it.copy(parentPinSet = b.parentPinSet(groupId)) } } catch (e: ShellProblem) { /* asked again next time */ }
+        }
+    }
+
+    /** Checks a parent PIN. A right one unlocks this device's settings until [lock] or a restart; nothing is kept on disk. */
+    fun unlock(groupId: String, pin: String) {
+        if (pin.isBlank()) { _state.update { it.copy(unlockError = "Type the parent PIN.") }; return }
+        _state.update { it.copy(unlocking = true, unlockError = "") }
+        scope.launch {
+            val b = backend()
+            if (b == null) { _state.update { it.copy(unlocking = false) }; return@launch }
+            try {
+                b.checkParentPin(groupId, pin.trim())
+                _state.update { it.copy(unlocking = false, unlocked = true) }
+                // A short unlock: it closes again by itself, so a grown-up walking away leaves the settings shut.
+                relock?.cancel()
+                relock = scope.launch { kotlinx.coroutines.delay(unlockMillis); lock() }
+            } catch (e: ShellProblem) {
+                _state.update { it.copy(unlocking = false, unlockError = e.message ?: "That did not work.") }
+            }
+        }
+    }
+
+    private var relock: kotlinx.coroutines.Job? = null
+
+    fun lock() {
+        relock?.cancel()
+        _state.update { it.copy(unlocked = false, unlockError = "") }
     }
 
     /** Loads who a tablet can be added for; a person who may not add one simply sees none. */

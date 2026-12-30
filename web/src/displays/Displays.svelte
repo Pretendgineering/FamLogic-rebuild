@@ -14,6 +14,7 @@
   import NoticesPanel from './NoticesPanel.svelte';
   import { themeLabels } from '../ui/themes.gen';
   import PinCard from './PinCard.svelte';
+  import ParentPinCard from './ParentPinCard.svelte';
   import { hhmm, minutes, weekdayNames } from '../timelines/words';
   import { moduleWords, parseSize, placeable, ruleWords, viewerModules, type Offered } from './words';
 
@@ -309,6 +310,7 @@
   {#if screens.length > 0 && canMake}<NoticesPanel {api} {group} {screens} />{/if}
 
   <PinCard {api} {group} />
+  <ParentPinCard {api} {group} />
   <AlbumsPanel {api} {group} {albums} {sources} canMake={canMakeAlbum} onchange={() => void load()} />
 
   <h2>Display profiles</h2>

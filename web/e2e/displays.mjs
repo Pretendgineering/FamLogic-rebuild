@@ -31,6 +31,8 @@ let screens = [];
 await page.addInitScript(() => localStorage.setItem('famlogic.session', JSON.stringify({ token: 't', deviceId: 'd', accountId: 'a' })));
 const canned = (id) => ({ id, canEdit: true });
 const albums = [];
+let parentSet = false;
+let parentSent = null;
 let pinSet = false;
 let pinSent = null;
 let pinStyle = 'digits';
@@ -85,6 +87,11 @@ await page.route('**/v1/**', (route) => {
     albums.push({ id: 'al1', revision: 1, name: req.postDataJSON().name, owner: 'm1', private: false, audience: { kind: 'everyone' }, photos: 0, canAdd: true, canRemove: true });
     return json(albums[0], 201);
   }
+  if (u.pathname === '/v1/groups/g1/parent-pin') {
+    if (req.method() === 'PUT') { parentSet = true; parentSent = req.postDataJSON(); }
+    if (req.method() === 'DELETE') parentSet = false;
+    return json({ set: parentSet });
+  }
   if (u.pathname === '/v1/groups/g1/shared-screen-pin') {
     if (req.method() === 'PUT') { pinSet = true; pinSent = req.postDataJSON(); pinStyle = pinSent.style; }
     if (req.method() === 'DELETE') pinSet = false;
@@ -130,8 +137,19 @@ await page.waitForSelector('text=You have not set one');
 await page.fill('input[type="password"]', '2580');
 await page.click('button:has-text("Set my PIN")');
 await page.waitForSelector('text=You have a PIN');
-check(await page.locator('input[type="password"]').inputValue() === '', 'the PIN is not kept in the box');
+check(await page.locator('section[aria-label="My PIN for shared screens"] input[type="password"]').inputValue() === '', 'the PIN is not kept in the box');
 check(pinSent.style === 'digits', 'a number PIN says it is numbers');
+// The family's parent PIN is set by a Group Admin, never shown again, and can be removed.
+const parent = page.locator('section[aria-label="Parent PIN"]');
+await parent.waitFor();
+check((await parent.innerText()).includes('No parent PIN is set'), 'says when there is none');
+await parent.locator('input[type="password"]').fill('2580');
+await parent.getByRole('button', { name: 'Set the parent PIN' }).click();
+await page.waitForSelector('text=A parent PIN is set.');
+check(parentSent.pin === '2580', 'the parent PIN is sent');
+check(await parent.locator('input[type="password"]').inputValue() === '', 'the parent PIN is not kept in the box');
+await parent.getByRole('button', { name: 'Remove the parent PIN' }).click();
+await page.waitForSelector('text=No parent PIN is set');
 await page.locator('label:has-text("Pictures, for someone")').click();
 check(await page.locator('.pictures button').count() === 8, 'eight pictures to choose from');
 for (const n of ['Sun', 'Star', 'Heart', 'Fish']) await page.click(`.pictures button[aria-label="${n}"]`);
