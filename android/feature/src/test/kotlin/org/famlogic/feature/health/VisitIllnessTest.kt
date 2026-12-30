@@ -109,3 +109,25 @@ class VisitIllnessTest {
         assertTrue(b.log.single().startsWith("add illness [Cold] 2026-12-24 [] [Runny nose]"))
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w390dp-h3000dp-xxhdpi")
+class TrendsTabTest {
+    @get:Rule val rule = createComposeRule()
+
+    @Test fun aTrendIsDrawnAndItsFiguresAreWrittenBeneathAsTyped() {
+        val b = FakeHealth()
+        b.entries = b.entries + listOf(
+            entry("e4", org.famlogic.core.api.models.HealthEntry.Kind.measure, "72.0", "kg", "weight", at = "2026-12-20T08:00:00Z"),
+        )
+        val m = HealthModel({ b }, CoroutineScope(Dispatchers.Unconfined), clock = { Instant.parse("2026-12-24T09:00:00Z") }, zone = ZoneOffset.UTC)
+        m.open("g1")
+        rule.setContent { FamTheme(UiPrefs()) { Column(Modifier.padding(16.dp)) { HealthCard(m) } } }
+        rule.waitForIdle()
+        rule.onNodeWithText("Trends").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Weight, in kg").assertExists()
+        rule.onNodeWithText("72.5 kg, Thu 24 Dec").assertExists()
+        rule.onNodeWithText("72.0 kg, Sun 20 Dec").assertExists()
+    }
+}
