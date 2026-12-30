@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardNotice } from '../api/client';
-import { audienceText, byImportance, untilText } from './boardscreen';
+import { scheduledNoticeLine, audienceText, byImportance, untilText } from './boardscreen';
 
 const n = (id: string, priority: BoardNotice['priority'], posted: string, pinned = false): BoardNotice => ({
   id, revision: 1, boardId: 'b', author: 'm', title: '', text: id, priority, pinned, posted, canRemove: false, required: false, acknowledged: false, acknowledgedBy: [],
@@ -19,5 +19,13 @@ describe('board screen', () => {
     expect(audienceText({ private: true, audience: { kind: 'private' } })).toBe('Only me');
     expect(audienceText({ private: false, audience: { kind: 'everyone' } })).toBe('Everyone in the group');
     expect(audienceText({ private: false, audience: { kind: 'selected' } })).toBe('Chosen people');
+  });
+});
+
+describe('scheduledNoticeLine', () => {
+  it('says when it goes out and who sees it until then', () => {
+    const t = scheduledNoticeLine('2026-12-28T15:00:00Z');
+    expect(t).toMatch(/^Scheduled for /);
+    expect(t).toMatch(/Only you can see it until then$/);
   });
 });

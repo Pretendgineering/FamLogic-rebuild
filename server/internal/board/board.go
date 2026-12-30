@@ -123,6 +123,10 @@ type Notice struct {
 	EventOffset int
 	// AckDeadline is when the author wants acknowledgements by (RFC 3339); empty for none.
 	AckDeadline string
+	// PublishAt is when a scheduled notice goes out (RFC 3339), empty for one that went out when it was written.
+	// Scheduled is true while that time is still ahead: only the author sees such a notice, and Posted is that time.
+	PublishAt string
+	Scheduled bool
 	// Acknowledged says whether this member has acknowledged it.
 	Acknowledged bool
 	// AcknowledgedBy names who has, in order, for the author only; for everyone else it is empty.
@@ -140,6 +144,9 @@ type NoticeInput struct {
 	Required bool
 	// AckDeadline needs Required; it must be in the future.
 	AckDeadline string
+	// PublishAt holds the notice back until then (RFC 3339, in the future, within a year); empty publishes it now.
+	// Expires and AckDeadline must come after it.
+	PublishAt string
 	// Event, EventAt and EventOffset link the notice to a calendar event it expires with. When an
 	// event is linked, Expires must be empty.
 	Event       string
@@ -172,8 +179,21 @@ func noticeOf(r records.Record) Notice {
 	p := r.Payload
 	pinned, _ := p["pinned"].(bool)
 	required, _ := p["required"].(bool)
-	return Notice{ID: r.ID, Revision: r.Revision, BoardID: str(p, "board"), Author: r.OwnerID, Title: str(p, "title"), Text: str(p, "text"),
-		Priority: str(p, "priority"), Pinned: pinned, Expires: str(p, "expires"), Posted: r.CreatedAt, Required: required, AckDeadline: str(p, "ackDeadline"), Event: str(p, "event"), EventAt: str(p, "eventAt"), EventOffset: intOf(p["eventOffset"])}
+	n := Notice{ID: r.ID, Revision: r.Revision, BoardID: str(p, "board"), Author: r.OwnerID, Title: str(p, "title"), Text: str(p, "text"),
+		Priority: str(p, "priority"), Pinned: pinned, Expires: str(p, "expires"), Posted: r.CreatedAt, Required: required, AckDeadline: str(p, "ackDeadline"), Event: str(p, "event"), EventAt: str(p, "eventAt"), EventOffset: intOf(p["eventOffset"]), PublishAt: str(p, "publishAt")}
+	if t, err := time.Parse(time.RFC3339, n.PublishAt); err == nil && t.After(r.CreatedAt) {
+		n.Posted = t // a scheduled notice sits on the board at the time it goes out
+	}
+	return n
+}
+
+// MaxScheduleAhead is how far ahead a notice may be scheduled.
+const MaxScheduleAhead = 366 * 24 * time.Hour
+
+// ahead reports whether a publish time is still in the future.
+func (s *Service) ahead(at string) bool {
+	t, err := time.Parse(time.RFC3339, at)
+	return err == nil && t.After(s.now())
 }
 
 func intOf(v any) int {
@@ -292,16 +312,27 @@ func (s *Service) CreateNotice(ctx context.Context, a Actor, in NoticeInput) (No
 	if _, ok := rank[pr]; !ok {
 		return Notice{}, fmt.Errorf("%w: priority is urgent, normal or low", ErrBad)
 	}
+	publish := s.now()
+	if in.PublishAt != "" {
+		t, err := time.Parse(time.RFC3339, in.PublishAt)
+		if err != nil || !t.After(s.now()) || t.After(s.now().Add(MaxScheduleAhead)) {
+			return Notice{}, fmt.Errorf("%w: a notice goes out at a time in the future, within a year", ErrBad)
+		}
+		publish = t
+		if in.Event != "" {
+			return Notice{}, fmt.Errorf("%w: a notice linked to an event goes out when it is written", ErrBad)
+		}
+	}
 	if in.Expires != "" {
 		t, err := time.Parse(time.RFC3339, in.Expires)
-		if err != nil || !t.After(s.now()) {
-			return Notice{}, fmt.Errorf("%w: an expiry must be a time in the future", ErrBad)
+		if err != nil || !t.After(publish) {
+			return Notice{}, fmt.Errorf("%w: an expiry must be a time after the notice goes out", ErrBad)
 		}
 	}
 	if in.AckDeadline != "" {
 		t, err := time.Parse(time.RFC3339, in.AckDeadline)
-		if !in.Required || err != nil || !t.After(s.now()) {
-			return Notice{}, fmt.Errorf("%w: an acknowledgement deadline needs required reading and a time in the future", ErrBad)
+		if !in.Required || err != nil || !t.After(publish) {
+			return Notice{}, fmt.Errorf("%w: an acknowledgement deadline needs required reading and a time after the notice goes out", ErrBad)
 		}
 	}
 	if in.Event != "" {
@@ -336,13 +367,14 @@ func (s *Service) CreateNotice(ctx context.Context, a Actor, in NoticeInput) (No
 	}
 	class, aud := records.FollowAudience(b.Owner, boardClass, b.Audience, me)
 	res, err := s.Records.Create(ctx, a, records.CreateInput{Family: Family, Schema: 1, Class: class, Audience: aud, ChangeID: in.ChangeID,
-		Payload: map[string]any{"kind": kindNotice, "board": b.ID, "title": title, "text": text, "priority": pr, "pinned": in.Pinned, "expires": in.Expires, "required": in.Required, "ackDeadline": in.AckDeadline, "event": in.Event, "eventAt": in.EventAt, "eventOffset": in.EventOffset}})
+		Payload: map[string]any{"kind": kindNotice, "board": b.ID, "title": title, "text": text, "priority": pr, "pinned": in.Pinned, "expires": in.Expires, "required": in.Required, "ackDeadline": in.AckDeadline, "publishAt": in.PublishAt, "notify": in.Notify, "event": in.Event, "eventAt": in.EventAt, "eventOffset": in.EventOffset}})
 	if err != nil {
 		return Notice{}, err
 	}
 	n := noticeOf(res.Record)
 	n.CanRemove = true // the author may always remove their own notice
-	if in.Notify {
+	n.Scheduled = in.PublishAt != "" && s.ahead(in.PublishAt)
+	if in.Notify && !n.Scheduled {
 		s.tellAboutNew(ctx, a, n)
 	}
 	return n, nil
@@ -456,6 +488,12 @@ func (s *Service) list(ctx context.Context, a Actor, boardID string, archived bo
 		if n.Required && n.Author == me {
 			n.AcknowledgedBy = acks[n.ID]
 		}
+		if n.PublishAt != "" && s.ahead(n.PublishAt) {
+			if n.Author != me {
+				continue // a scheduled notice is the author's alone until it goes out
+			}
+			n.Scheduled = true
+		}
 		if gone := s.applyEvent(ctx, a.GroupID, &n); gone {
 			continue
 		}
@@ -515,6 +553,9 @@ func (s *Service) Acknowledge(ctx context.Context, a Actor, noticeID string) err
 	if err != nil {
 		return err
 	}
+	if p := str(r.Payload, "publishAt"); p != "" && s.ahead(p) {
+		return ErrNotFound // not out yet
+	}
 	// Readable by the acknowledger (who owns it) and the notice's author only.
 	aud := policy.Audience{Kind: policy.AudienceSelected, IDs: []string{r.OwnerID}}
 	_, err = s.Records.CreateGranted(ctx, a, records.CreateInput{Family: Family, Schema: 1, Class: records.ClassShared, Audience: aud,
@@ -571,6 +612,9 @@ func (s *Service) ScreenNotices(ctx context.Context, groupID, boardID string) ([
 			continue
 		}
 		n := noticeOf(r)
+		if n.PublishAt != "" && s.ahead(n.PublishAt) {
+			continue
+		}
 		if gone := s.applyEvent(ctx, groupID, &n); gone {
 			continue
 		}

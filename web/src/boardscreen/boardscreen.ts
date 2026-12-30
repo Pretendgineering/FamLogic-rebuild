@@ -1,3 +1,4 @@
+import { clockHour12 } from '../lib/clockPref.svelte';
 // What the Bulletin Board screen shows, kept apart so it can be tested.
 import type { BoardNotice } from '../api/client';
 
@@ -22,4 +23,10 @@ export function untilText(expires: string | undefined): string {
 export function audienceText(b: { private: boolean; audience: { kind: string } }): string {
   if (b.private) return 'Only me';
   return b.audience.kind === 'everyone' ? 'Everyone in the group' : 'Chosen people';
+}
+
+/** What a scheduled notice says in place of its time: only its author sees it until then. */
+export function scheduledNoticeLine(at: string): string {
+  const d = new Date(at);
+  return `Scheduled for ${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: clockHour12() })}. Only you can see it until then`;
 }

@@ -558,6 +558,10 @@ func identityRoutes(mux *http.ServeMux, id Identity, guard *setupGuard, gs Group
 		case err != nil:
 			writeError(w, http.StatusInternalServerError, "something went wrong")
 		default:
+			// The group that setup makes starts the same way any new group does.
+			if groupStarted != nil {
+				groupStarted(r.Context(), records.Actor{AccountID: res.Account.ID, GroupID: res.Group.ID})
+			}
 			writeJSON(w, http.StatusCreated, SetupResponse{
 				Token: res.Session.Token, ExpiresAt: res.Session.ExpiresAt, AccountId: res.Account.ID,
 				DeviceId: res.Session.DeviceID, GroupId: res.Group.ID, MembershipId: res.Membership.ID,

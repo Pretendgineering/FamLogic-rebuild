@@ -9,7 +9,7 @@
   import Banner from '../ui/Banner.svelte';
   import Button from '../ui/Button.svelte';
   import Polls from '../polls/Polls.svelte';
-  import { audienceText, priorityLabel, untilText } from './boardscreen';
+  import { audienceText, priorityLabel, scheduledNoticeLine, untilText } from './boardscreen';
 
   let { api, group, refresh = 0 }: { api: Api; group: GroupMembership; refresh?: number } = $props();
 
@@ -32,6 +32,7 @@
   let priority = $state<'urgent' | 'normal' | 'low'>('normal');
   let pinned = $state(false);
   let expires = $state('');
+  let later = $state('');
   let ackBy = $state('');
   let eventId = $state('');
   let eventAt = $state<'start' | 'end'>('end');
@@ -163,9 +164,10 @@
         event: eventId || undefined,
         eventAt: eventId ? eventAt : undefined,
         ackDeadline: required && ackBy ? new Date(ackBy).toISOString() : undefined,
+        publishAt: !eventId && later ? new Date(later).toISOString() : undefined,
         changeId: newChangeId(),
       });
-      title = text = expires = ackBy = eventId = '';
+      title = text = expires = ackBy = eventId = later = '';
       priority = 'normal';
       pinned = false;
       required = false;
@@ -268,6 +270,9 @@
           {/if}
         {/if}
         {#if !eventId}
+          <label for="notice-later">Post it later (leave empty to post now)</label>
+          <input id="notice-later" type="datetime-local" bind:value={later} />
+          {#if later}<p class="quiet">Only you see it until then. {notify ? 'People are told when it goes out.' : 'Nobody is told when it goes out.'}</p>{/if}
           <label for="notice-expires">Take it down on (optional)</label>
           <input id="notice-expires" type="date" bind:value={expires} />
         {/if}
@@ -287,7 +292,8 @@
               </div>
               <p class="body">{n.text}</p>
               <div class="meta quiet">{nameOf(n.author)}{#if untilText(n.expires)} · {untilText(n.expires)}{/if}</div>
-              {#if n.required}
+              {#if n.scheduled}<p class="quiet">{scheduledNoticeLine(n.posted)}</p>{/if}
+              {#if n.required && !n.scheduled}
                 {#if n.ackDeadline}<p class="quiet">Acknowledge by {new Date(n.ackDeadline).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short', hour12: clockHour12() })}</p>{/if}
                 {#if n.acknowledged}
                   <p class="quiet">You have acknowledged this</p>

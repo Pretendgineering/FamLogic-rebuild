@@ -16888,6 +16888,13 @@ export interface components {
             acknowledged: boolean;
             /** @description Membership ids of who has acknowledged it, in order. Filled only for the notice's author; empty for everyone else. */
             acknowledgedBy: string[];
+            /**
+             * Format: date-time
+             * @description When a scheduled notice goes out. Present only for a notice written ahead of time.
+             */
+            publishAt?: string;
+            /** @description True while that time is still ahead. Only the author sees a scheduled notice, and posted is the time it goes out. */
+            scheduled?: boolean;
         };
         BoardNoticeList: {
             /** @description Whether I may acknowledge notices. */
@@ -16918,6 +16925,11 @@ export interface components {
             changeId: string;
             /** @description Tell the other people who can read the board that there is a new notice. The usual is yes; left out means yes. */
             notify?: boolean;
+            /**
+             * Format: date-time
+             * @description Hold the notice back until this time, which must be in the future and within a year. Left out, it goes out now. When it goes out, people who can read the board are told about it unless notify is false. An expiry or acknowledgement deadline must come after it.
+             */
+            publishAt?: string;
         };
         CalendarShareRule: {
             /** @description A membership id, or "*" for everyone the calendar reaches. A person's own rule replaces the "*" rule. */
