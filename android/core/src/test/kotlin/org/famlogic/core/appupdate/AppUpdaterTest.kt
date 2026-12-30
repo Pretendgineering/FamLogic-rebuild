@@ -238,7 +238,7 @@ class AppUpdaterTest {
     }
 
     @Test fun theHashOfAFileIsItsSha256() {
-        val f = File.createTempFile("h", ".bin").also { it.writeBytes("abc".toByteArray()) }
+        val f = File.createTempFile("hash", ".bin").also { it.writeBytes("abc".toByteArray()) }
         assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", sha256Of(f))
     }
 }

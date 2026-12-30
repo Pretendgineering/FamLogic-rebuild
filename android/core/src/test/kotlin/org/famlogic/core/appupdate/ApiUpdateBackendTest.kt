@@ -55,7 +55,7 @@ class ApiUpdateBackendTest {
 
     @Test fun downloadSavesTheFileWithProgressAndTheSession() = runBlocking {
         server.enqueue(MockResponse().setBody(Buffer().write("0123456789".toByteArray())))
-        val f = File.createTempFile("dl", ".apk")
+        val f = File.createTempFile("dlfile", ".apk")
         var last = 0L
         backend().download("/v1/app-update/file/org.famlogic.app.dev", f) { last = it }
         val req = server.takeRequest()
@@ -68,7 +68,7 @@ class ApiUpdateBackendTest {
     @Test fun downloadNeverFollowsAFullAddress() = runBlocking {
         for (p in listOf("https://evil.example/x.apk", "//evil.example/x", "x.apk")) {
             try {
-                backend().download(p, File.createTempFile("dl", ".apk")) {}
+                backend().download(p, File.createTempFile("dlfile", ".apk")) {}
                 throw AssertionError("expected a refusal for $p")
             } catch (e: UpdateFailure) {
                 assertEquals(UpdateWords.BAD_LINK, e.message)
@@ -80,7 +80,7 @@ class ApiUpdateBackendTest {
     @Test fun aBusyServerIsToldPlainly() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(429).setBody("""{"error":"busy"}"""))
         try {
-            backend().download("/v1/app-update/file/org.famlogic.app.dev", File.createTempFile("dl", ".apk")) {}
+            backend().download("/v1/app-update/file/org.famlogic.app.dev", File.createTempFile("dlfile", ".apk")) {}
             throw AssertionError("expected a refusal")
         } catch (e: UpdateFailure) {
             assertNotNull(e.message)
