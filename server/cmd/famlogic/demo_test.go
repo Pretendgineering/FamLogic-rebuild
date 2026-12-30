@@ -14,6 +14,10 @@ import (
 	"time"
 )
 
+// quick is for waiting on a server to come up: a server that failed while starting can leave its port open without
+// ever answering, and a probe with no time limit then waits for the test timeout instead of seeing the failure.
+var quick = &http.Client{Timeout: 2 * time.Second}
+
 func startDemo(t *testing.T, data, keys string) (base string, stop func()) {
 	t.Helper()
 	port := freePort(t)
@@ -25,7 +29,7 @@ func startDemo(t *testing.T, data, keys string) (base string, stop func()) {
 	base = fmt.Sprintf("http://127.0.0.1:%d", port)
 	deadline := time.Now().Add(15 * time.Second)
 	for {
-		if resp, err := http.Get(base + "/healthz"); err == nil {
+		if resp, err := quick.Get(base + "/healthz"); err == nil {
 			resp.Body.Close()
 			break
 		}

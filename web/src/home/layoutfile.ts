@@ -118,5 +118,5 @@ const trimNames = (n: string[]) => {
 };
 
 /** Tiles whose own setting names something the importer must choose (a checklist, camera, board or board note). */
-const CHOOSY = new Set(['checklists', 'camera.mine', 'board', 'note']);
+const CHOOSY = new Set(['checklists', 'camera.mine', 'board', 'note', 'contact']);
 const catalogNeedsChoice = (tile: string) => CHOOSY.has(tile);

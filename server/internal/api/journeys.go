@@ -92,7 +92,7 @@ func journeyRoutes(mux *http.ServeMux, id Identity, gs Groups, js JourneyService
 		return true
 	}
 	apiSaved := func(x journeys.Saved) SavedJourney {
-		out := SavedJourney{Id: x.ID, Name: x.Name, Destination: x.Destination, PlaceId: x.PlaceID, Minutes: x.Minutes, Recipients: []JourneyRecipientInput{}}
+		out := SavedJourney{Id: x.ID, Name: x.Name, Destination: x.Destination, PlaceId: x.PlaceID, Minutes: x.Minutes, Recipients: []JourneyRecipientInput{}, StartsOnLeaving: &x.StartsOnLeaving}
 		for _, r := range x.Recipients {
 			out.Recipients = append(out.Recipients, JourneyRecipientInput{Member: r.Member, Departure: r.Departure, Eta: r.ETA})
 		}
@@ -152,7 +152,11 @@ func journeyRoutes(mux *http.ServeMux, id Identity, gs Groups, js JourneyService
 		if !decode(w, r, &in) {
 			return
 		}
-		x, err := js.Save(r.Context(), a, in.Name, journeyInput(in.Destination, in.PlaceId, in.Recipients, in.Minutes, nil))
+		ji := journeyInput(in.Destination, in.PlaceId, in.Recipients, in.Minutes, nil)
+		if in.StartsOnLeaving != nil {
+			ji.StartsOnLeaving = *in.StartsOnLeaving
+		}
+		x, err := js.Save(r.Context(), a, in.Name, ji)
 		if err != nil {
 			fail(w, err)
 			return

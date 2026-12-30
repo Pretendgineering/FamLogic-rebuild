@@ -7,7 +7,7 @@
   import Button from '../ui/Button.svelte';
   import Skeleton from '../ui/Skeleton.svelte';
   import catalogFile from './catalog.gen.json';
-  import { add, compact, move, remove, type Item, type Layout } from './grid';
+  import { add, compact, move, place, remove, type Item, type Layout } from './grid';
   import { defaultLayout } from './defaults';
   import { placeStarter } from './starters';
   import TileGallery from './TileGallery.svelte';
@@ -24,6 +24,7 @@
   import FeedTile from './tiles/FeedTile.svelte';
   import BoardTile from './tiles/BoardTile.svelte';
   import NoteTile from './tiles/NoteTile.svelte';
+  import ContactTile from './tiles/ContactTile.svelte';
   import CameraTile from './tiles/CameraTile.svelte';
   import BudgetTile from './tiles/BudgetTile.svelte';
   import SearchTile from './tiles/SearchTile.svelte';
@@ -43,6 +44,7 @@
   import FamilyMembers from './tiles/FamilyMembers.svelte';
   import WakeClock from './tiles/WakeClock.svelte';
   import TileSettings from './TileSettings.svelte';
+  import PlaceTile from './PlaceTile.svelte';
   import { sourceGroups, sourceOf } from './source';
 
   let { api, group, groups = [], unread, refresh = 0, serverAdmin = false }: { api: Api; group: GroupMembership; groups?: GroupMembership[]; unread: number; refresh?: number; serverAdmin?: boolean } = $props();
@@ -50,7 +52,7 @@
   type CatalogTile = { id: string; label: string; sizes: string[]; empty: string; denied: string; source?: boolean; settings?: { key: string; label: string; type: string; default?: unknown; options?: { value: string; label: string }[] }[] };
   const catalog = catalogFile.tiles as CatalogTile[];
   // The server health tile is offered to Server Admins only; the server refuses everyone else's request for it.
-  const addable = $derived(catalog.filter((t) => t.id === 'clock' || t.id === 'note' || t.id === 'calendar' || t.id === 'countdown' || t.id === 'next_meeting' || t.id === 'chores' || t.id === 'rewards' || t.id === 'meals' || t.id === 'routines' || t.id === 'checklists' || t.id === 'shopping' || t.id === 'maintenance' || t.id === 'family_members' || t.id === 'wake_up_clock' || t.id === 'group.summary' || t.id === 'tasks.mine' || t.id === 'feed' || t.id === 'board' || t.id === 'search' || t.id === 'camera.mine' || t.id === 'budget.bills' || t.id === 'budget.month' || t.id === 'budget.balances' || (t.id === 'server.health' && serverAdmin)));
+  const addable = $derived(catalog.filter((t) => t.id === 'clock' || t.id === 'note' || t.id === 'calendar' || t.id === 'countdown' || t.id === 'next_meeting' || t.id === 'chores' || t.id === 'rewards' || t.id === 'meals' || t.id === 'routines' || t.id === 'checklists' || t.id === 'shopping' || t.id === 'maintenance' || t.id === 'family_members' || t.id === 'wake_up_clock' || t.id === 'group.summary' || t.id === 'tasks.mine' || t.id === 'feed' || t.id === 'board' || t.id === 'search' || t.id === 'camera.mine' || t.id === 'contact' || t.id === 'budget.bills' || t.id === 'budget.month' || t.id === 'budget.balances' || (t.id === 'server.health' && serverAdmin)));
   const label = (tile: string) => catalog.find((t) => t.id === tile)?.label ?? tile;
 
   const mode = () => (document.documentElement.dataset.mode === 'easy' ? 'easy' : 'standard');
@@ -371,6 +373,18 @@
       commit(r.layout, describeMove(label(item.tile), moved, r.layout.pageRows));
     }
   }
+  // ---- placing a tile by number (an alternative to dragging) ----
+  let placing = $state<string | null>(null);
+  const placingItem = $derived(layout.items.find((i) => i.id === placing) ?? null);
+  function placeTile(p: { col: number; row: number; w: number; h: number }) {
+    const it = placingItem;
+    placing = null;
+    if (!it) return;
+    const r = place(layout, it.id, p.col, p.row, { w: p.w, h: p.h });
+    if (r.mode === 'unchanged' || r.mode === 'refused') return;
+    const moved = r.layout.items.find((i) => i.id === it.id)!;
+    commit(r.layout, `${describeMove(label(it.tile), moved, r.layout.pageRows)} Size ${moved.w} by ${moved.h}.`);
+  }
   // ---- tile settings ------------------------------------------------------
   let editing = $state<string | null>(null);
   const editingItem = $derived(layout.items.find((i) => i.id === editing) ?? null);
@@ -581,7 +595,7 @@
           class={['tile', drag?.active && drag.id === item.id && 'dragging']}
           role={arranging ? 'group' : undefined}
           tabindex={arranging ? 0 : undefined}
-          aria-label={arranging ? `${label(item.tile)}, column ${item.col + 1}, row ${(item.row % shown.pageRows) + 1}, page ${Math.floor(item.row / shown.pageRows) + 1}. Hold Alt and press an arrow key to move it.` : undefined}
+          aria-label={arranging ? `${label(item.tile)}, column ${item.col + 1}, row ${(item.row % shown.pageRows) + 1}, page ${Math.floor(item.row / shown.pageRows) + 1}. Hold Alt and press an arrow key to move it, or choose Place.` : undefined}
           style:grid-column={placement(item).column}
           style:grid-row={placement(item).row}
           onpointerdown={(e) => begin(e, item)}
@@ -593,6 +607,7 @@
           <div class="face">
             {#if arranging}
               <div class="label">{label(item.tile)}</div>
+              <Button variant="secondary" onclick={() => (placing = item.id)}>Place<span class="sr"> {label(item.tile)}</span></Button>
               {#if hasSettings(item.tile)}<Button variant="secondary" onclick={() => (editing = item.id)}>Settings<span class="sr"> for {label(item.tile)}</span></Button>{/if}
               <Button variant="secondary" onclick={() => removeTile(item)}>Remove<span class="sr"> {label(item.tile)}</span></Button>
             {:else if item.tile === 'clock'}
@@ -643,6 +658,8 @@
               <BudgetTile {api} groupId={group.groupId} kind={item.tile === 'budget.bills' ? 'bills' : item.tile === 'budget.month' ? 'month' : 'balances'} h={item.h} refresh={refresh + bump} empty={catalog.find((t) => t.id === item.tile)?.empty ?? ''} denied={catalog.find((t) => t.id === item.tile)?.denied ?? ''} title={label(item.tile)} />
             {:else if item.tile === 'camera.mine'}
               <CameraTile {api} groupId={group.groupId} camera={typeof item.settings?.camera === 'string' ? item.settings.camera : ''} every={typeof item.settings?.refresh === 'string' ? item.settings.refresh : ''} empty={catalog.find((t) => t.id === 'camera.mine')?.empty ?? ''} denied={catalog.find((t) => t.id === 'camera.mine')?.denied ?? ''} refresh={refresh + bump} />
+            {:else if item.tile === 'contact'}
+              <ContactTile title={label('contact')} {api} groupId={group.groupId} h={item.h} contact={typeof item.settings?.contact === 'string' ? item.settings.contact : ''} action={typeof item.settings?.action === 'string' ? item.settings.action : 'call'} empty={catalog.find((t) => t.id === 'contact')?.empty ?? ''} denied={catalog.find((t) => t.id === 'contact')?.denied ?? ''} refresh={refresh + bump} />
             {:else if item.tile === 'note'}
               <NoteTile title={label('note')} {api} groupId={group.groupId} text={typeof item.settings?.text === 'string' ? item.settings.text : ''} notice={typeof item.settings?.notice === 'string' ? item.settings.notice : ''} empty={catalog.find((t) => t.id === 'note')?.empty ?? ''} denied={catalog.find((t) => t.id === 'note')?.denied ?? ''} refresh={refresh + bump} />
             {:else}
@@ -654,6 +671,9 @@
     </div>
   {/if}
 
+  {#if placingItem}
+    <PlaceTile name={label(placingItem.tile)} item={placingItem} {layout} pages={total} sizes={catalog.find((t) => t.id === placingItem.tile)?.sizes ?? []} onplace={placeTile} onclose={() => (placing = null)} />
+  {/if}
   {#if editingItem && editingTile}
     <TileSettings {api} tile={editingTile} settings={editingItem.settings} {group} {groups} onsave={saveSettings} onclose={() => (editing = null)} />
   {/if}

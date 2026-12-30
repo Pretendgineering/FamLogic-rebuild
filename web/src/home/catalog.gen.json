@@ -699,6 +699,50 @@
       ]
     },
     {
+      "id": "contact",
+      "label": "Contact",
+      "module": "profiles",
+      "clients": [
+        "web"
+      ],
+      "sizes": [
+        "2x1",
+        "2x2"
+      ],
+      "minimum": "2x1",
+      "essential": {
+        "2x1": "The contact's photo and name, with one button to call or text",
+        "2x2": "The photo, name and relationship, with one button to call or text"
+      },
+      "empty": "Choose a contact in the tile's settings",
+      "denied": "You can no longer see this contact",
+      "easy": false,
+      "settings": [
+        {
+          "key": "contact",
+          "label": "Contact",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "key": "action",
+          "label": "One tap does",
+          "type": "choice",
+          "default": "call",
+          "options": [
+            {
+              "value": "call",
+              "label": "Call"
+            },
+            {
+              "value": "text",
+              "label": "Text message"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "apps",
       "label": "Apps",
       "module": "launcher",

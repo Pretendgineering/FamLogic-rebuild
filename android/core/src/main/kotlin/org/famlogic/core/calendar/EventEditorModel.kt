@@ -58,6 +58,8 @@ data class EventForm(
     val warn: String = "",
     val confirmDelete: Boolean = false,
     val done: Boolean = false,
+    /** The save is waiting on the phone for a connection. */
+    val queued: Boolean = false,
     /** Checklists the family linked to this kind of event, offered once after a new event is saved. */
     val offers: ChecklistOffers? = null,
 ) {
@@ -102,6 +104,7 @@ class EventEditorModel(
     now: () -> LocalDateTime = { LocalDateTime.now() },
     private val me: String = "",
     private val onSignedOut: () -> Unit = {},
+    private val queue: CalendarQueue? = null,
 ) {
     private val _state = MutableStateFlow(EventForm())
 
@@ -266,35 +269,15 @@ class EventEditorModel(
         _state.update { it.copy(busy = true, error = "") }
         scope.launch {
             val b = backend() ?: return@launch
+            // With no connection the change waits on this phone and is sent when the connection returns.
+            if (queue?.offline == true && keep(s, start, end)) return@launch
             try {
                 val e = s.event
                 val made: CalendarEvent? = if (e == null) {
-                    b.create(
-                        groupId,
-                        CreateCalendarEventRequest(
-                            calendarId = s.calendarId, title = s.title.trim(), start = start, zone = viewer.id, changeId = newChangeId(),
-                            notes = s.notes, location = s.location, category = s.category.trim().ifEmpty { null }, end = end, rule = s.repeat.rule.ifEmpty { null },
-                            reminders = s.reminders.ifEmpty { null }, onlyKinds = s.onlyKinds.toList().ifEmpty { null }, exceptKinds = s.exceptKinds.toList().ifEmpty { null },
-                            audience = when (s.share) {
-                                ShareWith.Follow -> null
-                                ShareWith.Me -> CalendarAudience(CalendarAudience.Kind.`private`)
-                                ShareWith.Everyone -> CalendarAudience(CalendarAudience.Kind.everyone)
-                            },
-                        ),
-                    )
+                    b.create(groupId, createRequest(s, start, end))
                 } else {
-                    val sc = if (s.recurring) s.scope else ChangeScope.Series
-                    val req = EditCalendarEventRequest(
-                        scope = sc.wire, baseRevision = e.revision, changeId = newChangeId(), title = s.title.trim(),
-                        notes = s.notes, location = s.location, category = s.category.trim(), start = start, end = end,
-                        occurrenceKey = if (sc != ChangeScope.Series) key else null,
-                        reminders = if (sc != ChangeScope.Occurrence) s.reminders else null,
-                        onlyKinds = if (sc != ChangeScope.Occurrence) s.onlyKinds.toList() else null,
-                        exceptKinds = if (sc != ChangeScope.Occurrence) s.exceptKinds.toList() else null,
-                        rule = if (sc != ChangeScope.Occurrence) s.repeat.rule else null,
-                        calendarId = if (sc != ChangeScope.Occurrence) s.calendarId else null,
-                    )
-                    if (s.recurring && sc == ChangeScope.Series && !confirmedDrop) {
+                    val req = editRequest(s, e, start, end)
+                    if (s.recurring && req.scope == EditCalendarEventRequest.Scope.series && !confirmedDrop) {
                         val dropped = b.dropped(groupId, e.id, req)
                         if (dropped.isNotEmpty()) {
                             _state.update {
@@ -319,9 +302,45 @@ class EventEditorModel(
                 }
                 _state.update { it.copy(busy = false, done = true) }
             } catch (p: ShellProblem) {
+                if (p.offline && keep(s, start, end)) return@launch
                 fail(p, "Could not save that.")
             }
         }
+    }
+
+    private fun createRequest(s: EventForm, start: String, end: String?) = CreateCalendarEventRequest(
+        calendarId = s.calendarId, title = s.title.trim(), start = start, zone = viewer.id, changeId = newChangeId(),
+        notes = s.notes, location = s.location, category = s.category.trim().ifEmpty { null }, end = end, rule = s.repeat.rule.ifEmpty { null },
+        reminders = s.reminders.ifEmpty { null }, onlyKinds = s.onlyKinds.toList().ifEmpty { null }, exceptKinds = s.exceptKinds.toList().ifEmpty { null },
+        audience = when (s.share) {
+            ShareWith.Follow -> null
+            ShareWith.Me -> CalendarAudience(CalendarAudience.Kind.`private`)
+            ShareWith.Everyone -> CalendarAudience(CalendarAudience.Kind.everyone)
+        },
+    )
+
+    private fun editRequest(s: EventForm, e: CalendarEvent, start: String, end: String?): EditCalendarEventRequest {
+        val sc = if (s.recurring) s.scope else ChangeScope.Series
+        return EditCalendarEventRequest(
+            scope = sc.wire, baseRevision = e.revision, changeId = newChangeId(), title = s.title.trim(),
+            notes = s.notes, location = s.location, category = s.category.trim(), start = start, end = end,
+            occurrenceKey = if (sc != ChangeScope.Series) key else null,
+            reminders = if (sc != ChangeScope.Occurrence) s.reminders else null,
+            onlyKinds = if (sc != ChangeScope.Occurrence) s.onlyKinds.toList() else null,
+            exceptKinds = if (sc != ChangeScope.Occurrence) s.exceptKinds.toList() else null,
+            rule = if (sc != ChangeScope.Occurrence) s.repeat.rule else null,
+            calendarId = if (sc != ChangeScope.Occurrence) s.calendarId else null,
+        )
+    }
+
+    /** Keep a save on the phone as one waiting change with its own change id, so a retry lands once. False when nothing can keep it. */
+    private fun keep(s: EventForm, start: String, end: String?): Boolean {
+        val q = queue ?: return false
+        val e = s.event
+        val json = if (e == null) EventChangeJson.create(createRequest(s, start, end)) else EventChangeJson.edit(editRequest(s, e, start, end))
+        q.add(if (e == null) EVENT_CREATE else EVENT_EDIT, groupId, e?.id, json, s.title.trim())
+        _state.update { it.copy(busy = false, done = true, queued = true) }
+        return true
     }
 
     private fun problem(message: String) { _state.update { it.copy(error = message) } }

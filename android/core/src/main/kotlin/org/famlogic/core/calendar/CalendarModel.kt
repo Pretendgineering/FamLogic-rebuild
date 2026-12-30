@@ -70,6 +70,7 @@ class CalendarModel(
     private val onSignedOut: () -> Unit = {},
     /** The polls under an event, when the app gives them. */
     val polls: org.famlogic.core.polls.PollsModel? = null,
+    private val queue: CalendarQueue? = null,
 ) {
     private val _state = MutableStateFlow(CalendarState(view = initialView, anchor = today(), showHints = initialHints, showRoutines = initialRoutines))
     val state: StateFlow<CalendarState> = _state
@@ -264,8 +265,11 @@ class CalendarModel(
     /** A new editor model for the target, wired to this calendar's group and backend. */
     fun editorFor(target: EventTarget, scope: CoroutineScope = this.scope): EventEditorModel? {
         val g = groupId ?: return null
-        return EventEditorModel(backend, scope, g, _state.value.calendars, target.occurrence, target.day, viewer, me = me, onSignedOut = onSignedOut)
+        return EventEditorModel(backend, scope, g, _state.value.calendars, target.occurrence, target.day, viewer, me = me, onSignedOut = onSignedOut, queue = queue)
     }
+
+    /** Titles of events saved on this phone that are still waiting to be sent. */
+    fun waiting(): List<String> = groupId?.let { queue?.waitingTitles(it) }.orEmpty()
 
     /** The editor finished (saved, cancelled a date or deleted): close it and show the change. */
     fun editorDone() { _state.update { it.copy(editing = null) }; reload() }

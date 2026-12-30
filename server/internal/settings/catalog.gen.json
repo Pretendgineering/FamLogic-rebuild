@@ -47,6 +47,26 @@
       "reset": "the 12-hour clock, as the clock has always been; choose Phone to follow the device"
     },
     {
+      "key": "display.undo_seconds",
+      "label": "How long Undo stays",
+      "type": "enum",
+      "allowed": [
+        "5",
+        "8",
+        "15",
+        "30"
+      ],
+      "default": "8",
+      "scope": "membership",
+      "readableBy": "self",
+      "changeableBy": "self",
+      "adminLockable": false,
+      "groupDefault": true,
+      "storage": "server",
+      "sync": "eligible clients",
+      "reset": "eight seconds"
+    },
+    {
       "key": "notice.mode",
       "label": "Notifications from this group",
       "type": "enum",

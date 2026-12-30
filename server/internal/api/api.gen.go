@@ -5771,8 +5771,11 @@ type AddHabitRequestKind string
 
 // AddHealthAppointmentRequest defines model for AddHealthAppointmentRequest.
 type AddHealthAppointmentRequest struct {
-	ChangeId  string    `json:"changeId"`
-	Day       *string   `json:"day,omitempty"`
+	ChangeId string  `json:"changeId"`
+	Day      *string `json:"day,omitempty"`
+
+	// FollowUp A day to be reminded. The reminder names nothing about the note.
+	FollowUp  *string   `json:"followUp,omitempty"`
 	Notes     *string   `json:"notes,omitempty"`
 	Questions *[]string `json:"questions,omitempty"`
 	Title     string    `json:"title"`
@@ -9053,13 +9056,16 @@ type EditContactRequest struct {
 
 // EditHealthAppointmentRequest defines model for EditHealthAppointmentRequest.
 type EditHealthAppointmentRequest struct {
-	BaseRevision int       `json:"baseRevision"`
-	ChangeId     string    `json:"changeId"`
-	Day          *string   `json:"day,omitempty"`
-	Done         *bool     `json:"done,omitempty"`
-	Notes        *string   `json:"notes,omitempty"`
-	Questions    *[]string `json:"questions,omitempty"`
-	Title        *string   `json:"title,omitempty"`
+	BaseRevision int     `json:"baseRevision"`
+	ChangeId     string  `json:"changeId"`
+	Day          *string `json:"day,omitempty"`
+	Done         *bool   `json:"done,omitempty"`
+
+	// FollowUp A day to be reminded. An empty day clears it.
+	FollowUp  *string   `json:"followUp,omitempty"`
+	Notes     *string   `json:"notes,omitempty"`
+	Questions *[]string `json:"questions,omitempty"`
+	Title     *string   `json:"title,omitempty"`
 }
 
 // EditHealthConditionRequest defines model for EditHealthConditionRequest.
@@ -9779,8 +9785,11 @@ type HealthAppointment struct {
 	By *string `json:"by,omitempty"`
 
 	// Day The day of the visit, or empty.
-	Day       string   `json:"day"`
-	Done      bool     `json:"done"`
+	Day  string `json:"day"`
+	Done bool   `json:"done"`
+
+	// FollowUp A day to be reminded, only for the person's own notes. Left out when none; a carer never sees it.
+	FollowUp  *string  `json:"followUp,omitempty"`
 	Id        string   `json:"id"`
 	Notes     string   `json:"notes"`
 	Questions []string `json:"questions"`
@@ -13937,6 +13946,9 @@ type SaveJourneyRequest struct {
 	Name        string                   `json:"name"`
 	PlaceId     *string                  `json:"placeId,omitempty"`
 	Recipients  *[]JourneyRecipientInput `json:"recipients,omitempty"`
+
+	// StartsOnLeaving Optional. A saved place the person can see. Leaving it starts this trip by itself, once an hour at most, telling only the people already chosen for it. Leave out to start it by hand only.
+	StartsOnLeaving *string `json:"startsOnLeaving,omitempty"`
 }
 
 // SaveLauncherCarProfileRequest defines model for SaveLauncherCarProfileRequest.
@@ -14056,6 +14068,9 @@ type SavedJourney struct {
 	Name        string                  `json:"name"`
 	PlaceId     string                  `json:"placeId"`
 	Recipients  []JourneyRecipientInput `json:"recipients"`
+
+	// StartsOnLeaving The saved place whose leaving starts this trip by itself, or empty.
+	StartsOnLeaving *string `json:"startsOnLeaving,omitempty"`
 }
 
 // SavedJourneyList defines model for SavedJourneyList.
