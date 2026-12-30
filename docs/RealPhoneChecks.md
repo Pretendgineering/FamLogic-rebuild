@@ -234,3 +234,5 @@ In Settings, Reading, choose OpenDyslexic, Largest text and Wider spacing. Home,
 ## Events offline (Android)
 
 With flight mode on, add an event and edit another. Both should close with the calendar showing Waiting to send and their titles. Switch flight mode off: within a minute both should appear on the calendar once, and the waiting line should go. Edit an event on another device first, then edit it offline here: when the connection returns the change should appear in the changes to review with the reason, not vanish. Not yet run on a real phone.
+
+- On a real TV: turn a routine for everyone on for family screens, link it to a block on the day bar, and check the steps appear on the TV while that block runs, readable from across the room, and go when the block ends. Name a person on the routine and check it leaves the screen at once. Not yet run on a TV.

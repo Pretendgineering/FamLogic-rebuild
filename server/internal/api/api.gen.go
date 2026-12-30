@@ -13355,10 +13355,13 @@ type Routine struct {
 	Id            string      `json:"id"`
 	Kind          RoutineKind `json:"kind"`
 	Members       []string    `json:"members"`
-	OnlyKinds     *[]string   `json:"onlyKinds,omitempty"`
-	Retired       bool        `json:"retired"`
-	Rule          *string     `json:"rule,omitempty"`
-	Start         *string     `json:"start,omitempty"`
+
+	// OnScreens On a shared screen whose day bar links this routine. Off unless turned on, and only for a routine with no named people.
+	OnScreens *bool     `json:"onScreens,omitempty"`
+	OnlyKinds *[]string `json:"onlyKinds,omitempty"`
+	Retired   bool      `json:"retired"`
+	Rule      *string   `json:"rule,omitempty"`
+	Start     *string   `json:"start,omitempty"`
 
 	// StartsOnArriving A saved place: when a person this routine is for arrives there, a run starts for them. Empty or left out: no such rule. Left out on a save keeps what is stored.
 	StartsOnArriving *string       `json:"startsOnArriving,omitempty"`
@@ -13422,6 +13425,9 @@ type RoutineInput struct {
 	Id      *string          `json:"id,omitempty"`
 	Kind    RoutineInputKind `json:"kind"`
 	Members *[]string        `json:"members,omitempty"`
+
+	// OnScreens Show the steps, read only and with no names, on a shared screen whose day bar links this routine. Only a routine with no named people can be on a screen; naming people turns it off. Left out keeps what is stored.
+	OnScreens *bool `json:"onScreens,omitempty"`
 
 	// OnlyKinds Day profile ids. The routine starts only on these kinds of day. Left out on a save it stays as it was. An essential routine ignores it.
 	OnlyKinds *[]string `json:"onlyKinds,omitempty"`
@@ -14278,6 +14284,18 @@ type ScreenPinStatus struct {
 
 // ScreenPinStatusStyle Which keypad the PIN uses at a screen. Left out when none is set.
 type ScreenPinStatusStyle string
+
+// ScreenRoutine defines model for ScreenRoutine.
+type ScreenRoutine struct {
+	Emoji *string `json:"emoji,omitempty"`
+	Id    string  `json:"id"`
+	Steps []struct {
+		Id      *string `json:"id,omitempty"`
+		Picture *string `json:"picture,omitempty"`
+		Text    string  `json:"text"`
+	} `json:"steps"`
+	Title string `json:"title"`
+}
 
 // SearchFilters defines model for SearchFilters.
 type SearchFilters struct {

@@ -11447,6 +11447,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/display/routines/{routineId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A linked routine on a screen
+         * @description Called with the screen's own token. Answers only if the screen may show routines. Gives the title, emoji and steps of a routine for everyone that someone turned on for screens, read only, with no names, schedule or progress. A routine that names people, is not turned on, or is gone is not found.
+         */
+        get: operations["getDisplayRoutine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/display/announcements": {
         parameters: {
             query?: never;
@@ -17857,6 +17877,16 @@ export interface components {
             measure: "count" | "minutes" | "weight" | "stars";
             members: components["schemas"]["ChoreShare"][];
         };
+        ScreenRoutine: {
+            id: string;
+            title: string;
+            emoji?: string;
+            steps: {
+                id?: string;
+                text: string;
+                picture?: string;
+            }[];
+        };
         RoutineStep: {
             id?: string;
             text: string;
@@ -17895,6 +17925,8 @@ export interface components {
             endsOnLeaving?: string;
             /** @description A saved place: when a person this routine is for arrives there, a run starts for them. Empty clears it; left out keeps what is stored. */
             startsOnArriving?: string;
+            /** @description Show the steps, read only and with no names, on a shared screen whose day bar links this routine. Only a routine with no named people can be on a screen; naming people turns it off. Left out keeps what is stored. */
+            onScreens?: boolean;
         };
         Routine: {
             id: string;
@@ -17919,6 +17951,8 @@ export interface components {
             endsOnLeaving?: string;
             /** @description A saved place: when a person this routine is for arrives there, a run starts for them. Empty or left out: no such rule. Left out on a save keeps what is stored. */
             startsOnArriving?: string;
+            /** @description On a shared screen whose day bar links this routine. Off unless turned on, and only for a routine with no named people. */
+            onScreens?: boolean;
         };
         RoutineScheduleEntry: {
             routineId: string;
@@ -58258,6 +58292,46 @@ export interface operations {
                 };
             };
             /** @description This screen has no day bar. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getDisplayRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenRoutine"];
+                };
+            };
+            /** @description This screen is not paired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This screen may not show routines, or there is no such routine on screens. */
             404: {
                 headers: {
                     [name: string]: unknown;
