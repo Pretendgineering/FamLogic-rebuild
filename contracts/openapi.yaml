@@ -31966,6 +31966,56 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/journeys/usual:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getUsualJourneyTime
+      summary: How long my trips to one place usually take
+      description: Worked out only from my own finished trips to the same destination, with no routing service and no positions. Minutes is zero when there are fewer than three trips.
+      tags: [map]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: destination
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: placeId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsualJourneyTime'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/journeys/saved:
     parameters:
       - name: groupId
@@ -45825,6 +45875,12 @@ components:
         recipients: {type: array, items: {$ref: '#/components/schemas/JourneyRecipientInput'}}
         minutes: {type: integer}
         startsOnLeaving: {type: string, description: "The saved place whose leaving starts this trip by itself, or empty."}
+    UsualJourneyTime:
+      type: object
+      required: [minutes, trips]
+      properties:
+        minutes: {type: integer, description: "The middle of my last trips here, or zero when there are too few to say usually."}
+        trips: {type: integer, description: "How many finished trips it was worked out from, at most ten."}
     SavedJourneyList:
       type: object
       required: [journeys]

@@ -591,6 +591,7 @@ export class Api {
   uncheckAllTaskItems = (groupId: string, taskId: string, baseRevision: number, changeId: string) => this.call<Task>('POST', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/uncheck-all`, { baseRevision, changeId });
   privacyCheckup = (groupId: string) => this.call<components['schemas']['PrivacyCheckup']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/privacy-checkup`);
   finishPrivacyCheckup = (groupId: string) => this.call<components['schemas']['PrivacyCheckup']>('POST', `/v1/groups/${encodeURIComponent(groupId)}/privacy-checkup/done`);
+  usualJourneyTime = (groupId: string, destination: string, placeId: string) => this.call<components['schemas']['UsualJourneyTime']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/journeys/usual?${placeId ? `placeId=${encodeURIComponent(placeId)}` : `destination=${encodeURIComponent(destination)}`}`);
   checklistReset = (groupId: string, taskId: string) => this.call<components['schemas']['ChecklistReset']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/reset`);
   setChecklistReset = (groupId: string, taskId: string, body: components['schemas']['ChecklistResetRequest']) => this.call<components['schemas']['ChecklistReset']>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/reset`, body);
   clearChecklistReset = (groupId: string, taskId: string) => this.call<void>('DELETE', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/reset`);
