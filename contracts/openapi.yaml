@@ -28595,6 +28595,58 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/cameras/{cameraId}/displays/{displayId}/popup:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: cameraId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: displayId
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: setCameraDisplayPopup
+      summary: Let a camera's events pop up on a shared screen
+      description: >-
+        Only a group admin, and only for a screen already granted this camera. Separate from showing the camera in a tile and off until turned on. Taking the screen's grant back also ends it.
+      tags: [cameras]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CameraPopupRequest'
+      responses:
+        '204':
+          description: Saved.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/cameras/{cameraId}/displays/{displayId}:
     parameters:
       - name: groupId
@@ -29706,6 +29758,82 @@ paths:
                 $ref: '#/components/schemas/Error'
         '404':
           description: This screen does not show that.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/display/camera-events:
+    get:
+      operationId: getDisplayCameraEvents
+      summary: Camera events that may pop up on this screen
+      description: >-
+        Called with the screen's own token. Returns only events for cameras an admin turned pop-ups on for this one screen, and only recent ones. With no `after` (0 is a real point) it returns none and the cursor for now, so a screen that has just started never replays. Carries a camera name and a kind of object, never a picture.
+      tags: [display]
+      security:
+        - displayAuth: []
+      parameters:
+        - name: after
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: The events and the cursor to ask after.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreenCameraEvents'
+        '401':
+          description: This screen is not paired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/display/camera-events/{cameraId}/snapshot:
+    parameters:
+      - name: cameraId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getDisplayCameraEventSnapshot
+      summary: The picture for a camera pop-up on a screen
+      description: >-
+        Called with the screen's own token. A picture only if this screen may pop this camera up; a screen with only an ordinary grant, or one whose pop-up was turned off, is told it does not exist. Sent with no-store and never kept.
+      tags: [display]
+      security:
+        - displayAuth: []
+      responses:
+        '200':
+          description: The picture.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: This screen is not paired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such camera for this screen.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Asked again too soon.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: The camera could not be reached.
           content:
             application/json:
               schema:
@@ -42527,6 +42655,27 @@ components:
       required: [displayIds]
       properties:
         displayIds: {type: array, items: {type: string}}
+        popupDisplayIds: {type: array, items: {type: string}, description: The screens that may pop this camera up.}
+    CameraPopupRequest:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: {type: boolean}
+    ScreenCameraEvent:
+      type: object
+      required: [id, cameraId, cameraName, label, at]
+      properties:
+        id: {type: integer, format: int64}
+        cameraId: {type: string}
+        cameraName: {type: string}
+        label: {type: string, description: 'The kind of object: person, doorbell, car and so on.'}
+        at: {type: string, format: date-time}
+    ScreenCameraEvents:
+      type: object
+      required: [cursor, events]
+      properties:
+        cursor: {type: integer, format: int64}
+        events: {type: array, items: {$ref: '#/components/schemas/ScreenCameraEvent'}}
     CameraViewer:
       type: object
       required: [membershipId, grantedAt]
