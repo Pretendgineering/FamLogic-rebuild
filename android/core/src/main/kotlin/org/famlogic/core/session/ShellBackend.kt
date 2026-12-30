@@ -70,6 +70,7 @@ interface ShellBackend {
     val vault: org.famlogic.core.vault.VaultBackend get() = org.famlogic.core.vault.NoVaultBackend
     val mySettings: org.famlogic.core.notices.SettingsBackend get() = org.famlogic.core.notices.NoSettingsBackend
     val pantry: org.famlogic.core.pantry.PantryBackend get() = org.famlogic.core.pantry.NoPantryBackend
+    val stores: org.famlogic.core.stores.StoresBackend get() = org.famlogic.core.stores.NoStoresBackend
     val board: org.famlogic.core.board.BoardBackend get() = org.famlogic.core.board.NoBoardBackend
     val pictures: org.famlogic.core.photos.PicturesBackend get() = org.famlogic.core.photos.NoPicturesBackend
     val meals: org.famlogic.core.meals.MealsBackend get() = org.famlogic.core.meals.NoMealsBackend
@@ -179,6 +180,7 @@ class ApiBackend(
     override val vault = org.famlogic.core.vault.ApiVaultBackend(baseUrl, client)
     override val mySettings = org.famlogic.core.notices.ApiSettingsBackend(baseUrl, client)
     override val pantry = org.famlogic.core.pantry.ApiPantryBackend(baseUrl, client)
+    override val stores = org.famlogic.core.stores.ApiStoresBackend(baseUrl, client)
     override val board = org.famlogic.core.board.ApiBoardBackend(baseUrl, client)
     override val pictures = org.famlogic.core.photos.ApiPicturesBackend(baseUrl, client)
     override val meals = org.famlogic.core.meals.ApiMealsBackend(baseUrl, client)
