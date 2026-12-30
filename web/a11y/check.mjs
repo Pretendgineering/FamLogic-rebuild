@@ -249,6 +249,9 @@ for (const [name, theme, scheme, mode, width, reading, vision, input] of jobs) {
     for (const t of touching) fail(where, `controls touch: ${t}`);
   }
 
+  // No name in the navigation may be cut short with an ellipsis (the longest, Maintenance, once was).
+  const cut = await page.$$eval('nav .name', (els) => els.filter((e) => e.getBoundingClientRect().width > 0 && e.scrollWidth > e.clientWidth + 0.5).map((e) => e.textContent.trim()));
+  for (const c of cut) fail(where, `navigation name "${c}" is cut short`);
   // A link-style button keeps its touch size, but its words must line up with the text around it: not pushed in by its own padding.
   if (width === 390) {
     const pushed = await page.evaluate(() => {
