@@ -440,6 +440,11 @@ class ServerRoundTripTest {
         assertEquals(1, tm.list(gid).single { it.id == watch.id }.laps?.size)
         tm.act(gid, pasta.id, "cancel")
         tm.act(gid, watch.id, "cancel")
+        // Cooking Mode makes a countdown and starts it in one go.
+        tm.startTimer(gid, "Bean stew, step 2", 600)
+        val stew = tm.list(gid).single { it.name == "Bean stew, step 2" }
+        assertEquals(org.famlogic.core.api.models.Timer.State.running, stew.state)
+        tm.act(gid, stew.id, "cancel")
     }
 
     // Vaccinations are kept on the card apart from its sections: added, changed, listed, removed.

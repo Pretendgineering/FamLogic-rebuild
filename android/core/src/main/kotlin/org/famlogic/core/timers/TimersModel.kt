@@ -67,6 +67,8 @@ interface TimersBackend {
     suspend fun members(groupId: String): Map<String, String>
     suspend fun create(groupId: String, name: String, stopwatch: Boolean, secs: Int, shared: Boolean)
     suspend fun act(groupId: String, timerId: String, action: String)
+    /** Makes a countdown and starts it at once, for Cooking Mode. */
+    suspend fun startTimer(groupId: String, name: String, secs: Int): Unit = error("no server")
     suspend fun lap(groupId: String, timerId: String)
     suspend fun saveResult(groupId: String, timerId: String)
     suspend fun share(groupId: String, timerId: String, member: String, level: ShareTimerRequest.Level)
@@ -95,6 +97,12 @@ class ApiTimersBackend(baseUrl: String, client: Call.Factory = ApiClient.default
     }
     override suspend fun act(groupId: String, timerId: String, action: String) {
         guarded { api.actOnTimer(groupId, timerId, action) }
+    }
+    override suspend fun startTimer(groupId: String, name: String, secs: Int) {
+        guarded {
+            val t = api.createTimer(groupId, CreateTimerRequest(name, CreateTimerRequest.Kind.timer, secs, false))
+            api.actOnTimer(groupId, t.id, "start")
+        }
     }
     override suspend fun lap(groupId: String, timerId: String) {
         guarded { api.lapStopwatch(groupId, timerId) }

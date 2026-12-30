@@ -208,3 +208,7 @@ Appearance, Clock: choose 24-hour, then look at a chat message time, a calendar 
 ## Feed pictures (Android)
 
 Family Feed, Add pictures: choose up to five pictures from the phone (try a large photo taken with the camera). They should be listed as chosen, Post should work with no words, and the post should show each picture in full width. Open it on another device: the same pictures show, and a photo's location is not in the saved copy.
+
+## Cooking Mode (Android)
+
+Recipes, open a recipe, Cook. Leave the phone untouched for longer than its screen timeout: the screen should stay on while Cooking Mode is open and go back to normal after Close. Tick an ingredient, go to step 2, close the app completely and open Cook again: you should be back at step 2 with the ingredient ticked. Finished cooking should start the next time from step 1. On a step that says a time, start the timer and check it appears and rings in Timers.

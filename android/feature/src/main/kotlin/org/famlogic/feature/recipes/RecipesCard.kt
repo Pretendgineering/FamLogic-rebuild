@@ -28,8 +28,10 @@ import org.famlogic.core.ui.FamTextStyle
 /** Recipes, in the Groups tab as on the web. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun RecipesCard(model: RecipesModel) {
+fun RecipesCard(model: RecipesModel, cooking: org.famlogic.core.recipes.CookingModel? = null) {
     val s by model.state.collectAsState()
+    val cook by (cooking?.state ?: kotlinx.coroutines.flow.MutableStateFlow(org.famlogic.core.recipes.CookingState())).collectAsState()
+    if (cooking != null && cook.active) { CookingScreen(cooking); return }
     val c = Fam.colors
     FamCard(title = "Recipes") {
         if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
@@ -44,7 +46,7 @@ fun RecipesCard(model: RecipesModel) {
                     FamText(r.title, weight = FontWeight.SemiBold)
                     FamText(RecipeWords.meta(r), style = FamTextStyle.Hint, color = c.muted)
                     FamButton(if (s.openId == r.id) "Close ${r.title}" else "Open ${r.title}", { model.toggle(r) }, kind = ButtonKind.Secondary)
-                    if (s.openId == r.id) RecipeBody(model, r, s.servings, s.scaled, s.busy)
+                    if (s.openId == r.id) RecipeBody(model, r, s.servings, s.scaled, s.busy, cooking)
                 }
             }
         }
@@ -53,7 +55,7 @@ fun RecipesCard(model: RecipesModel) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RecipeBody(model: RecipesModel, r: Recipe, servings: Int, scaled: List<org.famlogic.core.api.models.RecipeIngredient>, busy: String) {
+private fun RecipeBody(model: RecipesModel, r: Recipe, servings: Int, scaled: List<org.famlogic.core.api.models.RecipeIngredient>, busy: String, cooking: org.famlogic.core.recipes.CookingModel?) {
     val c = Fam.colors
     FamText("Servings", weight = FontWeight.SemiBold)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
@@ -66,6 +68,7 @@ private fun RecipeBody(model: RecipesModel, r: Recipe, servings: Int, scaled: Li
     if (servings != r.servings) FamText("This is a preview. The saved recipe still serves ${r.servings}.", style = FamTextStyle.Hint, color = c.muted)
     FamText("Steps", weight = FontWeight.SemiBold)
     for ((i, st) in r.steps.withIndex()) FamText("${i + 1}. $st")
+    if (cooking != null) FamButton(org.famlogic.core.recipes.CookingWords.cook(r.title), { cooking.begin(model.groupId.orEmpty(), r, scaled) })
     if (r.canEdit) FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
         FamButton("Edit ${r.title}", { model.startEdit(r) }, kind = ButtonKind.Secondary)
         FamButton("Retire ${r.title}", { model.retire(r) }, kind = ButtonKind.Secondary, busy = busy == "r" + r.id)

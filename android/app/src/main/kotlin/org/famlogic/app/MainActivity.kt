@@ -32,6 +32,7 @@ class ShellViewModel(app: Application) : AndroidViewModel(app) {
                 org.famlogic.core.sync.SealedOutboxStorage(org.famlogic.core.sync.FileOutboxStorage(java.io.File(app.filesDir, "outbox")), KeystoreKeys.key("famlogic.outbox.key")),
             ),
             cursors = SharedPrefsCursors(app),
+            cookingPlaces = org.famlogic.app.cooking.SharedPrefsCookingPlaces(app),
             appVersion = "FamLogic" to (runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: "unknown"),
         )
     }
