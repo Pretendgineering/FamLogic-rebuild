@@ -209,6 +209,7 @@ check(await page.locator('button:has-text("Lock and unpair Kitchen TV")').count(
 await page.fill('input[placeholder="Dinner in five minutes"]', 'Dinner in five');
 await page.click('button:has-text("Send message")');
 await page.waitForSelector('.notices .card >> text=Dinner in five');
+check(await page.evaluate(() => { const n = document.querySelector('.notices'); const h = [...document.querySelectorAll('.displays h2')].find((x) => x.textContent === 'Shared screens'); return !!n && !!h && !!(n.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING); }), 'quiet time and the message box lead the page, above the screen list');
 check(notices.length === 1 && notices[0].displayIds.length === 0, 'a message goes to every screen unless one is chosen');
 await page.click('button:has-text("Start quiet time")');
 await page.waitForSelector('.notices .card >> text=Quiet time');

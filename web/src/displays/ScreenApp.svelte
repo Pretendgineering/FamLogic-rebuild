@@ -221,6 +221,8 @@
   }
   function key(e: KeyboardEvent) {
     touch();
+    // A button with focus, such as Close on a camera pop-up, takes Select and Space for itself.
+    if (e.target instanceof HTMLButtonElement) return;
     if (!profile || profile.pages.length < 2) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       const step = e.key === 'ArrowRight' ? 1 : -1;
