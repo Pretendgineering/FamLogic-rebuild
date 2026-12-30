@@ -48,6 +48,8 @@ export class ScreenApi extends Api {
   displayAnnouncements = () => this.call<{ notices: BoardNotice[]; canInteract: boolean }>('GET', '/v1/display/announcements');
   displayPeople = () => this.call<{ people: { membershipId: string; firstName: string; style?: 'digits' | 'pictures' }[] }>('GET', '/v1/display/people');
   identifyAtScreen = (membershipId: string, pin: string) => this.call<ScreenIdentity>('POST', '/v1/display/identify', { membershipId, pin });
+  // The group join code this screen is showing, or nothing (404) once it is used, expired or cancelled.
+  screenJoinCode = () => this.call<{ token: string; expiresAt: string }>('GET', '/v1/display/join-code');
   screenNotices = () => this.call<{ notices: ScreenNotice[] }>('GET', '/v1/display/notices');
   completeScreenTask = (id: string) => this.call<ScreenIdentity>('POST', `/v1/display/me/tasks/${encodeURIComponent(id)}/complete`);
   screenIdentity = (active: boolean) => this.call<ScreenIdentity>('GET', `/v1/display/me${active ? '?active=true' : ''}`);

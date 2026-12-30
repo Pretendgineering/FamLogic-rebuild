@@ -317,6 +317,7 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 	meetingSvc := &meetings.Service{Records: recordsSvc, Allow: recordsSvc.Allow, Enabled: toolSvc.Enabled, Tasks: maintenance.TaskCreator{DB: db, Tasks: taskSvc}}
 	dayProfileSvc := &dayprofiles.Service{DB: db, Allow: recordsSvc.Allow}
 	taskSvc.Kind = dayProfileSvc.KindOn
+	taskSvc.Jobs = jobEngine
 	calendarSvc.Kind = dayProfileSvc.KindOn
 	exportSvc := &export.Service{Tasks: taskSvc, Calendars: calendarSvc, Contacts: profileSvc, Albums: albumSvc, Files: blobSvc, Meetings: meetingSvc, Member: recordsSvc.MembershipOf}
 	dayProfileKinds := (&dayprofiles.Service{DB: db, Allow: taskSvc.Allow}).KindsFor
@@ -424,6 +425,8 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 	}
 	healthSvc := &health.Service{Records: recordsSvc, Allow: recordsSvc.Allow}
 	ledgerSvc := &ledger.Service{Records: recordsSvc, Allow: taskSvc.Allow, Enabled: toolSvc.Enabled, DB: db}
+	exportSvc.Ledger = ledgerSvc
+	exportSvc.Health = healthSvc
 	householdBillsSvc := &ledger.Service{Records: recordsSvc, Allow: taskSvc.Allow, Enabled: toolSvc.Enabled, Household: true, DB: db}
 	progressSvc := &progress.Service{DB: db, Allow: taskSvc.Allow, Enabled: toolSvc.Enabled, Away: awaySvc.At, Zone: placeSvc.HomeZone}
 	timerSvc := &timers.Service{DB: db, Allow: taskSvc.Allow, Enabled: toolSvc.Enabled}
@@ -521,6 +524,10 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 	}
 	pantrySvc.Register(jobEngine, outbox)
 	maintSvc.Register(jobEngine, db, maintenance.TaskCreator{DB: db, Tasks: taskSvc}) // reminder tasks; before the loop starts
+	mealSvc.RegisterDinnerPoll(jobEngine)
+	if err := meals.EnsureDinnerPollSource(ctx, jobEngine); err != nil {
+		return fail(1, "dinner polls: %s", err)
+	}
 	if err := pantry.EnsureReminderSource(ctx, jobEngine); err != nil {
 		return fail(1, "pantry reminders: %s", err)
 	}
@@ -559,6 +566,8 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 		return fail(1, "calendar reminders: %s", err)
 	}
 	mealSvc.Rotation = choreSvc
+	mealSvc.Polls = pollSvc
+	mealSvc.Zone = placeSvc.HomeZone
 	pollSvc.Hosts = map[string]polls.HostResolver{"meal": mealSvc, chat.HostKind: chatSvc}
 	chatSvc.Polls = pollSvc
 	pollSvc.Notify = outbox

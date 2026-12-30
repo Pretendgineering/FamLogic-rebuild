@@ -86,3 +86,57 @@ html[data-size] .nav .name {
 html[data-font='dyslexia'] .nav .name {
   font-size: 11px;
 }
+
+/* Black and white: everything is drawn in greys. Meaning is carried by words, shapes and icons, never colour alone. */
+html[data-vision='mono'] {
+  filter: grayscale(1);
+}
+
+/* With a colour-vision palette or black and white chosen, each calendar colour also gets its own shape, so a
+   calendar is told apart by shape as well as hue. Shown only then, so the usual round dots stay as they are. */
+html[data-vision]:not([data-vision='standard']) .dot[style*='--ev-orange'] { border-radius: 2px; }
+html[data-vision]:not([data-vision='standard']) .dot[style*='--ev-yellow'] { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+html[data-vision]:not([data-vision='standard']) .dot[style*='--ev-green'] { border-radius: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+html[data-vision]:not([data-vision='standard']) .dot[style*='--ev-teal'] { -webkit-mask: radial-gradient(circle, transparent 28%, #000 31%); mask: radial-gradient(circle, transparent 28%, #000 31%); }
+html[data-vision]:not([data-vision='standard']) .dot[style*='--ev-blue'] { border-radius: 0; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+html[data-vision]:not([data-vision='standard']) .dot[style*='--ev-indigo'] { border-radius: 0; clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%); }
+html[data-vision]:not([data-vision='standard']) .dot[style*='--ev-purple'] { border-radius: 0; clip-path: polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0 65%, 0 35%, 35% 35%); }
+html[data-vision]:not([data-vision='standard']) .dot[style*='--ev-pink'] { border-radius: 0; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+html[data-vision]:not([data-vision='standard']) .dot[style*='--ev-brown'] { border-radius: 2px; height: 0.4rem; width: 1rem; }
+html[data-vision]:not([data-vision='standard']) .dot[style*='--ev-gray'] { border-radius: 0; clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 25% 25%, 25% 75%, 75% 75%, 75% 25%, 25% 25%); }
+
+/* Input (XC-ACCESS, IDEA-384). Targets: every control keeps at least this height and its spacing grows a step. */
+html[data-targets='larger'] {
+  --control-min: 56px;
+  --s2: 10px;
+  --s3: 14px;
+}
+html[data-targets='largest'] {
+  --control-min: 64px;
+  --s2: 12px;
+  --s3: 18px;
+}
+html[data-mode='easy'][data-targets='larger'] {
+  --control-min: 64px;
+}
+html[data-mode='easy'][data-targets='largest'] {
+  --control-min: 72px;
+}
+/* A thicker, doubled focus ring that shows on any colour. */
+html[data-focus='thick'] :focus-visible {
+  outline: 5px solid var(--c-accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--c-surface);
+}
+/* Calm: no movement, whatever the device says. */
+html[data-motion='calm'] *,
+html[data-motion='calm'] *::before,
+html[data-motion='calm'] *::after {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
+}
+html[data-motion='calm'] {
+  --feedback-ms: 0ms;
+  --panel-ms: 0ms;
+}

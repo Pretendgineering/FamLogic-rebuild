@@ -16,6 +16,7 @@
   import PinCard from './PinCard.svelte';
   import ParentPinCard from './ParentPinCard.svelte';
   import { hhmm, minutes, weekdayNames } from '../timelines/words';
+  import { buildStarter, starters, type Starter } from './starters';
   import { moduleWords, parseSize, placeable, ruleWords, viewerModules, type Offered } from './words';
 
   let { api, group, refresh = 0 }: { api: Api; group: GroupMembership; refresh?: number } = $props();
@@ -133,9 +134,14 @@
       bar: { enabled: p.timeline.enabled, timelineId: p.timeline.timelineId ?? '', edge: p.timeline.edge, size: p.timeline.size, ticks: p.timeline.ticks },
     };
   }
-  function startNew() {
+  function startNew(starter?: Starter) {
     draft = blank();
     pageNo = 0;
+    if (!starter) return;
+    // A starter is an ordinary profile, edited and copied like any other.
+    draft.name = starter.name;
+    draft.pages = [{ id: 'p-' + rid(), ...buildStarter(starter, offered, rid) }];
+    draft.bar = { ...draft.bar, enabled: starter.timelineBar };
   }
   function startEdit(p: DisplayProfile) {
     draft = fromProfile(p);
@@ -235,6 +241,49 @@
 
   // ---- Pairing a screen ----
   let pairing = $state<SharedScreen | null>(null);
+  // ---- A group join code on a screen ----
+  // Shown on the screen as a QR code for ten minutes. Whoever scans it joins by the usual page and then waits
+  // for a Group Admin to approve; a code never gives the Group Admin role.
+  let coding = $state<SharedScreen | null>(null);
+  let codeRole = $state('friend');
+  let codeRoles = $state<{ id: string; label: string }[]>([]);
+  let codeError = $state('');
+  let shownUntil = $state<Record<string, string>>({});
+  async function openCode(s: SharedScreen) {
+    coding = s;
+    codeError = '';
+    codeRole = 'friend';
+    try {
+      codeRoles = (await api.presets(group.groupId)).presets.map((p) => ({ id: p.id, label: p.label }));
+    } catch {
+      codeRoles = [];
+    }
+  }
+  async function showCode() {
+    if (!coding) return;
+    busy = 'code';
+    try {
+      const r = await api.showJoinCode(group.groupId, coding.id, codeRole === 'friend' ? undefined : codeRole);
+      shownUntil = { ...shownUntil, [coding.id]: r.expiresAt };
+      coding = null;
+    } catch (e) {
+      codeError = e instanceof ApiError ? e.message : 'That did not work.';
+    } finally {
+      busy = '';
+    }
+  }
+  async function takeDown(s: SharedScreen) {
+    busy = 'dc' + s.id;
+    try {
+      await api.cancelJoinCode(group.groupId, s.id);
+    } catch {
+      // It had already been used or had run out.
+    } finally {
+      const { [s.id]: _gone, ...rest } = shownUntil;
+      shownUntil = rest;
+      busy = '';
+    }
+  }
   let code = $state('');
   let pairError = $state('');
   async function pairNow() {
@@ -297,6 +346,13 @@
             <div class="acts">
               <Button variant="secondary" onclick={() => ((pairing = s), (code = ''), (pairError = ''))}>{s.paired ? 'Pair a different screen to' : 'Pair a screen to'} {s.name}</Button>
               {#if s.paired}<Button variant="secondary" busy={busy === 'up' + s.id} onclick={() => act('up' + s.id, () => api.unpairDisplay(group.groupId, s.id))}>Lock and unpair {s.name}</Button>{/if}
+              {#if s.paired && group.isGroupAdmin}
+                {#if shownUntil[s.id] && new Date(shownUntil[s.id]) > new Date()}
+                  <Button variant="secondary" busy={busy === 'dc' + s.id} onclick={() => void takeDown(s)}>Take the join code off {s.name}</Button>
+                {:else}
+                  <Button variant="secondary" onclick={() => void openCode(s)}>Show a join code on {s.name}</Button>
+                {/if}
+              {/if}
               <Button variant="secondary" onclick={() => editScreen(s)}>Edit {s.name}</Button>
               <Button variant="secondary" busy={busy === 'rs' + s.id} onclick={() => act('rs' + s.id, () => api.retireSharedScreen(group.groupId, s.id))}>Remove {s.name}</Button>
             </div>
@@ -338,7 +394,13 @@
       {/each}
     </ul>
   {/if}
-  {#if canMake}<div class="top"><Button onclick={startNew}>New profile</Button></div>{/if}
+  {#if canMake}
+    <div class="top">
+      <Button onclick={() => startNew()}>New profile</Button>
+      {#each starters as st (st.id)}<Button variant="secondary" onclick={() => startNew(st)}>New {st.label}</Button>{/each}
+    </div>
+    {#each starters as st (st.id)}<p class="quiet">{st.label}: {st.note}</p>{/each}
+  {/if}
 </section>
 
 {#if draft}
@@ -560,6 +622,23 @@
     {#snippet actions()}
       <Button variant="secondary" onclick={() => (pairing = null)}>Cancel</Button>
       <Button disabled={code.replace(/\D/g, '').length !== 8} busy={busy === 'pair'} onclick={() => void pairNow()}>Pair screen</Button>
+    {/snippet}
+  </Dialog>
+{/if}
+
+{#if coding}
+  <Dialog open={true} title="Show a join code on {coding.name}" onclose={() => (coding = null)}>
+    <p class="quiet">The screen shows a QR code for ten minutes. Someone who scans it joins the group, then waits until a Group Admin approves them. The code stops working as soon as it is used, runs out or is taken off.</p>
+    <label class="f">They start as
+      <select bind:value={codeRole}>
+        <option value="friend">Friend</option>
+        {#each codeRoles.filter((r) => r.id !== 'friend') as r (r.id)}<option value={r.id}>{r.label}</option>{/each}
+      </select>
+    </label>
+    {#if codeError}<Banner kind="error">{codeError}</Banner>{/if}
+    {#snippet actions()}
+      <Button variant="secondary" onclick={() => (coding = null)}>Cancel</Button>
+      <Button busy={busy === 'code'} onclick={() => void showCode()}>Show the code</Button>
     {/snippet}
   </Dialog>
 {/if}

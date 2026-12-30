@@ -5,8 +5,13 @@ import './styles/reading.css';
 import App from './App.svelte';
 import { applyPrefs, readPrefs } from './ui/mode';
 import { applyReading, readReading } from './ui/reading';
+import { applyVision, readVision } from './ui/vision';
+import { applyInput, readInput, startPressGuard } from './ui/input';
 
 applyPrefs(document.documentElement, readPrefs(localStorage), window.matchMedia('(prefers-color-scheme: dark)').matches);
 applyReading(document.documentElement, readReading(localStorage));
+applyVision(document.documentElement, readVision(localStorage));
+applyInput(document.documentElement, readInput(localStorage));
+startPressGuard(document, () => document.documentElement.dataset.guard === 'on');
 
 export default mount(App, { target: document.getElementById('app')! });

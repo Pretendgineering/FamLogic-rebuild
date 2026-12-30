@@ -17,6 +17,10 @@ for (const [id, th] of Object.entries(t.themes))
     css += colours(
       (id === first && scheme === 'light' ? ':root, ' : '') + `[data-theme="${id}"][data-scheme="${scheme}"]`,
       th[scheme]);
+// A colour-vision palette follows the theme's neutrals and is skipped in High contrast, which keeps its own colours.
+for (const [id, v] of Object.entries(t.vision))
+  for (const scheme of ['light', 'dark'])
+    css += colours(`[data-vision="${id}"][data-scheme="${scheme}"]:not([data-theme="contrast"])`, v[scheme]);
 css += block(':root, [data-scheme="light"]', Object.fromEntries(Object.entries(t['event-colors']).map(([k, v]) => [k, v.light])), (k, v) => `--ev-${k}: ${v};`);
 css += block('[data-scheme="dark"]', Object.fromEntries(Object.entries(t['event-colors']).map(([k, v]) => [k, v.dark])), (k, v) => `--ev-${k}: ${v};`);
 css += ':root { color-scheme: light; }\n[data-scheme="dark"] { color-scheme: dark; }\n';
@@ -42,6 +46,12 @@ kt += Object.entries(t.themes).map(([id, th]) =>
   `        "${id}" to mapOf(\n` + ['light', 'dark'].map((sc) =>
     `            "${sc}" to mapOf(\n${Object.entries(th[sc]).map(([k, c]) => `                "${k}" to ${argb(c)}L`).join(',\n')}\n            )`).join(',\n') + '\n        )').join(',\n');
 kt += '\n    )\n\n';
+kt += '    /** Colour-vision palettes: the colours that carry meaning, as 0xAARRGGBB, by palette id, then scheme, then token name. Not used with the contrast theme. */\n    val visions: Map<String, Map<String, Map<String, Long>>> = mapOf(\n';
+kt += Object.entries(t.vision).map(([id, v]) =>
+  `        "${id}" to mapOf(\n` + ['light', 'dark'].map((sc) =>
+    `            "${sc}" to mapOf(\n${Object.entries(v[sc]).map(([k, c]) => `                "${k}" to ${argb(c)}L`).join(',\n')}\n            )`).join(',\n') + '\n        )').join(',\n');
+kt += '\n    )\n\n';
+kt += '    /** Palette ids in display order, with their names. */\n    val visionNames: List<Pair<String, String>> = listOf(' + Object.entries(t.vision).map(([id, v]) => `"${id}" to "${v.name}"`).join(', ') + ')\n\n';
 kt += '    /** Event colours as 0xAARRGGBB, by colour name, then scheme (light or dark). */\n    val eventColors: Map<String, Map<String, Long>> = mapOf(\n';
 kt += Object.entries(t['event-colors']).map(([n, v]) => `        "${n}" to mapOf("light" to ${argb(v.light)}L, "dark" to ${argb(v.dark)}L)`).join(',\n');
 kt += '\n    )\n\n';
@@ -58,6 +68,8 @@ let ts = '// Generated from contracts/design/tokens.yaml. Do not edit.\n';
 ts += 'export const themeLabels: Record<string, string> = {\n' + Object.entries(t.themes).map(([id, th]) => `  ${id}: ${JSON.stringify(th.name)},`).join('\n') + '\n};\n';
 ts += 'export const childThemeLabels: Record<string, string> = {\n' + Object.entries(t.themes).map(([id, th]) => `  ${id}: ${JSON.stringify(th['child-name'])},`).join('\n') + '\n};\n';
 ts += 'export const themeNotes: Record<string, string> = {\n' + Object.entries(t.themes).map(([id, th]) => `  ${id}: ${JSON.stringify(th.description ?? '')},`).join('\n') + '\n};\n';
+ts += 'export const visionLabels: Record<string, string> = {\n' + Object.entries(t.vision).map(([id, v]) => `  ${JSON.stringify(id)}: ${JSON.stringify(v.name)},`).join('\n') + '\n};\n';
+ts += 'export const visionNotes: Record<string, string> = {\n' + Object.entries(t.vision).map(([id, v]) => `  ${JSON.stringify(id)}: ${JSON.stringify(v.description)},`).join('\n') + '\n};\n';
 // Three colours per theme in its light scheme, for the picker's swatch: background, accent and secondary.
 ts += 'export const themeSwatches: Record<string, [string, string, string]> = {\n' + Object.entries(t.themes).map(([id, th]) => `  ${id}: [${JSON.stringify(th.light.surface)}, ${JSON.stringify(th.light.accent)}, ${JSON.stringify(th.light.secondary)}],`).join('\n') + '\n};\n';
 for (const [f, s] of [[cssOut, css], [ktOut, kt], [tsOut, ts]]) {

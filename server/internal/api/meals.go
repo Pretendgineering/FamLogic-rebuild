@@ -28,6 +28,8 @@ type MealService interface {
 	Preview(ctx context.Context, a records.Actor, from string, days int) ([]meals.PreviewLine, error)
 	SetSwap(ctx context.Context, a records.Actor, id, insteadOf, use string) (meals.Entry, error)
 	ClearSwap(ctx context.Context, a records.Actor, id, insteadOf string) (meals.Entry, error)
+	DinnerPoll(ctx context.Context, a records.Actor) (meals.DinnerPoll, error)
+	SetDinnerPoll(ctx context.Context, a records.Actor, in meals.DinnerPoll) (meals.DinnerPoll, error)
 }
 
 func apiMeal(e meals.Entry) Meal {
@@ -158,6 +160,26 @@ func mealRoutes(mux *http.ServeMux, id Identity, gs Groups, ms MealService, ag A
 			return
 		}
 		writeJSON(w, http.StatusOK, MealSlots{Slots: s})
+	})
+	route("GET "+base+"/dinner-poll", false, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		d, err := ms.DinnerPoll(r.Context(), a)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, MealDinnerPoll{Enabled: d.Enabled, AskHour: d.AskHour, CloseHour: d.CloseHour})
+	})
+	route("PUT "+base+"/dinner-poll", true, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		var in MealDinnerPoll
+		if !decode(w, r, &in) {
+			return
+		}
+		d, err := ms.SetDinnerPoll(r.Context(), a, meals.DinnerPoll{Enabled: in.Enabled, AskHour: in.AskHour, CloseHour: in.CloseHour})
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, MealDinnerPoll{Enabled: d.Enabled, AskHour: d.AskHour, CloseHour: d.CloseHour})
 	})
 	route("GET "+base+"/shopping-preview", false, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
 		from, days := span(r)

@@ -126,6 +126,7 @@ export type AddHealthEntryRequest = components['schemas']['AddHealthEntryRequest
 export type EditHealthEntryRequest = components['schemas']['EditHealthEntryRequest'];
 export type HealthMedicine = components['schemas']['HealthMedicine'];
 export type HealthDose = components['schemas']['HealthDose'];
+export type HealthGoal = components['schemas']['HealthGoal'];
 export type HealthCondition = components['schemas']['HealthCondition'];
 export type HealthAppointment = components['schemas']['HealthAppointment'];
 export type HealthIllness = components['schemas']['HealthIllness'];
@@ -210,6 +211,7 @@ export type LocationViewer = components['schemas']['LocationViewer'];
 export type MealCookable = components['schemas']['MealCookable'];
 export type DietaryCheckResult = components['schemas']['DietaryCheckResult'];
 export type DietarySwap = components['schemas']['DietarySwap'];
+export type MealDinnerPoll = components['schemas']['MealDinnerPoll'];
 export type MealUseSoon = components['schemas']['MealUseSoon'];
 export type MealSuggestion = components['schemas']['MealSuggestion'];
 export type MealPreviewLine = components['schemas']['MealPreviewLine'];
@@ -252,6 +254,7 @@ export type SaveLauncherCarProfileRequest = components['schemas']['SaveLauncherC
 export type SaveLauncherDeviceRequest = components['schemas']['SaveLauncherDeviceRequest'];
 export type LauncherPolicy = components['schemas']['LauncherPolicy'];
 export type LauncherPolicyView = components['schemas']['LauncherPolicyView'];
+export type LauncherEvaluation = components['schemas']['LauncherEvaluation'];
 export type LauncherAppRule = components['schemas']['LauncherAppRule'];
 export type LauncherRequest = components['schemas']['LauncherRequest'];
 export type LauncherGrantRequest = components['schemas']['LauncherGrantRequest'];
@@ -266,6 +269,7 @@ export type CalendarRide = components['schemas']['CalendarRide'];
 export type CalendarRides = components['schemas']['CalendarRides'];
 export type CalendarInvite = components['schemas']['CalendarInvite'];
 export type CalendarAttendance = components['schemas']['CalendarAttendance'];
+export type CalendarJob = components['schemas']['CalendarJob'];
 export type CalendarProposal = components['schemas']['CalendarProposal'];
 export type CalendarInvitation = components['schemas']['CalendarInvitation'];
 export type AppPassword = components['schemas']['AppPassword'];
@@ -432,6 +436,17 @@ export class Api {
   eventInvites = (groupId: string, eventId: string) => this.call<{ invites: CalendarInvite[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/invites`);
   setEventInvites = (groupId: string, eventId: string, invites: { member: string; required: boolean }[]) =>
     this.call<{ invites: CalendarInvite[] }>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/invites`, { invites });
+  eventJobs = (groupId: string, eventId: string) => this.call<{ jobs: CalendarJob[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/jobs`);
+  addEventJob = (groupId: string, eventId: string, body: { title: string; occurrence?: string; assignee?: string }) =>
+    this.call<CalendarJob>('POST', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/jobs`, body);
+  editEventJob = (groupId: string, eventId: string, jobId: string, body: { title?: string; assignee?: string }) =>
+    this.call<void>('PATCH', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/jobs/${encodeURIComponent(jobId)}`, body);
+  deleteEventJob = (groupId: string, eventId: string, jobId: string) =>
+    this.call<void>('DELETE', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/jobs/${encodeURIComponent(jobId)}`);
+  setEventJobMine = (groupId: string, eventId: string, jobId: string, mine: boolean) =>
+    this.call<void>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/jobs/${encodeURIComponent(jobId)}/mine`, { mine });
+  setEventJobDone = (groupId: string, eventId: string, jobId: string, done: boolean) =>
+    this.call<void>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/jobs/${encodeURIComponent(jobId)}/done`, { done });
   eventAttendance = (groupId: string, eventId: string) => this.call<{ attendance: CalendarAttendance[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/attendance`);
   setEventAttendance = (groupId: string, eventId: string, body: { member: string; status: CalendarAttendance['status'] | ''; occurrence?: string }) =>
     this.call<void>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/attendance`, { member: body.member, ...(body.status ? { status: body.status } : {}), ...(body.occurrence ? { occurrence: body.occurrence } : {}) });
@@ -574,6 +589,11 @@ export class Api {
   setTaskPrerequisites = (groupId: string, taskId: string, baseRevision: number, changeId: string, prerequisites: string[]) => this.call<Task>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/prerequisites`, { baseRevision, changeId, prerequisites });
   setTaskItem = (groupId: string, taskId: string, itemId: string, baseRevision: number, changeId: string, done: boolean) => this.call<Task>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/items/${encodeURIComponent(itemId)}`, { baseRevision, changeId, done });
   uncheckAllTaskItems = (groupId: string, taskId: string, baseRevision: number, changeId: string) => this.call<Task>('POST', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/uncheck-all`, { baseRevision, changeId });
+  checklistReset = (groupId: string, taskId: string) => this.call<components['schemas']['ChecklistReset']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/reset`);
+  setChecklistReset = (groupId: string, taskId: string, body: components['schemas']['ChecklistResetRequest']) => this.call<components['schemas']['ChecklistReset']>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/reset`, body);
+  clearChecklistReset = (groupId: string, taskId: string) => this.call<void>('DELETE', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/reset`);
+  resetChecklistNow = (groupId: string, taskId: string) => this.call<Task>('POST', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/reset/now`);
+  checklistRounds = (groupId: string, taskId: string) => this.call<components['schemas']['ChecklistRoundList']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/rounds`);
   convertTask = (groupId: string, taskId: string, body: components['schemas']['ConvertTaskRequest']) => this.call<components['schemas']['ConvertTaskResult']>('POST', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/convert`, body);
   taskVersions = (groupId: string, taskId: string) => this.call<components['schemas']['TaskVersionList']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/versions`);
   restoreTaskVersion = (groupId: string, taskId: string, revision: number, changeId: string) => this.call<Task>('POST', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/versions/${revision}/restore`, { changeId });
@@ -901,6 +921,8 @@ export class Api {
   clearMealSwap = (groupId: string, id: string, insteadOf: string) => this.call<Meal>('DELETE', `${this.mealPath(groupId)}/${encodeURIComponent(id)}/swaps?insteadOf=${encodeURIComponent(insteadOf)}`);
   removeMeal = (groupId: string, id: string) => this.call<void>('DELETE', `${this.mealPath(groupId)}/${encodeURIComponent(id)}`);
   mealShopping = (groupId: string, from: string, days: number) => this.call<{ lines: MealPreviewLine[] }>('GET', `${this.mealPath(groupId)}/shopping-preview?from=${from}&days=${days}`);
+  mealDinnerPoll = (groupId: string) => this.call<MealDinnerPoll>('GET', `${this.mealPath(groupId)}/dinner-poll`);
+  setMealDinnerPoll = (groupId: string, b: MealDinnerPoll) => this.call<MealDinnerPoll>('PUT', `${this.mealPath(groupId)}/dinner-poll`, b);
   mealsUsingFoodDueSoon = (groupId: string) => this.call<{ recipes: MealUseSoon[] }>('GET', `${this.mealPath(groupId)}/use-soon`);
   mealSuggestions = (groupId: string, day: string) => this.call<{ suggestions: MealSuggestion[] }>('GET', `${this.mealPath(groupId)}/suggestions?day=${day}`);
   mealCookChore = (groupId: string) => this.call<{ choreId: string }>('GET', `${this.mealPath(groupId)}/cooks`);
@@ -938,6 +960,9 @@ export class Api {
     this.call<HealthDoseAdded>('POST', `${this.carePath(groupId)}/${encodeURIComponent(memberId)}/medicines/${encodeURIComponent(medicineId)}/doses`, body);
   deleteHealthCareDose = (groupId: string, doseId: string) => this.call<void>('DELETE', `${this.carePath(groupId)}/doses/${encodeURIComponent(doseId)}`);
   private conditionPath = (groupId: string) => `/v1/groups/${encodeURIComponent(groupId)}/health/conditions`;
+  healthGoals = (groupId: string) => this.call<{ goals: HealthGoal[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/health/goals`);
+  setHealthGoal = (groupId: string, kind: 'water' | 'sleep', target: string, unit: string) => this.call<HealthGoal>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/health/goals/${kind}`, { target, unit });
+  clearHealthGoal = (groupId: string, kind: 'water' | 'sleep') => this.call<void>('DELETE', `/v1/groups/${encodeURIComponent(groupId)}/health/goals/${kind}`);
   healthConditions = (groupId: string) => this.call<{ conditions: HealthCondition[] }>('GET', this.conditionPath(groupId));
   addHealthCondition = (groupId: string, body: AddHealthConditionRequest) => this.call<HealthCondition>('POST', this.conditionPath(groupId), body);
   editHealthCondition = (groupId: string, id: string, body: EditHealthConditionRequest) => this.call<HealthCondition>('PATCH', `${this.conditionPath(groupId)}/${encodeURIComponent(id)}`, body);
@@ -1199,6 +1224,8 @@ export class Api {
     id ? this.call<SharedScreen>('PUT', `${this.displayPath(groupId)}/displays/${encodeURIComponent(id)}`, body) : this.call<SharedScreen>('POST', `${this.displayPath(groupId)}/displays`, body);
   retireSharedScreen = (groupId: string, id: string) => this.call<void>('DELETE', `${this.displayPath(groupId)}/displays/${encodeURIComponent(id)}`);
   pairDisplay = (groupId: string, id: string, code: string) => this.call<void>('POST', `${this.displayPath(groupId)}/displays/${encodeURIComponent(id)}/pairing`, { code });
+  showJoinCode = (groupId: string, id: string, preset?: string) => this.call<{ expiresAt: string }>('POST', `${this.displayPath(groupId)}/displays/${encodeURIComponent(id)}/join-code`, preset ? { preset } : undefined);
+  cancelJoinCode = (groupId: string, id: string) => this.call<void>('DELETE', `${this.displayPath(groupId)}/displays/${encodeURIComponent(id)}/join-code`);
   unpairDisplay = (groupId: string, id: string) => this.call<void>('DELETE', `${this.displayPath(groupId)}/displays/${encodeURIComponent(id)}/pairing`);
   // A screen's own calls. They carry the screen's token, never an account's.
   startDisplayPairing = () => this.call<DisplayPairing>('POST', '/v1/display-pairing');
@@ -1209,6 +1236,8 @@ export class Api {
   saveLauncherDevice = (groupId: string, id: string | null, body: SaveLauncherDeviceRequest) =>
     id ? this.call<LauncherDevice>('PUT', `${this.launcherPath(groupId)}/devices/${encodeURIComponent(id)}`, body) : this.call<LauncherDevice>('POST', `${this.launcherPath(groupId)}/devices`, body);
   retireLauncherDevice = (groupId: string, id: string) => this.call<void>('DELETE', `${this.launcherPath(groupId)}/devices/${encodeURIComponent(id)}`);
+  // What a device would allow at a moment ("What does Sam see?"). With a moment it only reads and records nothing.
+  evaluateLauncher = (groupId: string, id: string, apps: string[], at?: string) => this.call<LauncherEvaluation>('POST', `${this.launcherPath(groupId)}/devices/${encodeURIComponent(id)}/evaluate`, { apps, ...(at ? { at } : {}) });
   launcherPolicy = (groupId: string, id: string) => this.call<LauncherPolicyView>('GET', `${this.launcherPath(groupId)}/devices/${encodeURIComponent(id)}/policy`);
   saveLauncherPolicy = (groupId: string, id: string, version: number, policy: LauncherPolicy) =>
     this.call<LauncherPolicyView>('PUT', `${this.launcherPath(groupId)}/devices/${encodeURIComponent(id)}/policy`, { version, policy });

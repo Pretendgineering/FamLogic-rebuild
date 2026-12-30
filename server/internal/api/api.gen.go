@@ -979,6 +979,24 @@ func (e ChatPollNewResults) Valid() bool {
 	}
 }
 
+// Defines values for ChecklistRoundHow.
+const (
+	ChecklistRoundHowManual   ChecklistRoundHow = "manual"
+	ChecklistRoundHowSchedule ChecklistRoundHow = "schedule"
+)
+
+// Valid indicates whether the value is a known member of the ChecklistRoundHow enum.
+func (e ChecklistRoundHow) Valid() bool {
+	switch e {
+	case ChecklistRoundHowManual:
+		return true
+	case ChecklistRoundHowSchedule:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ChecklistTemplateLinkKind.
 const (
 	ArrivalPlace  ChecklistTemplateLinkKind = "arrival_place"
@@ -1218,16 +1236,16 @@ func (e ChorePreviewEntrySource) Valid() bool {
 
 // Defines values for ChoreSettingsAdvance.
 const (
-	Completion ChoreSettingsAdvance = "completion"
-	Schedule   ChoreSettingsAdvance = "schedule"
+	ChoreSettingsAdvanceCompletion ChoreSettingsAdvance = "completion"
+	ChoreSettingsAdvanceSchedule   ChoreSettingsAdvance = "schedule"
 )
 
 // Valid indicates whether the value is a known member of the ChoreSettingsAdvance enum.
 func (e ChoreSettingsAdvance) Valid() bool {
 	switch e {
-	case Completion:
+	case ChoreSettingsAdvanceCompletion:
 		return true
-	case Schedule:
+	case ChoreSettingsAdvanceSchedule:
 		return true
 	default:
 		return false
@@ -1963,8 +1981,10 @@ func (e EditTripStopRequestKind) Valid() bool {
 // Defines values for ExportRequestModules.
 const (
 	ExportRequestModulesAlbums      ExportRequestModules = "albums"
+	ExportRequestModulesBudget      ExportRequestModules = "budget"
 	ExportRequestModulesCalendars   ExportRequestModules = "calendars"
 	ExportRequestModulesContacts    ExportRequestModules = "contacts"
+	ExportRequestModulesHealth      ExportRequestModules = "health"
 	ExportRequestModulesMeetings    ExportRequestModules = "meetings"
 	ExportRequestModulesPreferences ExportRequestModules = "preferences"
 	ExportRequestModulesRecipes     ExportRequestModules = "recipes"
@@ -1977,9 +1997,13 @@ func (e ExportRequestModules) Valid() bool {
 	switch e {
 	case ExportRequestModulesAlbums:
 		return true
+	case ExportRequestModulesBudget:
+		return true
 	case ExportRequestModulesCalendars:
 		return true
 	case ExportRequestModulesContacts:
+		return true
+	case ExportRequestModulesHealth:
 		return true
 	case ExportRequestModulesMeetings:
 		return true
@@ -2407,6 +2431,24 @@ func (e HealthEntrySource) Valid() bool {
 	case HealthEntrySourceImported:
 		return true
 	case HealthEntrySourceManual:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HealthGoalKind.
+const (
+	HealthGoalKindSleep HealthGoalKind = "sleep"
+	HealthGoalKindWater HealthGoalKind = "water"
+)
+
+// Valid indicates whether the value is a known member of the HealthGoalKind enum.
+func (e HealthGoalKind) Valid() bool {
+	switch e {
+	case HealthGoalKindSleep:
+		return true
+	case HealthGoalKindWater:
 		return true
 	default:
 		return false
@@ -5679,6 +5721,16 @@ type AddBinDayRequest struct {
 	Zone string `json:"zone"`
 }
 
+// AddCalendarJobRequest defines model for AddCalendarJobRequest.
+type AddCalendarJobRequest struct {
+	// Assignee Membership id of an invited person who holds the job; leave out to keep it open.
+	Assignee *string `json:"assignee,omitempty"`
+
+	// Occurrence The wall-clock start of one date of a repeating event; leave out for a single event.
+	Occurrence *string `json:"occurrence,omitempty"`
+	Title      string  `json:"title"`
+}
+
 // AddCameraRequest defines model for AddCameraRequest.
 type AddCameraRequest struct {
 	Name     string  `json:"name"`
@@ -6660,6 +6712,27 @@ type CalendarInviteList struct {
 	Invites []CalendarInvite `json:"invites"`
 }
 
+// CalendarJob defines model for CalendarJob.
+type CalendarJob struct {
+	// Assignee Membership id of the holder; left out while the job is open.
+	Assignee *string    `json:"assignee,omitempty"`
+	Done     bool       `json:"done"`
+	DoneAt   *time.Time `json:"doneAt,omitempty"`
+
+	// DoneBy Membership id of who ticked it.
+	DoneBy *string `json:"doneBy,omitempty"`
+	Id     string  `json:"id"`
+
+	// Occurrence The wall-clock start of the date this job belongs to; left out for a single event.
+	Occurrence *string `json:"occurrence,omitempty"`
+	Title      string  `json:"title"`
+}
+
+// CalendarJobList defines model for CalendarJobList.
+type CalendarJobList struct {
+	Jobs []CalendarJob `json:"jobs"`
+}
+
 // CalendarLayers defines model for CalendarLayers.
 type CalendarLayers struct {
 	// Hidden Calendar ids I have switched off.
@@ -7446,6 +7519,55 @@ type ChatVersion struct {
 // ChatVersionList defines model for ChatVersionList.
 type ChatVersionList struct {
 	Versions []ChatVersion `json:"versions"`
+}
+
+// ChecklistReset defines model for ChecklistReset.
+type ChecklistReset struct {
+	// Carried How many steps were left undone when the last round ended, when carry-over is on.
+	Carried     *int      `json:"carried,omitempty"`
+	CarryOver   *bool     `json:"carryOver,omitempty"`
+	ExceptKinds *[]string `json:"exceptKinds,omitempty"`
+	OnlyKinds   *[]string `json:"onlyKinds,omitempty"`
+
+	// Round The round the list is on now, starting at 1.
+	Round        int       `json:"round"`
+	RoundStarted time.Time `json:"roundStarted"`
+	Rule         string    `json:"rule"`
+	Start        string    `json:"start"`
+	Zone         string    `json:"zone"`
+}
+
+// ChecklistResetRequest defines model for ChecklistResetRequest.
+type ChecklistResetRequest struct {
+	CarryOver   *bool     `json:"carryOver,omitempty"`
+	ExceptKinds *[]string `json:"exceptKinds,omitempty"`
+	OnlyKinds   *[]string `json:"onlyKinds,omitempty"`
+
+	// Rule An RFC 5545 rule such as FREQ=WEEKLY;BYDAY=SA.
+	Rule string `json:"rule"`
+
+	// Start The first local date and time, for example 2026-12-26T07:00:00.
+	Start string  `json:"start"`
+	Zone  *string `json:"zone,omitempty"`
+}
+
+// ChecklistRound defines model for ChecklistRound.
+type ChecklistRound struct {
+	Done      int               `json:"done"`
+	EndedAt   time.Time         `json:"endedAt"`
+	How       ChecklistRoundHow `json:"how"`
+	Items     []TaskItem        `json:"items"`
+	Round     int               `json:"round"`
+	StartedAt time.Time         `json:"startedAt"`
+	Total     int               `json:"total"`
+}
+
+// ChecklistRoundHow defines model for ChecklistRound.How.
+type ChecklistRoundHow string
+
+// ChecklistRoundList defines model for ChecklistRoundList.
+type ChecklistRoundList struct {
+	Rounds []ChecklistRound `json:"rounds"`
 }
 
 // ChecklistTemplate defines model for ChecklistTemplate.
@@ -8895,6 +9017,13 @@ type EditCalendarEventRequest struct {
 // EditCalendarEventRequestScope defines model for EditCalendarEventRequest.Scope.
 type EditCalendarEventRequestScope string
 
+// EditCalendarJobRequest defines model for EditCalendarJobRequest.
+type EditCalendarJobRequest struct {
+	// Assignee Membership id of the new holder, who must be invited. Empty gives the job back. Leave out to keep it as it is.
+	Assignee *string `json:"assignee,omitempty"`
+	Title    *string `json:"title,omitempty"`
+}
+
 // EditCalendarRequest defines model for EditCalendarRequest.
 type EditCalendarRequest struct {
 	BaseRevision int                       `json:"baseRevision"`
@@ -9216,7 +9345,7 @@ type ExportRequest struct {
 	// From A day such as 2026-12-01. Limits tasks to those made on or after it. Calendars and contacts are always whole.
 	From *string `json:"from,omitempty"`
 
-	// Modules What to export. Tasks include checklists, chores and routines.
+	// Modules What to export. Tasks include checklists, chores and routines. Budget and health are only exported with a password: asking for either without one is refused with 400.
 	Modules []ExportRequestModules `json:"modules"`
 
 	// Password Locks every file in the archive with this password (WinZip AES-256; 7-Zip and most archive programs open it). At least 12 characters. File names stay readable. Left out means no lock. Nothing keeps the password: lose it and the archive cannot be opened.
@@ -9812,6 +9941,25 @@ type HealthEntryList struct {
 	Entries []HealthEntry `json:"entries"`
 }
 
+// HealthGoal defines model for HealthGoal.
+type HealthGoal struct {
+	Kind HealthGoalKind `json:"kind"`
+
+	// Target As typed.
+	Target string `json:"target"`
+
+	// Unit Hours for sleep; for water, what was typed.
+	Unit string `json:"unit"`
+}
+
+// HealthGoalKind defines model for HealthGoal.Kind.
+type HealthGoalKind string
+
+// HealthGoalList defines model for HealthGoalList.
+type HealthGoalList struct {
+	Goals []HealthGoal `json:"goals"`
+}
+
 // HealthIllness defines model for HealthIllness.
 type HealthIllness struct {
 	// By The carer who added it. Left out when the person made it.
@@ -10129,6 +10277,11 @@ type InvitationToken struct {
 	Token string `json:"token"`
 }
 
+// JoinCodeShown defines model for JoinCodeShown.
+type JoinCodeShown struct {
+	ExpiresAt time.Time `json:"expiresAt"`
+}
+
 // JoinWithInvitationRequest defines model for JoinWithInvitationRequest.
 type JoinWithInvitationRequest struct {
 	DeviceKind *JoinWithInvitationRequestDeviceKind `json:"deviceKind,omitempty"`
@@ -10333,6 +10486,9 @@ type LauncherDeviceList struct {
 // LauncherEvaluateRequest defines model for LauncherEvaluateRequest.
 type LauncherEvaluateRequest struct {
 	Apps []string `json:"apps"`
+
+	// At Look at another moment instead of now ("What does Sam see?"). It records no usage and changes nothing.
+	At *time.Time `json:"at,omitempty"`
 
 	// Usage Minutes used per app so far today.
 	Usage *map[string]int `json:"usage,omitempty"`
@@ -11847,6 +12003,13 @@ type MealCookable struct {
 // MealCookableList defines model for MealCookableList.
 type MealCookableList struct {
 	Recipes []MealCookable `json:"recipes"`
+}
+
+// MealDinnerPoll defines model for MealDinnerPoll.
+type MealDinnerPoll struct {
+	AskHour   int  `json:"askHour"`
+	CloseHour int  `json:"closeHour"`
+	Enabled   bool `json:"enabled"`
 }
 
 // MealList defines model for MealList.
@@ -13976,6 +14139,14 @@ type ScreenIdentity struct {
 	Tasks []MyDayTask `json:"tasks"`
 }
 
+// ScreenJoinCode defines model for ScreenJoinCode.
+type ScreenJoinCode struct {
+	ExpiresAt time.Time `json:"expiresAt"`
+
+	// Token The invitation the QR code carries.
+	Token string `json:"token"`
+}
+
 // ScreenNotice defines model for ScreenNotice.
 type ScreenNotice struct {
 	EndsAt time.Time `json:"endsAt"`
@@ -14202,6 +14373,17 @@ type SetCalendarInvitesRequest struct {
 	} `json:"invites"`
 }
 
+// SetCalendarJobDoneRequest defines model for SetCalendarJobDoneRequest.
+type SetCalendarJobDoneRequest struct {
+	Done bool `json:"done"`
+}
+
+// SetCalendarJobMineRequest defines model for SetCalendarJobMineRequest.
+type SetCalendarJobMineRequest struct {
+	// Mine True takes an open job; false gives back a job I hold.
+	Mine bool `json:"mine"`
+}
+
 // SetCalendarLeaveByRequest defines model for SetCalendarLeaveByRequest.
 type SetCalendarLeaveByRequest struct {
 	// BufferMinutes Default 5.
@@ -14237,6 +14419,14 @@ type SetFrigateRequest struct {
 type SetGroupAdminRequest struct {
 	Confirmed    bool `json:"confirmed"`
 	IsGroupAdmin bool `json:"isGroupAdmin"`
+}
+
+// SetHealthGoalRequest defines model for SetHealthGoalRequest.
+type SetHealthGoalRequest struct {
+	Target string `json:"target"`
+
+	// Unit Needed for water; ignored for sleep.
+	Unit *string `json:"unit,omitempty"`
 }
 
 // SetHomeFeatureRequest defines model for SetHomeFeatureRequest.
@@ -14418,6 +14608,12 @@ type ShopStore struct {
 // ShopStoreList defines model for ShopStoreList.
 type ShopStoreList struct {
 	Stores []ShopStore `json:"stores"`
+}
+
+// ShowJoinCodeRequest defines model for ShowJoinCodeRequest.
+type ShowJoinCodeRequest struct {
+	// Preset The role the newcomer starts on, never Group Admin. Friend if left out.
+	Preset *string `json:"preset,omitempty"`
 }
 
 // SkipChoreRequest defines model for SkipChoreRequest.
@@ -16036,6 +16232,9 @@ type CreateDisplayJSONRequestBody = SaveDisplayRequest
 // UpdateDisplayJSONRequestBody defines body for UpdateDisplay for application/json ContentType.
 type UpdateDisplayJSONRequestBody = SaveDisplayRequest
 
+// ShowJoinCodeJSONRequestBody defines body for ShowJoinCode for application/json ContentType.
+type ShowJoinCodeJSONRequestBody = ShowJoinCodeRequest
+
 // PairDisplayJSONRequestBody defines body for PairDisplay for application/json ContentType.
 type PairDisplayJSONRequestBody = PairDisplayRequest
 
@@ -16056,6 +16255,18 @@ type PreviewCalendarEventEditJSONRequestBody = EditCalendarEventRequest
 
 // SetCalendarEventInvitesJSONRequestBody defines body for SetCalendarEventInvites for application/json ContentType.
 type SetCalendarEventInvitesJSONRequestBody = SetCalendarInvitesRequest
+
+// AddCalendarEventJobJSONRequestBody defines body for AddCalendarEventJob for application/json ContentType.
+type AddCalendarEventJobJSONRequestBody = AddCalendarJobRequest
+
+// EditCalendarEventJobJSONRequestBody defines body for EditCalendarEventJob for application/json ContentType.
+type EditCalendarEventJobJSONRequestBody = EditCalendarJobRequest
+
+// SetCalendarEventJobDoneJSONRequestBody defines body for SetCalendarEventJobDone for application/json ContentType.
+type SetCalendarEventJobDoneJSONRequestBody = SetCalendarJobDoneRequest
+
+// SetCalendarEventJobMineJSONRequestBody defines body for SetCalendarEventJobMine for application/json ContentType.
+type SetCalendarEventJobMineJSONRequestBody = SetCalendarJobMineRequest
 
 // SetCalendarEventLeaveByJSONRequestBody defines body for SetCalendarEventLeaveBy for application/json ContentType.
 type SetCalendarEventLeaveByJSONRequestBody = SetCalendarLeaveByRequest
@@ -16119,6 +16330,9 @@ type AddHealthEntryJSONRequestBody = AddHealthEntryRequest
 
 // EditHealthEntryJSONRequestBody defines body for EditHealthEntry for application/json ContentType.
 type EditHealthEntryJSONRequestBody = EditHealthEntryRequest
+
+// SetHealthGoalJSONRequestBody defines body for SetHealthGoal for application/json ContentType.
+type SetHealthGoalJSONRequestBody = SetHealthGoalRequest
 
 // AddHealthIllnessJSONRequestBody defines body for AddHealthIllness for application/json ContentType.
 type AddHealthIllnessJSONRequestBody = AddHealthIllnessRequest
@@ -16344,6 +16558,9 @@ type SetMealCookChoreJSONRequestBody = MealCookChore
 
 // FillMealCooksJSONRequestBody defines body for FillMealCooks for application/json ContentType.
 type FillMealCooksJSONRequestBody = FillMealCooksRequest
+
+// SetMealDinnerPollJSONRequestBody defines body for SetMealDinnerPoll for application/json ContentType.
+type SetMealDinnerPollJSONRequestBody = MealDinnerPoll
 
 // SendMealsToChecklistJSONRequestBody defines body for SendMealsToChecklist for application/json ContentType.
 type SendMealsToChecklistJSONRequestBody = SendToChecklistRequest
@@ -16650,6 +16867,9 @@ type SetTaskPrerequisitesJSONRequestBody = SetPrerequisitesRequest
 
 // ReopenTaskJSONRequestBody defines body for ReopenTask for application/json ContentType.
 type ReopenTaskJSONRequestBody = TaskChangeRequest
+
+// SetChecklistResetJSONRequestBody defines body for SetChecklistReset for application/json ContentType.
+type SetChecklistResetJSONRequestBody = ChecklistResetRequest
 
 // LinkChecklistStoreJSONRequestBody defines body for LinkChecklistStore for application/json ContentType.
 type LinkChecklistStoreJSONRequestBody = LinkChecklistStoreRequest

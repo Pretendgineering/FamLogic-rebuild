@@ -1,0 +1,1 @@
+| 2026-12-30 | In the combined calendar view, an event from another group opens under that group, by that group's own rules; nothing is copied between groups. Proposed (coordinator's pick); Taylor has not confirmed. | [S17 task 32](status/S17-calendar.md) |

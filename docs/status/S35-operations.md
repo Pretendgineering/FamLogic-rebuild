@@ -6,3 +6,4 @@
 | S35 Report a problem: server builds a redacted report to read, copy or save; sends nothing; screens not built | Done (server) | S35-T23 |
 | S35 task 24 | Report a problem on the web: write what happened, make the report, read it, copy it or save it; nothing sent or kept | Done (web); Android screen not built | S35-T24 |
 | S35 task 25 | Export My Data: optional password, every file encrypted with WinZip AES-256, 12 characters at least; checked against an independent reader | Done; import on another server and sensitive modules not built | S35-T25 |
+| S35 task 26 | Export My Data: Budget and Health, locked archives only; ReadLocked | Done; location history and import on another server not built | S35-T26 |
