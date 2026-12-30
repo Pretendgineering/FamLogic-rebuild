@@ -16127,6 +16127,104 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/rewards/goal:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getStarGoal
+      summary: The reward I am saving toward
+      description: Only mine. Progress is my own balance against the reward's cost; a goal moves no stars.
+      tags: [rewards]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StarGoal'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: setStarGoal
+      summary: Choose the reward I am saving toward
+      description: Replaces any earlier goal. With earmark on, spending those stars on something else needs an adult to approve it.
+      tags: [rewards]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetStarGoalRequest'
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StarGoal'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: clearStarGoal
+      summary: Stop saving toward a reward
+      tags: [rewards]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Done.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/rewards/balance:
     parameters:
       - name: groupId
@@ -40397,6 +40495,18 @@ components:
           description: A window of its own, in days, for a kind of Activity (event, notice or task). A kind not listed follows activityDays.
           additionalProperties:
             type: integer
+        postDays:
+          type: integer
+          description: "How many days posts are kept before they are removed; 0 keeps them for good, which is the default."
+        postOptions:
+          type: array
+          description: The periods a group may choose for postDays, in days; 0 is Keep.
+          items:
+            type: integer
+        postRemovalsFrom:
+          type: string
+          format: date-time
+          description: When removal may begin after a change that removes more. Present only while a change is waiting out its week or in force.
     SetFeedSettingsRequest:
       type: object
       required: [activityDays]
@@ -40408,6 +40518,9 @@ components:
           description: Replaces the windows of individual kinds when sent (event, notice or task; 0 or left out follows activityDays). Left unsent, they stay as they are.
           additionalProperties:
             type: integer
+        postDays:
+          type: integer
+          description: "How long posts are kept: 0 for Keep, or 30, 90, 180 or 365 days. Left unsent, it stays as it is. A change that removes more takes effect a week later."
     ReminderSnooze:
       type: object
       required: [id, recordRef, wakeAt]
@@ -42808,6 +42921,24 @@ components:
         cost: {type: integer, minimum: 1}
         approval: {type: string, enum: [required, none]}
         retired: {type: boolean}
+    StarGoal:
+      type: object
+      required: [set, itemId, title, cost, saved, percent, reached, earmark]
+      properties:
+        set: {type: boolean, description: "False when I have no goal; the other fields are then empty."}
+        itemId: {type: string}
+        title: {type: string}
+        cost: {type: integer}
+        saved: {type: integer, description: "My balance counted toward it, never more than the cost."}
+        percent: {type: integer}
+        reached: {type: boolean}
+        earmark: {type: boolean}
+    SetStarGoalRequest:
+      type: object
+      required: [itemId]
+      properties:
+        itemId: {type: string}
+        earmark: {type: boolean}
     RewardCatalog:
       type: object
       required: [items]

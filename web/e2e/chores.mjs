@@ -31,6 +31,7 @@ const trades = [{ id: 't1', occurrenceId: '9', choreId: 'c9', title: 'Sweep the 
 let balance = 6;
 const catalog = [{ id: 'r1', title: 'Movie night pick', cost: 5, approval: 'required', retired: false }, { id: 'r2', title: 'Extra screen time', cost: 12, approval: 'none', retired: false }];
 let requests = [{ id: 'q1', memberId: 'm3', itemId: 'r1', title: 'Movie night pick', cost: 5, status: 'pending', at: '2026-12-22T09:00:00Z' }];
+let starGoal = { set: false, itemId: '', title: '', cost: 0, saved: 0, percent: 0, reached: false, earmark: false };
 let pending = [{ occurrenceId: '3', choreId: 'c3', title: 'Feed the cat', completionId: 'cc', performers: ['m3'], stars: 3, starsPending: true, bonusPending: false, at: '2026-12-22T10:00:00Z' }];
 const calls = [];
 await page.addInitScript(() => localStorage.setItem('famlogic.session', JSON.stringify({ token: 't', deviceId: 'd', accountId: 'a' })));
@@ -57,6 +58,11 @@ await page.route('**/v1/**', (route) => {
     if (rw[1] === 'ledger') return json({ memberId: 'm1', balance, entries: [] });
     if (rw[1] === 'catalog' && req.method() === 'GET') return json({ items: catalog });
     if (rw[1] === 'catalog') { catalog.push({ id: 'r3', ...req.postDataJSON(), retired: false, approval: req.postDataJSON().approval ?? 'required' }); return json(catalog.at(-1), 201); }
+    if (rw[1] === 'goal') {
+      if (req.method() === 'PUT') { const b = req.postDataJSON(); const it = catalog.find((c) => c.id === b.itemId); starGoal = { set: true, itemId: it.id, title: it.title, cost: it.cost, saved: Math.min(balance, it.cost), percent: Math.floor(Math.min(balance, it.cost) * 100 / it.cost), reached: balance >= it.cost, earmark: !!b.earmark }; calls.push(`GOAL ${it.title} ${starGoal.earmark}`); return json(starGoal); }
+      if (req.method() === 'DELETE') { starGoal = { set: false, itemId: '', title: '', cost: 0, saved: 0, percent: 0, reached: false, earmark: false }; calls.push('GOAL CLEARED'); return route.fulfill({ status: 204 }); }
+      return json(starGoal);
+    }
     if (rw[1] === 'requests') return json({ requests });
     if (rw[1] === 'requests/q1/approve') { requests[0].status = 'approved'; return json(requests[0]); }
     return route.abort();
@@ -119,6 +125,14 @@ const ask = page.locator('.stars li', { hasText: 'Movie night pick' }).filter({ 
 check(await ask.getByRole('button', { name: 'Ask for it' }).isEnabled(), 'an affordable reward could not be asked for');
 check(await page.locator('.stars li', { hasText: 'Extra screen time' }).getByRole('button', { name: 'Get it' }).isDisabled(), 'an unaffordable reward could be taken');
 check((await page.locator('.stars').innerText()).includes('6 stars to go'), 'the missing stars were not said');
+await page.locator('.stars li', { hasText: 'Extra screen time' }).getByRole('button', { name: 'Save for this' }).click();
+await page.waitForSelector('.stars .goal');
+check((await page.locator('.stars .goal').innerText()).includes('Saving for Extra screen time'), 'the goal was not shown');
+check((await page.locator('.stars .goal [role=progressbar]').getAttribute('aria-valuenow')) !== null, 'the goal has no progress bar');
+await page.locator('.stars .goal').getByLabel(/Keep these stars for it/).check();
+await page.locator('.stars .goal').getByRole('button', { name: 'Stop saving for this' }).click();
+await page.waitForFunction(() => !document.querySelector('.stars .goal'));
+check(calls.includes('GOAL Extra screen time false') && calls.includes('GOAL Extra screen time true') && calls.includes('GOAL CLEARED'), 'the goal was not set, earmarked and cleared: ' + calls.filter((c) => c.startsWith('GOAL')).join('|'));
 await page.locator('.stars li', { hasText: 'Movie night pick' }).filter({ hasText: 'Casey' }).getByRole('button', { name: 'Approve' }).click();
 await page.waitForFunction(() => document.querySelector('.stars')?.innerText.includes('Approved'));
 check(calls.includes('POST rewards/requests/q1/approve'), 'approving a request did not reach the server');
