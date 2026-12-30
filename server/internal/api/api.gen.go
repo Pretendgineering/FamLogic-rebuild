@@ -10120,6 +10120,11 @@ type InvitationToken struct {
 	Token string `json:"token"`
 }
 
+// JoinCodeShown defines model for JoinCodeShown.
+type JoinCodeShown struct {
+	ExpiresAt time.Time `json:"expiresAt"`
+}
+
 // JoinWithInvitationRequest defines model for JoinWithInvitationRequest.
 type JoinWithInvitationRequest struct {
 	DeviceKind *JoinWithInvitationRequestDeviceKind `json:"deviceKind,omitempty"`
@@ -13967,6 +13972,14 @@ type ScreenIdentity struct {
 	Tasks []MyDayTask `json:"tasks"`
 }
 
+// ScreenJoinCode defines model for ScreenJoinCode.
+type ScreenJoinCode struct {
+	ExpiresAt time.Time `json:"expiresAt"`
+
+	// Token The invitation the QR code carries.
+	Token string `json:"token"`
+}
+
 // ScreenNotice defines model for ScreenNotice.
 type ScreenNotice struct {
 	EndsAt time.Time `json:"endsAt"`
@@ -14409,6 +14422,12 @@ type ShopStore struct {
 // ShopStoreList defines model for ShopStoreList.
 type ShopStoreList struct {
 	Stores []ShopStore `json:"stores"`
+}
+
+// ShowJoinCodeRequest defines model for ShowJoinCodeRequest.
+type ShowJoinCodeRequest struct {
+	// Preset The role the newcomer starts on, never Group Admin. Friend if left out.
+	Preset *string `json:"preset,omitempty"`
 }
 
 // SkipChoreRequest defines model for SkipChoreRequest.
@@ -16026,6 +16045,9 @@ type CreateDisplayJSONRequestBody = SaveDisplayRequest
 
 // UpdateDisplayJSONRequestBody defines body for UpdateDisplay for application/json ContentType.
 type UpdateDisplayJSONRequestBody = SaveDisplayRequest
+
+// ShowJoinCodeJSONRequestBody defines body for ShowJoinCode for application/json ContentType.
+type ShowJoinCodeJSONRequestBody = ShowJoinCodeRequest
 
 // PairDisplayJSONRequestBody defines body for PairDisplay for application/json ContentType.
 type PairDisplayJSONRequestBody = PairDisplayRequest

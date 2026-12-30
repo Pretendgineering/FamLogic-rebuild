@@ -130,6 +130,8 @@ var auditedRoutes = map[string]string{
 	"DELETE /v1/groups/{groupId}/chat/messages/{messageId}":                                  "delete.deleteChatMessage",
 	"PUT /v1/groups/{groupId}/parent-pin":                                                    "parentpin.set",
 	"POST /v1/groups/{groupId}/parent-pin/check":                                             "parentpin.used",
+	"POST /v1/groups/{groupId}/displays/{displayId}/join-code":                               "joincode.shown",
+	"DELETE /v1/groups/{groupId}/displays/{displayId}/join-code":                             "delete.cancelJoinCode",
 	"PUT /v1/groups/{groupId}/members/{membershipId}/admin":                                  "member.admin.set",
 	"DELETE /v1/groups/{groupId}/members/{membershipId}":                                     "member.removed",
 	"PUT /v1/groups/{groupId}/members/{membershipId}/suspension":                             "member.suspension.set",
