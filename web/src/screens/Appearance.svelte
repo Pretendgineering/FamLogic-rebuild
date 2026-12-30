@@ -6,6 +6,7 @@
   import InputSettings from './InputSettings.svelte';
   import { readClockStyle, type ClockStyle } from '../lib/clockStyle';
   import { setClockPref } from '../lib/clockPref.svelte';
+  import { readUndoSeconds, setUndoSeconds, undoSeconds } from '../lib/undoBar.svelte';
   import { applyPrefs, readPrefs, savePrefs, themeIds, type Prefs } from '../ui/mode';
   import { themeLabels, themeNotes, themeSwatches } from '../ui/themes.gen';
   import { places } from '../shell/places';
@@ -18,7 +19,10 @@
   let clock = $state<ClockStyle>('12');
   let clockMsg = $state('');
   onMount(() => {
-    if (api && group) api.mySettings(group.groupId).then((r) => (clock = readClockStyle(r.settings.find((x) => x.key === 'display.clock_style')?.value))).catch(() => {});
+    if (api && group) api.mySettings(group.groupId).then((r) => {
+      clock = readClockStyle(r.settings.find((x) => x.key === 'display.clock_style')?.value);
+      undoSecs = String(readUndoSeconds(r.settings.find((x) => x.key === 'display.undo_seconds')?.value));
+    }).catch(() => {});
   });
   async function changeClock() {
     if (!api || !group) return;
@@ -28,6 +32,18 @@
       clockMsg = '';
     } catch {
       clockMsg = 'Could not save the clock choice.';
+    }
+  }
+  let undoSecs = $state(String(undoSeconds()));
+  let undoMsg = $state('');
+  async function changeUndo() {
+    if (!api || !group) return;
+    try {
+      await api.setMySetting(group.groupId, 'display.undo_seconds', undoSecs);
+      setUndoSeconds(readUndoSeconds(undoSecs));
+      undoMsg = '';
+    } catch {
+      undoMsg = 'Could not save how long Undo stays.';
     }
   }
   const dark = window.matchMedia('(prefers-color-scheme: dark)');
@@ -144,10 +160,20 @@
         <option value="phone">This device's choice</option>
       </select>
     </label>
+    <label>
+      How long Undo stays
+      <select bind:value={undoSecs} onchange={changeUndo}>
+        <option value="5">5 seconds</option>
+        <option value="8">8 seconds</option>
+        <option value="15">15 seconds</option>
+        <option value="30">30 seconds</option>
+      </select>
+    </label>
   {/if}
 </div>
 {#if !compact}
 {#if clockMsg}<p class="quiet" role="alert">{clockMsg}</p>{/if}
+{#if undoMsg}<p class="quiet" role="alert">{undoMsg}</p>{/if}
 
 <p class="section-label">Colors</p>
 <div class="themes" role="group" aria-label="Theme">

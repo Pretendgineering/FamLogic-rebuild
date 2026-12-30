@@ -15,6 +15,7 @@
   // Words for the values of settings that have a plain name; anything else shows the value itself.
   const words: Record<string, Record<string, string>> = {
     'display.clock_style': { '12': '12-hour', '24': '24-hour', phone: "Each person's device" },
+    'display.undo_seconds': { '5': '5 seconds', '8': '8 seconds', '15': '15 seconds', '30': '30 seconds' },
   };
   const valueLabel = (key: string, v: unknown): string => {
     if (typeof v === 'boolean') return v ? 'On' : 'Off';
