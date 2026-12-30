@@ -20242,6 +20242,8 @@ export interface components {
             placeId?: string;
             recipients?: components["schemas"]["JourneyRecipientInput"][];
             minutes?: number;
+            /** @description Optional. A saved place the person can see. Leaving it starts this trip by itself, once an hour at most, telling only the people already chosen for it. Leave out to start it by hand only. */
+            startsOnLeaving?: string;
         };
         JourneyEtaRequest: {
             minutes: number;
@@ -20287,6 +20289,8 @@ export interface components {
             placeId: string;
             recipients: components["schemas"]["JourneyRecipientInput"][];
             minutes: number;
+            /** @description The saved place whose leaving starts this trip by itself, or empty. */
+            startsOnLeaving?: string;
         };
         SavedJourneyList: {
             journeys: components["schemas"]["SavedJourney"][];
