@@ -1,1 +1,2 @@
 | S05 Policy (catalog and presets, preset revisions, Server Admin elevation, audience and sharing rules) | Done | 68 to 71 |
+| S05 task 3 | Permission matrix test (IDEA-402): 53 gated routes x presets, overrides, suspended, other group, signed out; preset rules; private transaction acceptance case | Done (reads and the private record case); write actions and the other clients not covered | S05-T3 |
