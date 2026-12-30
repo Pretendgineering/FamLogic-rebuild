@@ -23876,6 +23876,124 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/health/goals:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: listHealthGoals
+      summary: My water and sleep goals
+      description: Only mine; nobody else reads them, a carer included.
+      tags: [health]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthGoalList'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/health/goals/{kind}:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [water, sleep]
+    put:
+      operationId: setHealthGoal
+      summary: Set my goal of one kind
+      description: Replaces the goal I had. A sleep goal is in hours; a water goal keeps the unit I type.
+      tags: [health]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetHealthGoalRequest'
+      responses:
+        '200':
+          description: After the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthGoal'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: clearHealthGoal
+      summary: Clear my goal of one kind
+      description: Clearing one I never set is not an error.
+      tags: [health]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Done.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/health/conditions/{conditionId}:
     parameters:
       - name: groupId
@@ -29555,6 +29673,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/display/join-code:
+    get:
+      operationId: getScreenJoinCode
+      summary: The group join code this screen is showing
+      description: >-
+        Called with the screen's own token. Answers with the code only while it waits to be used. Once it is used,
+        expires or is cancelled the answer is 404 and the screen takes the code down.
+      tags: [display]
+      security:
+        - displayAuth: []
+      responses:
+        '200':
+          description: A code is waiting to be scanned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreenJoinCode'
+        '401':
+          description: This screen is not paired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: This screen is not showing a code.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/display/albums:
     get:
       operationId: getDisplayAlbums
@@ -29786,6 +29933,93 @@ paths:
                 $ref: '#/components/schemas/Error'
         '404':
           description: No such display.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/displays/{displayId}/join-code:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: displayId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: showJoinCode
+      summary: Show a group join code on a screen
+      description: >-
+        Group Admins only. Makes a short invitation (ten minutes, one use) that the screen shows as a QR code. Whoever
+        scans it joins by the usual invitation page and then waits for a Group Admin to approve. Approval is always
+        required, a Group Admin role cannot be given this way, and a new code replaces the screen's earlier one.
+      tags: [display]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShowJoinCodeRequest'
+      responses:
+        '201':
+          description: The screen shows the code.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinCodeShown'
+        '400':
+          description: This group has no such role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Only a Group Admin can do this.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such screen.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: cancelJoinCode
+      summary: Take a join code off a screen
+      description: Group Admins only. Cancels the invitation and takes the code down at once.
+      tags: [display]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Done.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Only a Group Admin can do this.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: That screen is not showing a code.
           content:
             application/json:
               schema:
@@ -37663,6 +37897,36 @@ components:
         endedOn:
           type: string
           description: A day, or empty.
+    HealthGoal:
+      type: object
+      required: [kind, target, unit]
+      properties:
+        kind:
+          type: string
+          enum: [water, sleep]
+        target:
+          type: string
+          description: As typed.
+        unit:
+          type: string
+          description: Hours for sleep; for water, what was typed.
+    HealthGoalList:
+      type: object
+      required: [goals]
+      properties:
+        goals:
+          type: array
+          items:
+            $ref: '#/components/schemas/HealthGoal'
+    SetHealthGoalRequest:
+      type: object
+      required: [target]
+      properties:
+        target:
+          type: string
+        unit:
+          type: string
+          description: Needed for water; ignored for sleep.
     HealthConditionList:
       type: object
       required: [conditions]
@@ -44418,6 +44682,21 @@ components:
         kind: {type: string, description: message or quiet.}
         text: {type: string, description: The message; left out for quiet time.}
         endsAt: {type: string, format: date-time}
+    ScreenJoinCode:
+      type: object
+      required: [token, expiresAt]
+      properties:
+        token: {type: string, description: 'The invitation the QR code carries.'}
+        expiresAt: {type: string, format: date-time}
+    ShowJoinCodeRequest:
+      type: object
+      properties:
+        preset: {type: string, description: 'The role the newcomer starts on, never Group Admin. Friend if left out.'}
+    JoinCodeShown:
+      type: object
+      required: [expiresAt]
+      properties:
+        expiresAt: {type: string, format: date-time}
     ScreenNoticeList:
       type: object
       required: [notices]

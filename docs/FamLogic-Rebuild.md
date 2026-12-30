@@ -1295,6 +1295,8 @@ Acceptance example: an authorized parent pairs a replacement tablet with the chi
 
 **Group invites by QR (added 13 December 2026, IDEA-324).** A group invitation can be shown as a short-lived QR code on a TV or display. It is separate from device pairing, and each join still needs an admin’s approval.
 
+**Built in S24 task 28 (Proposed engineering choices, the coordinator's picks; Taylor has not seen them):** under Family Display, Displays, a Group Admin chooses **Show a join code on** a paired screen and the role the newcomer starts on (Friend unless chosen; never Group Admin, which is not a role an invitation can give). The server makes an ordinary invitation that lasts ten minutes, can be used once and **always needs a Group Admin's approval, with no setting that turns that off**; the screen draws it as a QR code that opens the usual join page. A newer code replaces the screen's earlier one. The code leaves the screen as soon as it is used, runs out or is taken off (Take the join code off), and the earlier invitation is cancelled when it is replaced or taken off. The screen's own token only reads its code; it never signs anyone in or pairs a device. The code is kept in plain form on the server, only for those minutes, so the screen can draw it. Showing and taking down a code are in the audit log. Not built: a Group Admin tapping a code from a phone to hand to a person nearby (the ordinary invitation link still does that).
+
 [Decision finder](#decisions)
 
 <a id="d-06c"></a>

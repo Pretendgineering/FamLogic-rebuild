@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HealthEntry } from '../api/client';
-import { measureChart, measureOptions, sleepChart, waterChart } from './trends';
+import { goalDays, measureChart, measureOptions, sleepChart, waterChart } from './trends';
 
 const e = (o: Partial<HealthEntry>): HealthEntry => ({ id: String(Math.random()), revision: 1, kind: 'measure', value: '', unit: '', at: '2026-12-01T08:00:00Z', source: 'manual', ...o }) as HealthEntry;
 
@@ -43,5 +43,17 @@ describe('trends', () => {
     ];
     const c = sleepChart(list, now)!;
     expect(c.series[0].points.map((p) => p.shown)).toEqual(['8 hours', '7 h 30 min']);
+  });
+  it('counts the days that reached a goal in the chart unit only', () => {
+    const now = +new Date('2026-12-10T12:00:00');
+    const list = [
+      e({ kind: 'water', value: '2000', unit: 'ml', at: '2026-12-08T09:00:00' }),
+      e({ kind: 'water', value: '1500', unit: 'ml', at: '2026-12-09T09:00:00' }),
+      e({ kind: 'water', value: '500', unit: 'ml', at: '2026-12-09T15:00:00' }),
+      e({ kind: 'water', value: '900', unit: 'ml', at: '2026-12-10T09:00:00' }),
+    ];
+    const c = waterChart(list, now)!;
+    expect(goalDays(c, { target: '2000', unit: 'ml' })).toEqual({ met: 2, of: 14 });
+    expect(goalDays(c, { target: '2', unit: 'l' })).toBeNull();
   });
 });

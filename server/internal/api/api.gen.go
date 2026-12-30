@@ -2437,6 +2437,24 @@ func (e HealthEntrySource) Valid() bool {
 	}
 }
 
+// Defines values for HealthGoalKind.
+const (
+	HealthGoalKindSleep HealthGoalKind = "sleep"
+	HealthGoalKindWater HealthGoalKind = "water"
+)
+
+// Valid indicates whether the value is a known member of the HealthGoalKind enum.
+func (e HealthGoalKind) Valid() bool {
+	switch e {
+	case HealthGoalKindSleep:
+		return true
+	case HealthGoalKindWater:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomePageRuleDays.
 const (
 	HomePageRuleDaysFri HomePageRuleDays = "fri"
@@ -9923,6 +9941,25 @@ type HealthEntryList struct {
 	Entries []HealthEntry `json:"entries"`
 }
 
+// HealthGoal defines model for HealthGoal.
+type HealthGoal struct {
+	Kind HealthGoalKind `json:"kind"`
+
+	// Target As typed.
+	Target string `json:"target"`
+
+	// Unit Hours for sleep; for water, what was typed.
+	Unit string `json:"unit"`
+}
+
+// HealthGoalKind defines model for HealthGoal.Kind.
+type HealthGoalKind string
+
+// HealthGoalList defines model for HealthGoalList.
+type HealthGoalList struct {
+	Goals []HealthGoal `json:"goals"`
+}
+
 // HealthIllness defines model for HealthIllness.
 type HealthIllness struct {
 	// By The carer who added it. Left out when the person made it.
@@ -10238,6 +10275,11 @@ type InvitationStatusStatus string
 // InvitationToken defines model for InvitationToken.
 type InvitationToken struct {
 	Token string `json:"token"`
+}
+
+// JoinCodeShown defines model for JoinCodeShown.
+type JoinCodeShown struct {
+	ExpiresAt time.Time `json:"expiresAt"`
 }
 
 // JoinWithInvitationRequest defines model for JoinWithInvitationRequest.
@@ -14094,6 +14136,14 @@ type ScreenIdentity struct {
 	Tasks []MyDayTask `json:"tasks"`
 }
 
+// ScreenJoinCode defines model for ScreenJoinCode.
+type ScreenJoinCode struct {
+	ExpiresAt time.Time `json:"expiresAt"`
+
+	// Token The invitation the QR code carries.
+	Token string `json:"token"`
+}
+
 // ScreenNotice defines model for ScreenNotice.
 type ScreenNotice struct {
 	EndsAt time.Time `json:"endsAt"`
@@ -14368,6 +14418,14 @@ type SetGroupAdminRequest struct {
 	IsGroupAdmin bool `json:"isGroupAdmin"`
 }
 
+// SetHealthGoalRequest defines model for SetHealthGoalRequest.
+type SetHealthGoalRequest struct {
+	Target string `json:"target"`
+
+	// Unit Needed for water; ignored for sleep.
+	Unit *string `json:"unit,omitempty"`
+}
+
 // SetHomeFeatureRequest defines model for SetHomeFeatureRequest.
 type SetHomeFeatureRequest struct {
 	ChangeId string `json:"changeId"`
@@ -14547,6 +14605,12 @@ type ShopStore struct {
 // ShopStoreList defines model for ShopStoreList.
 type ShopStoreList struct {
 	Stores []ShopStore `json:"stores"`
+}
+
+// ShowJoinCodeRequest defines model for ShowJoinCodeRequest.
+type ShowJoinCodeRequest struct {
+	// Preset The role the newcomer starts on, never Group Admin. Friend if left out.
+	Preset *string `json:"preset,omitempty"`
 }
 
 // SkipChoreRequest defines model for SkipChoreRequest.
@@ -16165,6 +16229,9 @@ type CreateDisplayJSONRequestBody = SaveDisplayRequest
 // UpdateDisplayJSONRequestBody defines body for UpdateDisplay for application/json ContentType.
 type UpdateDisplayJSONRequestBody = SaveDisplayRequest
 
+// ShowJoinCodeJSONRequestBody defines body for ShowJoinCode for application/json ContentType.
+type ShowJoinCodeJSONRequestBody = ShowJoinCodeRequest
+
 // PairDisplayJSONRequestBody defines body for PairDisplay for application/json ContentType.
 type PairDisplayJSONRequestBody = PairDisplayRequest
 
@@ -16260,6 +16327,9 @@ type AddHealthEntryJSONRequestBody = AddHealthEntryRequest
 
 // EditHealthEntryJSONRequestBody defines body for EditHealthEntry for application/json ContentType.
 type EditHealthEntryJSONRequestBody = EditHealthEntryRequest
+
+// SetHealthGoalJSONRequestBody defines body for SetHealthGoal for application/json ContentType.
+type SetHealthGoalJSONRequestBody = SetHealthGoalRequest
 
 // AddHealthIllnessJSONRequestBody defines body for AddHealthIllness for application/json ContentType.
 type AddHealthIllnessJSONRequestBody = AddHealthIllnessRequest

@@ -23,6 +23,7 @@ const failures = [];
 let lastIdentify = null;
 let identified = false;
 const me = () => ({ identified: true, firstName: 'Robin', expiresAt: new Date(Date.now() + 20000).toISOString(), tasks: [{ id: 't2', title: 'Return library books', priority: 'normal', due: '2026-12-24' }] });
+let joinCodeOn = false;
 const check = (ok, msg) => { if (!ok) failures.push(msg); };
 const launch = process.env.A11Y_CHROME ? { executablePath: process.env.A11Y_CHROME } : { channel: 'chrome' };
 const browser = await chromium.launch({ ...launch, args: ['--no-sandbox'] });
@@ -73,6 +74,7 @@ await page.route('**/v1/**', (route) => {
   if (u.pathname === '/v1/display/identify' && req.method() === 'DELETE') { identified = false; return route.fulfill({ status: 204 }); }
   if (u.pathname === '/v1/display/me') return json(identified ? me() : { identified: false, tasks: [] });
   if (u.pathname === '/v1/display/notices') return json({ notices: [{ id: 'sn1', kind: 'message', text: 'Dinner in five minutes', endsAt: new Date(Date.now() + 600000).toISOString() }] });
+  if (u.pathname === '/v1/display/join-code') return joinCodeOn ? json({ token: 'fli_test', expiresAt: new Date(Date.now() + 600000).toISOString() }) : route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'this screen is not showing a code' }) });
   if (u.pathname === '/v1/display/announcements') return json({ notices: [{ id: 'n9', revision: 1, boardId: 'b1', author: '', title: 'Back door', text: 'The back door is stuck, use the front', priority: 'urgent', pinned: false, posted: new Date().toISOString(), canRemove: false, required: true, acknowledged: false, acknowledgedBy: [] }], canInteract: false });
   if (u.pathname === '/v1/display/screen') {
     if (locked) return json({ error: 'this screen is not paired' }, 401);
@@ -114,6 +116,15 @@ await page.waitForSelector('text=Annual test');
 await page.waitForSelector('.tile-feed >> text=Pizza on Friday');
 check(await page.locator('.tile-feed strong >> text=Robin').count() === 1, 'the feed on a screen names the author by first name');
 check(await page.locator('.announce').count() === 1 && (await page.locator('.announce').textContent()).includes('Urgent') && (await page.locator('.announce').textContent()).includes('back door is stuck'), 'an urgent announcement breaks into every page and says it is urgent in words');
+// A group join code shows as a QR code while it waits, and comes down when the server stops offering it.
+check(await page.locator('.join').count() === 0, 'no join code shows until one is offered');
+joinCodeOn = true;
+await page.waitForSelector('.join .join-qr svg', { timeout: 15000 });
+check((await page.locator('.join').textContent()).includes('Group Admin has to approve'), 'the code says an approval is needed');
+if (shots) await page.screenshot({ path: path.join(shots, 'screen-join-code.png') });
+joinCodeOn = false;
+await page.waitForSelector('.join', { state: 'detached', timeout: 15000 });
+check(true, 'the code comes down when it is used, expires or is cancelled');
 await page.waitForSelector('img[alt="Beach day"]');
 check(sent.some((x) => x.includes('/v1/display/photos/blob_a/file Bearer dsp_abc')), 'the picture frame fetches pictures with the screen token');
 check((await page.locator('img[alt="Beach day"]').getAttribute('src')).startsWith('blob:'), 'a picture is held in memory, not on a public address');
