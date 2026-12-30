@@ -21,6 +21,7 @@
   import { allowed } from '../chores/stars';
   import Chores from '../chores/Chores.svelte';
   import { kindTab, showTime, tabs } from './kinds';
+  import ChecklistReset from './ChecklistReset.svelte';
 
   let { api, group, refresh, onchanged }: { api: Api; group: GroupMembership; refresh: number; onchanged?: () => void } = $props();
 
@@ -35,6 +36,7 @@
   let editing = $state<Task | 'new' | null>(null);
   let converting = $state<Task | null>(null);
   let snoozing = $state<Task | null>(null);
+  let resetting = $state<Task | null>(null);
 
   const who = $derived(new Map(members.map((m) => [m.membershipId, m.displayName])));
   let waiting = $state<TaskChange[]>([]);
@@ -274,6 +276,7 @@
               {#if t.assignees.length}<span>For {names(t.assignees)}</span>{/if}
               {#if t.items.length}<span>{progress(t)}</span>{/if}
               {#if t.repeat}<span>Repeats</span>{/if}
+              {#if t.kind === 'checklist'}<button class="linkish" onclick={() => (resetting = t)}>Starts again</button>{/if}
             </div>
             {#if t.waiting.blocked && t.status !== 'done'}<div class="waiting">Waiting on {blockedBy(t)}</div>{/if}
             {#if waitingIds.has(t.id)}<div class="waiting">Waiting to send</div>{/if}
@@ -305,6 +308,7 @@
       {/each}
     </ul>
   {/if}
+  {#if resetting}<ChecklistReset {api} groupId={group.groupId} task={resetting} onclose={() => (resetting = null)} onchanged={() => void load().then(() => onchanged?.())} />{/if}
   {#if tab === 'checklists'}<Templates {api} groupId={group.groupId} {members} onstarted={() => void load().then(() => onchanged?.())} />{/if}
   {/if}
 </section>
@@ -361,6 +365,7 @@
   .main { flex: 1; min-width: 0; padding-top: var(--s2); }
   .title { font-weight: 600; overflow-wrap: anywhere; }
   .done .title { text-decoration: line-through; color: var(--c-muted); }
+  .linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--c-accent); text-decoration: underline; cursor: pointer; min-block-size: 1.5rem; }
   .meta { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); color: var(--c-muted); font-size: var(--font-hint); }
   .chip { border: 1px solid var(--c-accent); border-radius: var(--r-field); padding: 0 var(--s2); color: var(--c-text); }
   .waiting { color: var(--c-text); font-size: var(--font-hint); margin-top: var(--s1); }
