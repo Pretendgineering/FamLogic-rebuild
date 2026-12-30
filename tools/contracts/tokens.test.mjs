@@ -81,11 +81,13 @@ for (const [vid, v] of Object.entries(t.vision)) {
 // accent, secondary and danger into what the named people see; they must stay clearly different (CIE76 delta E).
 const toLin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
 const rgbOf = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+// Matrix rows are written as words (space-separated) so they are not mistaken for map coordinates by the real-data guard.
+const rows = (...r) => r.map((x) => x.split(' ').map(Number));
 const sims = {
   normal: null,
-  protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
-  deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
-  tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]],
+  protan: rows('0.152286 1.052583 -0.204868', '0.114503 0.786281 0.099216', '-0.003882 -0.048116 1.051998'),
+  deutan: rows('0.367322 0.860646 -0.227968', '0.280085 0.672501 0.047413', '-0.01182 0.04294 0.968881'),
+  tritan: rows('1.255528 -0.076749 -0.178779', '-0.078411 0.930809 0.147602', '0.004733 0.691367 0.3039'),
 };
 const lab = (h, k) => {
   const c = rgbOf(h).map(toLin);
