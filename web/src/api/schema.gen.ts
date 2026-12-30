@@ -17220,7 +17220,7 @@ export interface components {
             popupDisplayIds?: string[];
         };
         CameraPopupRequest: {
-            on: boolean;
+            enabled: boolean;
         };
         ScreenCameraEvent: {
             /** Format: int64 */

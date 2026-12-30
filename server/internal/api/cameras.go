@@ -265,7 +265,7 @@ func cameraRoutes(mux *http.ServeMux, id Identity, gs Groups, cs CameraService) 
 				writeError(w, http.StatusBadRequest, "that is not a valid request")
 				return
 			}
-			if err := pp.SetDisplayPopup(r.Context(), a, r.PathValue("cameraId"), r.PathValue("displayId"), in.On); err != nil {
+			if err := pp.SetDisplayPopup(r.Context(), a, r.PathValue("cameraId"), r.PathValue("displayId"), in.Enabled); err != nil {
 				fail(w, err)
 				return
 			}

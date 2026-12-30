@@ -7037,7 +7037,7 @@ type CameraList struct {
 
 // CameraPopupRequest defines model for CameraPopupRequest.
 type CameraPopupRequest struct {
-	On bool `json:"on"`
+	Enabled bool `json:"enabled"`
 }
 
 // CameraViewer defines model for CameraViewer.

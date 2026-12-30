@@ -42070,9 +42070,9 @@ components:
         popupDisplayIds: {type: array, items: {type: string}, description: The screens that may pop this camera up.}
     CameraPopupRequest:
       type: object
-      required: [on]
+      required: [enabled]
       properties:
-        on: {type: boolean}
+        enabled: {type: boolean}
     ScreenCameraEvent:
       type: object
       required: [id, cameraId, cameraName, label, at]
