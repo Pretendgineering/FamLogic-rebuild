@@ -31,6 +31,8 @@ type Prefs struct {
 	QuietEnd     string // HH:MM
 	Timezone     string // IANA name
 	PreviewLevel string
+	DigestMode   string // off (default), digest_only or both
+	DigestWhen   string // morning, evening (default) or both
 }
 
 // Decide applies 03J. A temporary mute that is still running counts as muted,
@@ -141,7 +143,7 @@ func PrefsFor(ctx context.Context, st *settings.Service, groupID, membershipID s
 	for _, f := range []struct {
 		k string
 		d *string
-	}{{"notice.mode", &p.Mode}, {"notice.mute_until", &p.MuteUntil}, {"notice.quiet.start", &p.QuietStart}, {"notice.quiet.end", &p.QuietEnd}, {"notice.timezone", &p.Timezone}, {"notice.preview", &p.PreviewLevel}} {
+	}{{"notice.mode", &p.Mode}, {"notice.mute_until", &p.MuteUntil}, {"notice.quiet.start", &p.QuietStart}, {"notice.quiet.end", &p.QuietEnd}, {"notice.timezone", &p.Timezone}, {"notice.preview", &p.PreviewLevel}, {"notice.digest.mode", &p.DigestMode}, {"notice.digest.when", &p.DigestWhen}} {
 		if err := str(f.k, f.d); err != nil {
 			return p, err
 		}
@@ -176,6 +178,7 @@ func (s *Service) Notify(ctx context.Context, n Notice) (Outcome, int, error) {
 		return Nothing, 0, err
 	}
 	out := Alert
+	digestMode := ""
 	if s.Settings != nil {
 		p, err := PrefsFor(ctx, s.Settings, n.GroupID, mem)
 		if err != nil {
@@ -184,12 +187,23 @@ func (s *Service) Notify(ctx context.Context, n Notice) (Outcome, int, error) {
 		if n.Preview == "" {
 			n.Preview = p.PreviewLevel
 		}
+		digestMode = p.DigestMode
 		if out, err = Decide(p, n.Priority, now); err != nil {
 			return Nothing, 0, err
 		}
 	}
 	if out == Alert && n.Priority != Urgent && !n.Essential && s.Away != nil && s.Away(ctx, n.GroupID, mem, now) {
 		out = CountOnly // away: held, but still counted so nothing is lost
+	}
+	// A person who chose a digest has ordinary updates queued for it. Important and urgent notices, and anything
+	// essential, are never held, and neither is a notice that was only going to be counted.
+	if out == Alert && n.Priority == Normal && !n.Essential && digestMode != "" && digestMode != "off" {
+		if err := s.queueDigest(ctx, n, now); err != nil {
+			return Nothing, 0, err
+		}
+		if digestMode == "digest_only" {
+			out = CountOnly
+		}
 	}
 	switch out {
 	case Alert:

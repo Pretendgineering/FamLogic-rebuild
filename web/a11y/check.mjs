@@ -212,9 +212,12 @@ for (const vision of ['red-green', 'blue-yellow', 'mono'])
 const biggest = { targets: 'largest', focus: 'thick', guard: true, calm: true };
 for (const name of Object.keys(screens)) for (const mode of ['standard', 'easy']) jobs.push([name, themeList[0], 'light', mode, 390, null, null, biggest]);
 
+const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
 for (const [name, theme, scheme, mode, width, reading, vision, input] of jobs) {
+  if (only && !(only.includes(name) && theme === themeList[0] && scheme === 'light' && mode === 'standard' && !reading && !vision && !input)) continue;
   const where = `${name}/${theme}/${scheme}/${mode}/${width}${reading ? '/reading' : ''}${vision ? '/' + vision : ''}${input ? '/targets' : ''}`;
   const { ctx, page } = await open(name, theme, scheme, mode, width, {}, reading ?? null, vision ?? null, input ?? null);
+  if (process.env.ONLY) await page.screenshot({ path: `/tmp/shots/sp-${name}-${width}.png`, fullPage: true });
   const min = input ? (mode === 'easy' ? 72 : 64) : mode === 'easy' ? 56 : 48;
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -222,6 +225,28 @@ for (const [name, theme, scheme, mode, width, reading, vision, input] of jobs) {
     // Name the first thing that sticks out, so the fix is quick to find.
     const who = await page.evaluate(() => { const W = window.innerWidth; const e = [...document.querySelectorAll('body *')].find((x) => x.getBoundingClientRect().right > W + 1 && getComputedStyle(x).position !== 'fixed'); return e ? `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]} "${(e.textContent || '').trim().slice(0, 24)}"` : 'unknown'; });
     fail(where, `page is ${overflow}px wider than the screen (first: ${who})`);
+  }
+
+  // Controls must not touch: two separate controls closer than 4px (not part of one tab strip or switch) read as one.
+  if (width === 390 || width === 1100) {
+    const touching = await page.evaluate(() => {
+      const open = document.querySelector('dialog[open]');
+      const els = [...(open ?? document).querySelectorAll('button, select, input:not([type=checkbox]):not([type=radio]), a[href], textarea')].filter((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width > 8 && r.height > 8 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('nav, [role=tablist], [role=radiogroup], .tabs, .seg, [data-flush]');
+      });
+      const out = new Set();
+      const label = (e) => `${e.tagName.toLowerCase()}${e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''} "${(e.textContent || e.getAttribute('aria-label') || e.placeholder || '').trim().slice(0, 18)}"`;
+      for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
+        const a = els[i].getBoundingClientRect(), b = els[j].getBoundingClientRect();
+        if (els[i].contains(els[j]) || els[j].contains(els[i])) continue;
+        const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        const gx = Math.max(a.left, b.left) - Math.min(a.right, b.right), gy = Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom);
+        if ((oy > 8 && gx > -1 && gx < 4) || (ox > 8 && gy > -1 && gy < 4)) out.add(`${label(els[i])} touches ${label(els[j])}`);
+      }
+      return [...out].slice(0, 6);
+    });
+    for (const t of touching) fail(where, `controls touch: ${t}`);
   }
 
   const small = await page.$$eval(interactive, (els, min) =>

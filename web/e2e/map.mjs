@@ -33,6 +33,7 @@ const people = [
 ];
 await page.addInitScript(() => localStorage.setItem('famlogic.session', JSON.stringify({ token: 't', deviceId: 'd', accountId: 'a' })));
 const journeys = [];
+let power = { lowPercent: 20, criticalPercent: 10, saver: 'off', minIntervalSec: 0, lowAlert: false };
 let saved = [];
 let checkupDone = '';
 const zones = [];
@@ -90,6 +91,10 @@ await page.route('**/v1/**', (route) => {
       { id: 'safety', title: 'When you need help', items: [{ text: 'You have not chosen anyone to tell if you send an SOS.', where: 'safety:contacts' }] },
     ] });
   }
+  if (u.pathname === '/v1/groups/g1/location/power') {
+    if (req.method() === 'PUT') { const b = req.postDataJSON(); calls.push(`POWER ${b.saver} ${b.lowPercent}/${b.criticalPercent} ${b.minIntervalSec} ${b.lowAlert}`); power = b; }
+    return json(power);
+  }
   const jm = u.pathname.match(/^\/v1\/groups\/g1\/journeys(?:\/(incoming|saved|[^/]+))?(?:\/([^/]+))?$/);
   if (jm) {
     const [, a, b] = jm;
@@ -102,6 +107,7 @@ await page.route('**/v1/**', (route) => {
     }
     if (a === 'incoming') return json({ journeys: [{ id: 'j9', traveller: 'Sam', travellerId: 'm3', destination: 'School', startedAt: '2026-12-23T10:00:00Z', expiresAt: '2026-12-23T13:00:00Z', etaAt: new Date(Date.now() + 12 * 60000).toISOString(), etaState: 'ok', nearAt: '2026-12-23T10:30:00Z' }] });
     if (a === 'saved' && req.method() === 'POST') { const b = req.postDataJSON(); calls.push(`SAVED ${b.name} leaving ${b.startsOnLeaving}`); saved = [{ id: 'sj1', name: b.name, destination: b.destination ?? 'School', placeId: b.placeId ?? '', recipients: b.recipients ?? [], minutes: b.minutes ?? 0, startsOnLeaving: b.startsOnLeaving ?? '' }]; return json(saved[0], 201); }
+    if (a === 'usual') { calls.push('USUAL ' + u.searchParams.get('destination')); return json(u.searchParams.get('destination') === 'Soccer practice' ? { minutes: 18, trips: 4 } : { minutes: 0, trips: 0 }); }
     if (a === 'saved') return json({ journeys: saved });
     if (b === 'arrive') { journeys[0].status = 'arrived'; calls.push('ARRIVE'); return json(journeys[0]); }
   }
@@ -142,6 +148,15 @@ await save.click();
 await page.waitForSelector('text=Place saved.');
 check(calls.includes('PLACE Gran 51.52,-0.2 150 false'), 'the place was saved with a comma decimal read correctly');
 await page.waitForSelector('.map >> text=Gran');
+await page.getByRole('tab', { name: 'People and places', exact: true }).click();
+const plan = page.locator('section, div').filter({ has: page.getByRole('button', { name: 'Save battery plan' }) }).last();
+await page.selectOption('label:has-text("When the charge is low") select', 'saver');
+await page.fill('label:has-text("Low at (percent)") input', '25');
+await page.fill('label:has-text("Least seconds between reports") input', '120');
+await page.check('label:has-text("Tell the people who already see my battery") input');
+await page.getByRole('button', { name: 'Save battery plan' }).click();
+await page.waitForSelector('text=Battery plan saved.');
+check(calls.includes('POWER saver 25/10 120 true'), 'the battery plan was not saved as chosen: ' + calls.filter((c) => c.startsWith('POWER')).join('|'));
 await page.getByRole('tab', { name: 'Journeys', exact: true }).click();
 const jtext = async () => await page.locator('section[aria-label=Journeys]').innerText();
 await page.waitForSelector('text=Sam is going to School');
@@ -150,6 +165,10 @@ check((await jtext()).includes('About 12 minutes') || (await jtext()).includes('
 await page.getByRole('button', { name: 'I am leaving now' }).waitFor();
 check(await page.getByRole('button', { name: 'I am leaving now' }).isDisabled(), 'a journey without a destination could be started');
 await page.fill('.journeys label:has-text("Destination") input', 'Soccer practice');
+await page.waitForSelector('text=My last 4 trips here usually took about 18 minutes.');
+check(await page.inputValue('.journeys label:has-text("My estimate") input') === '', 'the usual time is offered, never filled in');
+await page.getByRole('button', { name: 'Use 18 minutes' }).click();
+check(await page.inputValue('.journeys label:has-text("My estimate") input') === '18', 'using the usual time fills the estimate');
 await page.fill('.journeys label:has-text("My estimate") input', '25');
 await page.selectOption('.journeys label:has-text("Casey") select', { label: 'My ETA only' });
 await page.getByRole('button', { name: 'I am leaving now' }).click();
