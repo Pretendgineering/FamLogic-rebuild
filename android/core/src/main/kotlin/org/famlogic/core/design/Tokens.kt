@@ -430,6 +430,57 @@ object Tokens {
         )
     )
 
+    /** Colour-vision palettes: the colours that carry meaning, as 0xAARRGGBB, by palette id, then scheme, then token name. Not used with the contrast theme. */
+    val visions: Map<String, Map<String, Map<String, Long>>> = mapOf(
+        "red-green" to mapOf(
+            "light" to mapOf(
+                "accent" to 0xFF0B4F9EL,
+                "on-accent" to 0xFFFFFFFFL,
+                "accent-soft" to 0xFFE1ECF9L,
+                "secondary" to 0xFF9A4A00L,
+                "danger" to 0xFFA8124AL,
+                "on-danger" to 0xFFFFFFFFL,
+                "sos" to 0xFF8F0F3FL,
+                "on-sos" to 0xFFFFFFFFL
+            ),
+            "dark" to mapOf(
+                "accent" to 0xFF7DB3F0L,
+                "on-accent" to 0xFF0B1D33L,
+                "accent-soft" to 0xFF1F3552L,
+                "secondary" to 0xFFF0A050L,
+                "danger" to 0xFFF58BB0L,
+                "on-danger" to 0xFF000000L,
+                "sos" to 0xFFF07AA0L,
+                "on-sos" to 0xFF000000L
+            )
+        ),
+        "blue-yellow" to mapOf(
+            "light" to mapOf(
+                "accent" to 0xFF00696BL,
+                "on-accent" to 0xFFFFFFFFL,
+                "accent-soft" to 0xFFDCF0EFL,
+                "secondary" to 0xFF7A3FA0L,
+                "danger" to 0xFFB3261EL,
+                "on-danger" to 0xFFFFFFFFL,
+                "sos" to 0xFF8F1D17L,
+                "on-sos" to 0xFFFFFFFFL
+            ),
+            "dark" to mapOf(
+                "accent" to 0xFF4FD1C4L,
+                "on-accent" to 0xFF062A28L,
+                "accent-soft" to 0xFF14393AL,
+                "secondary" to 0xFFCFA0F0L,
+                "danger" to 0xFFFF8A70L,
+                "on-danger" to 0xFF000000L,
+                "sos" to 0xFFFF7A5CL,
+                "on-sos" to 0xFF000000L
+            )
+        )
+    )
+
+    /** Palette ids in display order, with their names. */
+    val visionNames: List<Pair<String, String>> = listOf("red-green" to "Red-green safe", "blue-yellow" to "Blue-yellow safe")
+
     /** Event colours as 0xAARRGGBB, by colour name, then scheme (light or dark). */
     val eventColors: Map<String, Map<String, Long>> = mapOf(
         "red" to mapOf("light" to 0xFFC62828L, "dark" to 0xFFF08080L),

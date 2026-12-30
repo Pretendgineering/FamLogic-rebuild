@@ -2,7 +2,7 @@
   // The meal plan: a week of slots. A meal moves by pressing, holding and
   // dragging it to another day or slot, or with Alt and the arrow keys.
   import { onMount } from 'svelte';
-  import { Api, ApiError, type GroupMembership, type Meal, type MealPreviewLine, type MealSuggestion, type MealUseSoon, type Member, type Recipe, type Task } from '../api/client';
+  import { Api, ApiError, type GroupMembership, type Meal, type MealDinnerPoll, type MealPreviewLine, type MealSuggestion, type MealUseSoon, type Member, type Recipe, type Task } from '../api/client';
   import Banner from '../ui/Banner.svelte';
   import Button from '../ui/Button.svelte';
   import Card from '../ui/Card.svelte';
@@ -28,6 +28,9 @@
   let chores = $state<Task[]>([]);
   let cookChore = $state('');
   let cooksSaid = $state('');
+  let dinnerPoll = $state<MealDinnerPoll>({ enabled: false, askHour: 8, closeHour: 15 });
+  const hours = Array.from({ length: 24 }, (_, h) => h);
+  const hourText = (h: number) => `${String(h).padStart(2, '0')}:00`;
   let error = $state('');
   let busy = $state('');
   const days = $derived(weekDays(start));
@@ -62,7 +65,16 @@
     api.tasks(group.groupId, 'checklists').then((r) => (checklists = r.tasks)).catch(() => {});
     api.tasks(group.groupId, 'chores').then((r) => (chores = r.tasks)).catch(() => {});
     api.mealCookChore(group.groupId).then((r) => (cookChore = r.choreId)).catch(() => {});
+    api.mealDinnerPoll(group.groupId).then((r) => (dinnerPoll = r)).catch(() => {});
   });
+
+  async function saveDinnerPoll() {
+    const next = { ...dinnerPoll };
+    if (next.closeHour <= next.askHour) next.closeHour = Math.min(23, next.askHour + 1);
+    await act('dinnerpoll', async () => {
+      dinnerPoll = await api.setMealDinnerPoll(group.groupId, next);
+    });
+  }
 
   async function linkCooks() {
     cooksSaid = '';
@@ -316,6 +328,19 @@
         {#if cooksSaid}<p class="quiet" role="status">{cooksSaid}</p>{/if}
       </div>
     {/if}
+    <div class="cooks">
+      <h3 class="dayname section-label">Who is home for dinner</h3>
+      <label class="check"><input type="checkbox" bind:checked={dinnerPoll.enabled} onchange={() => void saveDinnerPoll()} /> Ask each day who is home for dinner</label>
+      {#if dinnerPoll.enabled}
+        <label class="f">Ask from
+          <select bind:value={dinnerPoll.askHour} onchange={() => void saveDinnerPoll()}>{#each hours.slice(0, 23) as h (h)}<option value={h}>{hourText(h)}</option>{/each}</select>
+        </label>
+        <label class="f">Answers close at
+          <select bind:value={dinnerPoll.closeHour} onchange={() => void saveDinnerPoll()}>{#each hours.slice(1) as h (h)}<option value={h}>{hourText(h)}</option>{/each}</select>
+        </label>
+        <p class="quiet">The poll is on the day's Dinner. Closing it never changes servings; send the count from the meal when you want that.</p>
+      {/if}
+    </div>
     <h3 class="dayname section-label">Shopping preview for the week</h3>
     {#if preview.length === 0}
       <p class="quiet">Nothing to buy yet. Plan a meal with a recipe to see what it needs.</p>

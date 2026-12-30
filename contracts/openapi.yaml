@@ -19889,6 +19889,95 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/meals/dinner-poll:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getMealDinnerPoll
+      summary: The daily dinner poll setting
+      description: Needs view on meals.
+      tags: [meals]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealDinnerPoll'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: setMealDinnerPoll
+      summary: Turn the daily dinner poll on or off
+      description: Needs create_shared. When on, the day's Dinner meal gets a Who's home for dinner poll from the ask hour until the close hour, in the home time zone of the person who turned it on.
+      tags: [meals]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MealDinnerPoll'
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealDinnerPoll'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/meals/shopping-preview:
     parameters:
       - name: groupId
@@ -42637,6 +42726,13 @@ components:
       required: [slots]
       properties:
         slots: {type: array, items: {type: string}}
+    MealDinnerPoll:
+      type: object
+      required: [enabled, askHour, closeHour]
+      properties:
+        enabled: {type: boolean}
+        askHour: {type: integer, minimum: 0, maximum: 22}
+        closeHour: {type: integer, minimum: 1, maximum: 23}
     MealPreviewLine:
       type: object
       required: [name, meals]
