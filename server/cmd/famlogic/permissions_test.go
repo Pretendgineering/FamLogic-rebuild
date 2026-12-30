@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	export_ "github.com/pretendgineering/famlogic/server/internal/export"
 	"github.com/pretendgineering/famlogic/server/internal/policy"
 )
 
@@ -386,6 +387,42 @@ func TestAPrivateTransactionIsTheOwnersAlone(t *testing.T) {
 		// The change feed is how a client keeps its copy up to date; it must not carry the record either.
 		if _, b := call(t, "GET", url("changes?since=0"), tok, nil); strings.Contains(string(b), secret) || strings.Contains(string(b), account) {
 			t.Errorf("%s was sent the owner's private record in the change feed", who)
+		}
+	}
+	// An export is another way out of the server. Budget and Health are locked, and each person's holds their own.
+	export := func(token, password string) (int, []byte) {
+		body := map[string]any{"modules": []string{"budget", "health"}}
+		if password != "" {
+			body["password"] = password
+		}
+		return call(t, "POST", url("exports"), token, body)
+	}
+	if code, _ := export(owner, ""); code != 400 {
+		t.Errorf("an export of Budget and Health without a password: %d", code)
+	}
+	const lock = "a long quiet password"
+	code, zipped := export(owner, lock)
+	if code != 200 {
+		t.Fatalf("the owner's locked export: %d %s", code, zipped)
+	}
+	files, err := export_.ReadLocked(zipped, lock)
+	if err != nil || !strings.Contains(string(files["budget/transactions.csv"]), secret) {
+		t.Fatalf("the owner's export does not hold their own transaction (%v), so the checks below prove nothing", err)
+	}
+	for _, who := range []string{"admin", "teenager", "older_child", "younger_child", "grandparent", "friend", "denied", "granted"} {
+		code, zipped := export(m.tokens[who], lock)
+		if code != 200 {
+			continue // a member who cannot export Budget at all holds nothing to leak
+		}
+		files, err := export_.ReadLocked(zipped, lock)
+		if err != nil {
+			t.Errorf("%s: %v", who, err)
+			continue
+		}
+		for name, b := range files {
+			if strings.Contains(string(b), secret) || strings.Contains(string(b), account) {
+				t.Errorf("%s's export holds the owner's private record in %s", who, name)
+			}
 		}
 	}
 	// Someone in another group never sees it either.

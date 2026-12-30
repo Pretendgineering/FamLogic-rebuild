@@ -2,6 +2,7 @@ package export
 
 import (
 	"archive/zip"
+	"bytes"
 	"compress/flate"
 	"crypto/aes"
 	"crypto/cipher"
@@ -164,4 +165,68 @@ func (c *leCounter) XORKeyStream(dst, src []byte) {
 		dst[i] = src[i] ^ c.stream[c.used]
 		c.used++
 	}
+}
+
+// ErrWrongPassword is returned when an archive does not open with the password given.
+var ErrWrongPassword = errors.New("That password does not open this archive.")
+
+// ReadLocked opens a password-protected export made by this server (or a plain one) and returns every file by
+// name. A wrong password, or a file that has been changed, is an error; nothing is returned in part.
+func ReadLocked(data []byte, password string) (map[string][]byte, error) {
+	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]byte{}
+	for _, f := range zr.File {
+		if f.Method != aesMethod {
+			rc, err := f.Open()
+			if err != nil {
+				return nil, err
+			}
+			b, err := io.ReadAll(rc)
+			rc.Close()
+			if err != nil {
+				return nil, err
+			}
+			out[f.Name] = b
+			continue
+		}
+		raw, err := f.OpenRaw()
+		if err != nil {
+			return nil, err
+		}
+		all, err := io.ReadAll(raw)
+		if err != nil || len(all) < aesSaltLen+2+aesAuthLen || len(f.Extra) < 11 || binary.LittleEndian.Uint16(f.Extra[0:]) != aesExtraID || f.Extra[8] != 3 {
+			return nil, errors.New("This archive is damaged.")
+		}
+		salt, rest := all[:aesSaltLen], all[aesSaltLen:]
+		verify, rest := rest[:2], rest[2:]
+		body, auth := rest[:len(rest)-aesAuthLen], rest[len(rest)-aesAuthLen:]
+		derived, err := pbkdf2.Key(sha1.New, password, salt, aesIterCount, 2*aesKeyLen+2)
+		if err != nil {
+			return nil, err
+		}
+		if !bytes.Equal(derived[2*aesKeyLen:], verify) {
+			return nil, ErrWrongPassword
+		}
+		mac := hmac.New(sha1.New, derived[aesKeyLen:2*aesKeyLen])
+		mac.Write(body)
+		if !hmac.Equal(mac.Sum(nil)[:aesAuthLen], auth) {
+			return nil, errors.New("This archive is damaged.")
+		}
+		block, err := aes.NewCipher(derived[:aesKeyLen])
+		if err != nil {
+			return nil, err
+		}
+		plain := make([]byte, len(body))
+		newLECounter(block).XORKeyStream(plain, body)
+		if binary.LittleEndian.Uint16(f.Extra[9:]) == zip.Deflate {
+			if plain, err = io.ReadAll(flate.NewReader(bytes.NewReader(plain))); err != nil {
+				return nil, errors.New("This archive is damaged.")
+			}
+		}
+		out[f.Name] = plain
+	}
+	return out, nil
 }

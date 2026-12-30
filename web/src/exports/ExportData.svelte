@@ -18,8 +18,10 @@
     { id: 'preferences', label: 'Preferences and Home', hint: 'Your own settings and saved Home layouts, as JSON' },
     { id: 'trips', label: 'Trips', hint: 'Itinerary and the bookings you are allowed to read, as Markdown text' },
     { id: 'recipes', label: 'Recipes', hint: 'Yours and the ones shared with you, as Markdown text' },
+    { id: 'budget', label: 'Budget', hint: 'Your accounts and transactions, as CSV. Needs a password.' },
+    { id: 'health', label: 'Health', hint: 'Your own health records, as JSON and CSV. Needs a password.' },
   ];
-  let picked = $state<Record<string, boolean>>({ tasks: true, calendars: true, contacts: true, albums: true, meetings: true, recipes: true, trips: true, preferences: true });
+  let picked = $state<Record<string, boolean>>({ tasks: true, calendars: true, contacts: true, albums: true, meetings: true, recipes: true, trips: true, preferences: true, budget: false, health: false });
   let password = $state('');
   let from = $state('');
   let to = $state('');
@@ -36,7 +38,7 @@
   });
   // Any change to what is chosen makes an earlier look or save out of date.
   $effect(() => {
-    void [from, to, picked.tasks, picked.calendars, picked.contacts, picked.albums, picked.meetings, picked.recipes, picked.trips, picked.preferences];
+    void [from, to, picked.tasks, picked.calendars, picked.contacts, picked.albums, picked.meetings, picked.recipes, picked.trips, picked.preferences, picked.budget, picked.health];
     preview = null;
     saved = false;
   });
@@ -56,6 +58,8 @@
   const look = () => run('preview', async () => { preview = await api.previewExport(group.groupId, request()); saved = false; });
 
   const tooShort = $derived(password !== '' && [...password].length < 12);
+  // Budget and Health hold private figures, so the file must be locked.
+  const needsLock = $derived((picked.budget || picked.health) && password === '');
 
   const download = () => run('make', async () => {
     const made = await api.makeExport(group.groupId, { ...request(), ...(password ? { password } : {}) });
@@ -98,6 +102,7 @@
       Nothing keeps the password: if it is lost, the file cannot be opened.
     </p>
   </div>
+  {#if needsLock}<Banner kind="info">Budget and Health hold private figures, so the file has to be locked. Choose a password of at least 12 characters above, or untick them.</Banner>{/if}
   {#if error}<Banner kind="error">{error}</Banner>{/if}
   {#if preview}
     <h3>What the export holds</h3>
@@ -115,7 +120,7 @@
   {#if saved && notIncluded > 0}<Banner kind="error">{notIncluded === 1 ? '1 file' : `${notIncluded} files`} could not be put in the export, and everything else was. The README in the export lists what is missing.</Banner>{/if}
   <div class="acts">
     <Button variant="secondary" busy={busy === 'preview'} disabled={!choices.some((c) => picked[c.id])} onclick={() => void look()}>See what it holds</Button>
-    <Button busy={busy === 'make'} disabled={!choices.some((c) => picked[c.id]) || tooShort} onclick={() => void download()}>Download</Button>
+    <Button busy={busy === 'make'} disabled={!choices.some((c) => picked[c.id]) || tooShort || needsLock} onclick={() => void download()}>Download</Button>
   </div>
 </Card>
 
