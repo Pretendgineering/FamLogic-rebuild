@@ -25,10 +25,11 @@
 
   // The dialog is opened fresh for one tile, so its starting values are read once.
   const init = untrack(() => ({ tile, groups, settings, group }));
-  const own = (init.tile.settings ?? []).filter((d) => d.key !== 'board' && d.key !== 'list' && d.key !== 'notice' && d.key !== 'camera' && d.key !== 'album');
+  const own = (init.tile.settings ?? []).filter((d) => d.key !== 'board' && d.key !== 'list' && d.key !== 'notice' && d.key !== 'camera' && d.key !== 'contact' && d.key !== 'album');
   const hasBoard = (init.tile.settings ?? []).some((d) => d.key === 'board');
   const hasNotice = (init.tile.settings ?? []).some((d) => d.key === 'notice');
   const hasCamera = (init.tile.settings ?? []).some((d) => d.key === 'camera');
+  const hasContact = (init.tile.settings ?? []).some((d) => d.key === 'contact');
   const hasList = (init.tile.settings ?? []).some((d) => d.key === 'list');
   const live = init.groups.filter(usable);
 
@@ -40,6 +41,7 @@
   let checklists = $state<{ id: string; title: string }[]>([]);
   let notes = $state<{ value: string; label: string }[]>([]);
   let cams = $state<{ id: string; name: string }[]>([]);
+  let people = $state<{ id: string; name: string }[]>([]);
 
   $effect(() => {
     if (hasBoard && mode === 'active') void api.boards(group.groupId).then((r) => (boards = r.boards)).catch(() => (boards = []));
@@ -62,6 +64,11 @@
   // Cameras this person may view, to pick one for a Camera tile.
   $effect(() => {
     if (hasCamera) void api.cameras(group.groupId).then((r) => (cams = r.cameras.filter((c) => c.canView).map((c) => ({ id: c.id, name: c.name })))).catch(() => (cams = []));
+  });
+
+  // Contacts this person may read, to pick one for a Contact tile.
+  $effect(() => {
+    if (hasContact) void api.contacts(group.groupId).then((r) => (people = r.contacts.map((c) => ({ id: c.id, name: c.nickname || c.name })))).catch(() => (people = []));
   });
 
   $effect(() => {
@@ -89,6 +96,8 @@
     if (hasNotice && typeof nt === 'string' && nt) out.notice = nt;
     const cm = values.camera;
     if (hasCamera && typeof cm === 'string' && cm) out.camera = cm;
+    const ct = values.contact;
+    if (hasContact && typeof ct === 'string' && ct) out.contact = ct;
     const l = values.list;
     if (hasList && typeof l === 'string' && l) out.list = l;
     out = Object.keys(out).length ? out : undefined;
@@ -130,6 +139,20 @@
         <p class="hint">A picture is read from the camera only when you tap, and is not kept. Only cameras you may view are listed.</p>
       {:else}
         <p class="hint">No cameras are shared with you yet. A Group Admin can share one on the Cameras screen.</p>
+      {/if}
+    {/if}
+
+    {#if hasContact}
+      {#if people.length > 0}
+        <label>Contact
+          <select value={String(values.contact ?? '')} onchange={(e) => set('contact', e.currentTarget.value)}>
+            <option value="">Choose a contact</option>
+            {#each people as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
+          </select>
+        </label>
+        <p class="hint">The number is read again each time the button is pressed. Only contacts you may see are listed.</p>
+      {:else}
+        <p class="hint">There are no contacts you can see yet. Add one on the Contacts screen.</p>
       {/if}
     {/if}
 
