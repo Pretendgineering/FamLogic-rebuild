@@ -50,7 +50,7 @@ fun VisitNotes(model: VisitNotesModel) {
 private fun Visit(model: VisitNotesModel, s: VisitState, a: HealthAppointment) {
     val c = Fam.colors
     FamText(a.title, weight = FontWeight.Bold)
-    FamText((if (a.day.isEmpty()) "No day yet" else a.day) + if (a.done) ", done" else "", style = FamTextStyle.Hint, color = c.muted)
+    FamText((if (a.day.isEmpty()) "No day yet" else a.day) + (if (a.done) ", done" else "") + (if (!a.followUp.isNullOrEmpty() && !a.done) ", reminder ${a.followUp}" else ""), style = FamTextStyle.Hint, color = c.muted)
     for (q in a.questions) FamText("- $q")
     if (a.notes.isNotEmpty()) FamText(a.notes)
     if (a.by != null) FamText("Added by a carer", style = FamTextStyle.Hint, color = c.muted)
@@ -81,6 +81,8 @@ private fun VisitForm(model: VisitNotesModel, s: VisitState) {
             FamButton("Remove", { model.removeQuestion(i) }, kind = ButtonKind.Secondary, modifier = Modifier.semantics { contentDescription = "Remove question ${i + 1}" })
         }
         FamButton("Add a question", model::addQuestion, kind = ButtonKind.Secondary)
+        FamDateTimeField("Remind me on", f.followUp, { model.edit(f.copy(followUp = it)) }, dateOnly = true)
+        FamText("The reminder says only that you set one. It never shows anything from this note.", style = FamTextStyle.Hint, color = Fam.colors.muted)
         FamField("Notes, such as what to bring", f.notes, { model.edit(f.copy(notes = it.take(2000))) })
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
             FamButton("Save", model::save, busy = s.busy == "save", enabled = s.busy != "save" && f.title.isNotBlank())
