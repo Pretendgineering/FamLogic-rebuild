@@ -53,6 +53,7 @@ class FamSizes(private val values: Map<String, Int>, size: ReadingSize = Reading
 private val LocalColors = staticCompositionLocalOf { FamColors(Tokens.themes.getValue(UiPrefs.DEFAULT_THEME).getValue("light")) }
 private val LocalDark = staticCompositionLocalOf { false }
 private val LocalReading = staticCompositionLocalOf { Reading() }
+private val LocalVision = staticCompositionLocalOf { Vision.Standard }
 private val LocalSizes = staticCompositionLocalOf { FamSizes(Tokens.modes.getValue("standard")) }
 
 /** Read the current look. Screens use these and never hard-code a colour, size or gap. */
@@ -65,7 +66,8 @@ object Fam {
     fun eventColor(name: String): Color {
         val scheme = if (LocalDark.current) "dark" else "light"
         val set = Tokens.eventColors[name] ?: Tokens.eventColors.getValue("gray")
-        return Color(set.getValue(scheme))
+        val v = set.getValue(scheme)
+        return Color(if (LocalVision.current == Vision.Mono) grey(v) else v)
     }
 
     /** Spacing steps 1 to 5 (4, 8, 12, 16, 24 dp). */
@@ -77,6 +79,9 @@ object Fam {
     /** Titles and names: the serif, unless the person chose other letter shapes, which then cover titles too. */
     val serif: FontFamily @Composable @ReadOnlyComposable get() = LocalReading.current.font.family ?: FontFamily.Serif
     val sans: FontFamily @Composable @ReadOnlyComposable get() = LocalReading.current.font.family ?: FamSans
+
+    /** The colour-vision choice: a palette, black and white, or the theme's own colours. */
+    val vision: Vision @Composable @ReadOnlyComposable get() = LocalVision.current
 
     /** How this person chose to read: letter shapes, spacing, weight, alignment and line length. */
     val reading: Reading @Composable @ReadOnlyComposable get() = LocalReading.current
@@ -106,9 +111,9 @@ fun SchemePref.isDark(systemDark: Boolean): Boolean = when (this) {
 @Composable
 fun FamTheme(prefs: UiPrefs, systemDark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val scheme = if (prefs.scheme.isDark(systemDark)) "dark" else "light"
-    val colors = FamColors(Tokens.themes.getValue(prefs.theme).getValue(scheme))
+    val colors = FamColors(withVision(Tokens.themes.getValue(prefs.theme).getValue(scheme), prefs.vision, prefs.theme, scheme))
     val sizes = FamSizes(Tokens.modes.getValue(prefs.mode.id), prefs.reading.size)
-    CompositionLocalProvider(LocalColors provides colors, LocalSizes provides sizes, LocalDark provides (scheme == "dark"), LocalReading provides prefs.reading) { content() }
+    CompositionLocalProvider(LocalColors provides colors, LocalSizes provides sizes, LocalDark provides (scheme == "dark"), LocalReading provides prefs.reading, LocalVision provides prefs.vision) { content() }
 }
 
 /** Text in the design system's own styles. */
@@ -162,4 +167,17 @@ private fun FamTextStyle.resolve(color: Color, weight: FontWeight?, size: TextUn
         lineHeight = (sized.fontSize.value * (sp.line ?: 1f)).sp,
         letterSpacing = if (this == FamTextStyle.Section) sized.letterSpacing else sp.letter.em,
     )
+}
+
+/**
+ * The theme's colours with a colour-vision choice on top: a palette replaces only the colours that carry meaning (accent, secondary,
+ * danger, SOS), so the theme keeps its backgrounds, text and lines; black and white greys everything. The High contrast theme keeps its own.
+ */
+fun withVision(base: Map<String, Long>, vision: Vision, theme: String, scheme: String): Map<String, Long> {
+    if (theme == "contrast") return base
+    return when (vision) {
+        Vision.Standard -> base
+        Vision.Mono -> base.mapValues { grey(it.value) }
+        else -> base + (Tokens.visions[vision.id]?.get(scheme) ?: emptyMap())
+    }
 }

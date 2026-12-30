@@ -234,3 +234,7 @@ In Settings, Reading, choose OpenDyslexic, Largest text and Wider spacing. Home,
 ## Events offline (Android)
 
 With flight mode on, add an event and edit another. Both should close with the calendar showing Waiting to send and their titles. Switch flight mode off: within a minute both should appear on the calendar once, and the waiting line should go. Edit an event on another device first, then edit it offline here: when the connection returns the change should appear in the changes to review with the reason, not vanish. Not yet run on a real phone.
+
+## Colours for colour vision (Android)
+
+In Settings, Reading, choose Red-green safe, then Black and white. Buttons, SOS and the danger colour should change with the palette, calendar colours should show their own shapes, and everything should be grey in Black and white. Close the app and open it again: the choice should stay. Not yet run on a real phone.
