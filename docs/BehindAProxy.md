@@ -75,6 +75,24 @@ Cloudflare sits in front as a company-run proxy. Its protections are the common 
 
 Cloudflare also sees all your traffic. That is the price of the free protection; see [RemoteAccess.md](RemoteAccess.md) for the alternatives.
 
+## Running at home only (a LAN-only access list, a VPN, local DNS)
+
+Many households keep FamLogic reachable only from the home network on purpose, usually with a proxy access list that allows only home addresses (for example 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12), or a country or address block for everything else. That is a good setup, and it works with the Android app, with two things to know.
+
+**A phone on mobile data is outside the house.** The proxy sees the phone's mobile address, not a home address, and the access list refuses it. Depending on the proxy, the refusal is a 403 or a closed connection. The app cannot tell this apart from a broken server, so it reports a network or access error. The fix is not to loosen the list but to make the phone look like it is at home, in one of two ways:
+
+1. **Reach the proxy through a VPN.** Put the phone on a private network that reaches home: Tailscale, WireGuard, or your router's VPN. Over the VPN the proxy sees a home or VPN address, which the list allows. Allow the VPN's range in the access list if the proxy sees it as a different address (Tailscale uses 100.64.0.0/10). Turn on the VPN, or "always on" for it, on each family phone. [RemoteAccess.md](RemoteAccess.md) covers Tailscale.
+2. **Use the same name inside and outside.** Give the proxy a name such as `famlogic.example.test` with a real certificate, and use that one name in the app. Outside the house the name does not reach anything (or, with a VPN, reaches it); inside, local DNS (the router, Pi-hole, AdGuard Home or your DNS server) answers with the proxy's home address. The phone is then at home whenever it is on the house Wi-Fi and uses the same address everywhere else.
+
+**Local DNS must point at the proxy, not at FamLogic.** If local DNS answers with FamLogic's own address and port (for example `192.168.1.20:8090`), the phone skips the proxy and its certificate, and the app's release builds refuse plain `http`. Point the name at the proxy's address (usually port 443), and keep FamLogic itself closed to the network as [RemoteAccess.md](RemoteAccess.md) says.
+
+**Other things to check at home:**
+
+- **Split DNS and a public name.** If the name also exists in public DNS, the phone may use the public answer (some phones and routers bypass local DNS, for example with "Private DNS" or "DNS over HTTPS"). Then the phone arrives from outside and is refused. Turn off private DNS for the home network, or use the VPN.
+- **Proxy in front of a proxy.** If Cloudflare or another proxy sits in front of the one with the list, the list sees that proxy's address, not the phone's, and may refuse everyone or allow everyone. Check the log for the address the list actually saw.
+- **IPv6.** A phone on home Wi-Fi may reach the proxy by an IPv6 address that the list does not allow. Allow your home IPv6 prefix, or look in the proxy's log for the refused address.
+- **Checking it.** From the phone's browser on the home Wi-Fi, open `https://your-name/v1/setup`. You should see FamLogic's short JSON answer (`needsSetup`, `setupEnabled`). Then turn Wi-Fi off and try again over the VPN. If the first works and the second does not, the VPN's address is not in the list.
+
 ## Other things that refuse a phone app
 
 Any of these in front of FamLogic can answer the app with a 403 or a web page: an intrusion filter or fail2ban rule keyed on request patterns, ModSecurity or another web application firewall, a login in front of the whole site (Authelia, Authentik, Keycloak or a forward-auth gate), and a country or address allow-list that does not include your phone's mobile network.
