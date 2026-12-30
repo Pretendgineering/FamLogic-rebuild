@@ -24,6 +24,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import org.famlogic.core.api.infrastructure.ApiClient
+import org.famlogic.core.store.KeystoreSessionStore
 import kotlin.coroutines.resume
 
 /*
@@ -149,6 +151,12 @@ class AutoUpdateJobService : JobService() {
     private var running: Job? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
+        // With the app closed nothing has put the sign-in into the HTTP client yet: take it from the sealed store, or do nothing when signed out.
+        if (ApiClient.accessToken.isNullOrEmpty()) {
+            val token = runCatching { KeystoreSessionStore(applicationContext).load()?.token }.getOrNull()
+            if (token.isNullOrEmpty()) return false
+            ApiClient.accessToken = token
+        }
         val updater = UpdateJobs.updaterFor?.invoke(applicationContext) ?: return false
         running = scope.launch {
             try {

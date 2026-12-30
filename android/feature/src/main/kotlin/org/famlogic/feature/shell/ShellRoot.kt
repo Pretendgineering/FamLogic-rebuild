@@ -363,6 +363,7 @@ private fun GroupsSection(state: ShellState, model: ShellModel, username: String
     val active = state.active
     // Groups is a short list of the parts of the group; each opens on its own screen with a way back (as on the web).
     var part by rememberSaveable { mutableStateOf<String?>(null) }
+    var updating by rememberSaveable { mutableStateOf(false) }
     // A search result for a part of the group opens it.
     val requested by model.openPart.collectAsState()
     LaunchedEffect(requested) { requested?.let { part = it; model.openPart.value = null } }
@@ -400,6 +401,10 @@ private fun GroupsSection(state: ShellState, model: ShellModel, username: String
     }
     if (state.notice.isNotEmpty()) FamBanner(BannerKind.Info, state.notice)
     if (state.error.isNotEmpty()) FamBanner(BannerKind.Error, state.error)
+    org.famlogic.feature.updates.LocalAppUpdates.current?.let { u ->
+        if (updating) org.famlogic.feature.updates.UpdatesCard(u, onClose = { updating = false })
+        else FamButton("App updates", { updating = true }, kind = ButtonKind.Secondary, modifier = Modifier.fillMaxWidth())
+    }
     InvitationEntry(state.busy, model::openInvitation)
     if (state.creatingGroup) NewGroupCard(state, model, username) else {
         Row(horizontalArrangement = Arrangement.spacedBy(Fam.space(3))) {
@@ -472,6 +477,10 @@ private fun GroupPart(feature: GroupFeature, active: GroupMembership, state: She
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.pantry.open(active.groupId) }
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.stores.open(active.groupId) }
             org.famlogic.feature.pantry.PantryCard(model.pantry, model.stores)
+        }
+        GroupFeature.Ledger -> {
+            LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.budget.open(active.groupId) }
+            org.famlogic.feature.ledger.LedgerCard(model.budget)
         }
         GroupFeature.Recipes -> {
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.recipes.open(active.groupId) }

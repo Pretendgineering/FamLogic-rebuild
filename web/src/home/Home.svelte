@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
+  import { deviceUses24, hour24For, readClockStyle, type ClockStyle } from '../lib/clockStyle';
   import { Api, ApiError, type GroupMembership, type HomePageRule, type HomeStarters } from '../api/client';
   import { usable } from '../lib/groups';
   import Banner from '../ui/Banner.svelte';
@@ -86,6 +87,14 @@
     anchors.forEach((a, i) => { if (a.getBoundingClientRect().top <= 140) cur = i; });
     currentPage = cur;
   }
+  // The person's own clock style in this group; the clock tile's own choice still wins over it.
+  let clockStyle = $state<ClockStyle>('12');
+  $effect(() => {
+    const id = group.groupId;
+    api.mySettings(id).then((r) => {
+      if (id === group.groupId) clockStyle = readClockStyle(r.settings.find((x) => x.key === 'display.clock_style')?.value);
+    }).catch(() => {});
+  });
   $effect(() => {
     const target = document.getElementById('home-actions');
     const el = barEl;
@@ -587,7 +596,7 @@
               {#if hasSettings(item.tile)}<Button variant="secondary" onclick={() => (editing = item.id)}>Settings<span class="sr"> for {label(item.tile)}</span></Button>{/if}
               <Button variant="secondary" onclick={() => removeTile(item)}>Remove<span class="sr"> {label(item.tile)}</span></Button>
             {:else if item.tile === 'clock'}
-              <Clock w={item.w} h={item.h} hour24={item.settings?.hour24 === true} />
+              <Clock w={item.w} h={item.h} hour24={hour24For(clockStyle, typeof item.settings?.hour24 === 'boolean' ? item.settings.hour24 : undefined, deviceUses24())} />
             {:else if item.tile === 'group.summary'}
               <GroupSummary w={item.w} h={item.h} groupName={group.groupName} displayName={group.displayName} {unread} />
             {:else if item.tile === 'tasks.mine'}

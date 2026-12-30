@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import org.famlogic.core.session.ApiBackend
@@ -61,10 +62,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) asked(intent)
+        org.famlogic.app.updates.AppUpdateSetup.registerJob()
         org.famlogic.app.alerts.AlertsController.resume(this)
         org.famlogic.app.location.LocationShareController.resume(this)
         setContent {
-            androidx.compose.runtime.CompositionLocalProvider(org.famlogic.feature.notices.LocalDeviceAlerts provides deviceAlerts, org.famlogic.feature.notices.LocalDeviceLocation provides deviceLocation, org.famlogic.feature.chat.LocalChatDevice provides chatDevice) {
+            // The server decides what is on offer, so the updater is built again when this phone is pointed at another server.
+            val serverUrl = vm.model.state.collectAsState().value.serverUrl
+            val appUpdates = androidx.compose.runtime.remember(serverUrl) { org.famlogic.app.updates.AppUpdateSetup.forScreen(this) }
+            androidx.compose.runtime.CompositionLocalProvider(org.famlogic.feature.notices.LocalDeviceAlerts provides deviceAlerts, org.famlogic.feature.notices.LocalDeviceLocation provides deviceLocation, org.famlogic.feature.chat.LocalChatDevice provides chatDevice, org.famlogic.feature.updates.LocalAppUpdates provides appUpdates) {
                 ShellRoot(vm.model)
             }
         }

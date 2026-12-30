@@ -3436,8 +3436,129 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SupportReport'
+  /v1/groups/{groupId}/settings/defaults:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: listGroupSettingDefaults
+      summary: The defaults a Group Admin can set for the whole group
+      description: Only a Group Admin. Each is a personal setting that members use until they choose for themselves; a person's own choice and a lock always come first.
+      tags: [settings]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The settings that take a group default, with the default now set if any.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupSettingDefaultList'
         '401':
           description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not a Group Admin.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/settings/defaults/{key}:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: setGroupSettingDefault
+      summary: Set the group's default for a setting
+      description: Only a Group Admin. Changes nothing a person already chose.
+      tags: [settings]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetMySettingRequest'
+      responses:
+        '200':
+          description: The setting with its group default.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupSettingDefault'
+        '400':
+          description: That value is not allowed for this setting.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not a Group Admin.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group, or no such setting for a group default.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: clearGroupSettingDefault
+      summary: Take the group's default away
+      description: Only a Group Admin. People who had not chosen go back to the standard value.
+      tags: [settings]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The setting with no group default.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupSettingDefault'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not a Group Admin.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group, or no such setting for a group default.
           content:
             application/json:
               schema:
@@ -43632,8 +43753,26 @@ components:
         type: {type: string, enum: [boolean, string, enum, integer, list]}
         allowed: {type: array, items: {}, description: "The choices, for an enum setting."}
         value: {description: "The value now in force: a boolean, a string or a number."}
-        source: {type: string, enum: [default, choice, lock], description: "lock means a Group Admin fixed it."}
+        source: {type: string, enum: [default, choice, lock, group], description: "lock means a Group Admin fixed it; group means a Group Admin set a default that this person has not changed."}
         locked: {type: boolean}
+    GroupSettingDefault:
+      type: object
+      required: [key, label, type, catalogDefault]
+      properties:
+        key: {type: string}
+        label: {type: string}
+        type: {type: string, enum: [boolean, string, enum, integer, list]}
+        allowed: {type: array, items: {}, description: "The choices, for an enum setting."}
+        value: {description: "The group's default, left out when the group has none."}
+        catalogDefault: {description: "The standard value people get when neither they nor the group chose."}
+    GroupSettingDefaultList:
+      type: object
+      required: [settings]
+      properties:
+        settings:
+          type: array
+          items:
+            $ref: '#/components/schemas/GroupSettingDefault'
     MySettingList:
       type: object
       required: [settings]

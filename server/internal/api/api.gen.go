@@ -2158,6 +2158,33 @@ func (e GroupMembershipDeletionState) Valid() bool {
 	}
 }
 
+// Defines values for GroupSettingDefaultType.
+const (
+	GroupSettingDefaultTypeBoolean GroupSettingDefaultType = "boolean"
+	GroupSettingDefaultTypeEnum    GroupSettingDefaultType = "enum"
+	GroupSettingDefaultTypeInteger GroupSettingDefaultType = "integer"
+	GroupSettingDefaultTypeList    GroupSettingDefaultType = "list"
+	GroupSettingDefaultTypeString  GroupSettingDefaultType = "string"
+)
+
+// Valid indicates whether the value is a known member of the GroupSettingDefaultType enum.
+func (e GroupSettingDefaultType) Valid() bool {
+	switch e {
+	case GroupSettingDefaultTypeBoolean:
+		return true
+	case GroupSettingDefaultTypeEnum:
+		return true
+	case GroupSettingDefaultTypeInteger:
+		return true
+	case GroupSettingDefaultTypeList:
+		return true
+	case GroupSettingDefaultTypeString:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GuestRsvpRequestResponse.
 const (
 	GuestRsvpRequestResponseAttending    GuestRsvpRequestResponse = "attending"
@@ -3573,19 +3600,22 @@ func (e MeetingState) Valid() bool {
 
 // Defines values for MySettingSource.
 const (
-	Choice  MySettingSource = "choice"
-	Default MySettingSource = "default"
-	Lock    MySettingSource = "lock"
+	MySettingSourceChoice  MySettingSource = "choice"
+	MySettingSourceDefault MySettingSource = "default"
+	MySettingSourceGroup   MySettingSource = "group"
+	MySettingSourceLock    MySettingSource = "lock"
 )
 
 // Valid indicates whether the value is a known member of the MySettingSource enum.
 func (e MySettingSource) Valid() bool {
 	switch e {
-	case Choice:
+	case MySettingSourceChoice:
 		return true
-	case Default:
+	case MySettingSourceDefault:
 		return true
-	case Lock:
+	case MySettingSourceGroup:
+		return true
+	case MySettingSourceLock:
 		return true
 	default:
 		return false
@@ -3594,25 +3624,25 @@ func (e MySettingSource) Valid() bool {
 
 // Defines values for MySettingType.
 const (
-	Boolean MySettingType = "boolean"
-	Enum    MySettingType = "enum"
-	Integer MySettingType = "integer"
-	List    MySettingType = "list"
-	String  MySettingType = "string"
+	MySettingTypeBoolean MySettingType = "boolean"
+	MySettingTypeEnum    MySettingType = "enum"
+	MySettingTypeInteger MySettingType = "integer"
+	MySettingTypeList    MySettingType = "list"
+	MySettingTypeString  MySettingType = "string"
 )
 
 // Valid indicates whether the value is a known member of the MySettingType enum.
 func (e MySettingType) Valid() bool {
 	switch e {
-	case Boolean:
+	case MySettingTypeBoolean:
 		return true
-	case Enum:
+	case MySettingTypeEnum:
 		return true
-	case Integer:
+	case MySettingTypeInteger:
 		return true
-	case List:
+	case MySettingTypeList:
 		return true
-	case String:
+	case MySettingTypeString:
 		return true
 	default:
 		return false
@@ -9346,6 +9376,29 @@ type GroupPresetList struct {
 	Presets []GroupPreset `json:"presets"`
 }
 
+// GroupSettingDefault defines model for GroupSettingDefault.
+type GroupSettingDefault struct {
+	// Allowed The choices, for an enum setting.
+	Allowed *[]any `json:"allowed,omitempty"`
+
+	// CatalogDefault The standard value people get when neither they nor the group chose.
+	CatalogDefault any                     `json:"catalogDefault"`
+	Key            string                  `json:"key"`
+	Label          string                  `json:"label"`
+	Type           GroupSettingDefaultType `json:"type"`
+
+	// Value The group's default, left out when the group has none.
+	Value any `json:"value,omitempty"`
+}
+
+// GroupSettingDefaultType defines model for GroupSettingDefault.Type.
+type GroupSettingDefaultType string
+
+// GroupSettingDefaultList defines model for GroupSettingDefaultList.
+type GroupSettingDefaultList struct {
+	Settings []GroupSettingDefault `json:"settings"`
+}
+
 // GuestLink defines model for GuestLink.
 type GuestLink struct {
 	Answer      string     `json:"answer"`
@@ -11903,7 +11956,7 @@ type MySetting struct {
 	Label  string `json:"label"`
 	Locked bool   `json:"locked"`
 
-	// Source lock means a Group Admin fixed it.
+	// Source lock means a Group Admin fixed it; group means a Group Admin set a default that this person has not changed.
 	Source MySettingSource `json:"source"`
 	Type   MySettingType   `json:"type"`
 
@@ -11911,7 +11964,7 @@ type MySetting struct {
 	Value any `json:"value"`
 }
 
-// MySettingSource lock means a Group Admin fixed it.
+// MySettingSource lock means a Group Admin fixed it; group means a Group Admin set a default that this person has not changed.
 type MySettingSource string
 
 // MySettingType defines model for MySetting.Type.
@@ -16358,6 +16411,9 @@ type ShareSafetySosPositionJSONRequestBody = SafetyPositionReport
 
 // RespondSafetySosJSONRequestBody defines body for RespondSafetySos for application/json ContentType.
 type RespondSafetySosJSONRequestBody = SafetySosRespondRequest
+
+// SetGroupSettingDefaultJSONRequestBody defines body for SetGroupSettingDefault for application/json ContentType.
+type SetGroupSettingDefaultJSONRequestBody = SetMySettingRequest
 
 // SetScreenPinJSONRequestBody defines body for SetScreenPin for application/json ContentType.
 type SetScreenPinJSONRequestBody = SetScreenPinRequest
