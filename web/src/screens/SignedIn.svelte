@@ -335,7 +335,7 @@
   {:else if shown === 'tasks'}
     {#key active.groupId}<Tasks {api} group={active} refresh={changesSeen} onchanged={() => myTaskChanges++} />{/key}
   {:else if openFeature}
-    {#if !railFeature}<p><a class="back" href="#/groups">Back to Groups</a></p>{/if}
+    {#if !railFeature}<p><a class="back" href="#/groups"><span aria-hidden="true">&lsaquo;</span> Back to Groups</a></p>{/if}
     {#key active.groupId}
       {#if openFeature === 'people'}<People {api} group={active} refresh={changesSeen} />
       {:else if openFeature === 'tools'}<Tools {api} group={active} refresh={changesSeen} />
@@ -449,7 +449,8 @@
     .content { flex: 1 1 0; padding: var(--s5) var(--s5) var(--s5) var(--s2); }
   }
   .measure { max-width: 80rem; }
-  .back { display: inline-flex; align-items: center; min-height: var(--control-min); color: var(--c-text); text-decoration: underline; }
+  .back { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--control-min); color: var(--c-muted); font-weight: 600; text-decoration: none; }
+  .back:hover { color: var(--c-text); text-decoration: underline; }
   .features { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); }
   .feature { display: grid; gap: var(--s1); min-height: var(--control-min); padding: var(--s3) var(--s4); background: var(--c-surface-2); border-radius: var(--r-field); text-decoration: none; color: inherit; min-width: 0; overflow-wrap: anywhere; }
   .fhead { margin: var(--s4) 0 var(--s2); font-family: inherit; font-size: var(--font-hint); color: var(--c-muted); font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }

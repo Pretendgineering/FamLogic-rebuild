@@ -158,7 +158,7 @@
     <Skeleton lines={4} />
   {:else if by['notice.mode']}
     <p class="hint">These choices are for {group.groupName} only and are yours alone. Each group has its own; switch groups to change another.</p>
-    <p class="urgent">Urgent notices, such as an SOS, always come through, even when a group is muted, silent or in quiet hours.</p>
+    <Banner kind="info">Urgent notices, such as an SOS, always come through, even when a group is muted, silent or in quiet hours.</Banner>
 
     <div class="grp" role="radiogroup" aria-labelledby="n-mode">
       <h3 id="n-mode">How much to hear</h3>
@@ -193,7 +193,7 @@
         Hold alerts during quiet hours. They still add to the count.
       </label>
       {#if homeChoices}
-        <div class="urgent" role="group" aria-label="Which time zone">
+        <div class="zonechoice" role="group" aria-label="Which time zone">
           <p>You have homes in different time zones. Which should quiet hours use?</p>
           <div class="row">
             {#each homeChoices as h (h.name + h.zone)}
@@ -261,8 +261,8 @@
   .check { align-items: center; }
   .opt input, .check input { flex: none; width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0.15rem 0 0; }
   .opt .name { display: block; }
+  .zonechoice { margin: var(--s2) 0 0; padding: var(--s2) var(--s3); border: 1px solid var(--c-line); border-radius: var(--r-tile); }
   .hint { margin: 0; color: var(--c-muted); font-size: var(--font-hint); }
-  .urgent { margin: var(--s2) 0 0; padding: var(--s2) var(--s3); border: 1px solid var(--c-line); border-radius: var(--r-tile); }
   .row { display: flex; flex-wrap: wrap; gap: var(--s2); }
   .f { display: grid; gap: var(--s1); }
 </style>

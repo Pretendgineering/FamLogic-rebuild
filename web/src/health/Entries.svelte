@@ -143,7 +143,7 @@
     </label>
   </div>
   {#if loaded && shown.length === 0}
-    <EmptyState what="No entries yet." />
+    <EmptyState what="No entries yet. Add a measurement, a glass of water or a night of sleep." />
   {:else}
     <ul class="plain">
       {#each shown as e (e.id)}

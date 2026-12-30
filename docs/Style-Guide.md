@@ -46,6 +46,7 @@ Every surface takes its colour from the theme's tokens, never a fixed value (exc
 - **SOS:** bold sans, never the serif.
 - **Sizes:** the scale in the tokens (title 28, card 20, body 16, hint 14; Easy Viewing 34, 26, 20, 18). A page title is the title size in serif. A card or tile title is the card size, serif bold. Hints are muted at the hint size.
 - **Section labels** inside a page or panel: hint size, uppercase, bold, letter-spaced, `muted`.
+- **Section headings** inside a page ("Shared screens", "Devices") are the **card size**, serif bold, whatever the level (`h2`, or `h3` under a hidden `h2`). The title size is for the page title only, which the shell draws; a screen never sets its own page title or uses the title size for a section.
 
 ## 4. Shape, depth and space
 
@@ -77,7 +78,9 @@ Every surface takes its colour from the theme's tokens, never a fixed value (exc
 - **Blank means hidden:** an empty optional field is not listed. Say it once on the form.
 - **Pick, don't retype:** choose an existing person, place or contact from a list.
 - **Banners:** `accent-soft` with its own icon per kind (info, warning, error); a warning that changes scope, deletes or notifies others stays clear.
-- **Empty states:** one muted sentence saying what belongs here, with Add only where the person may add. No picture, no emoji.
+- **Notes that must not be missed** (urgent notices always come through, nobody else can see this ledger) are a banner, never an outlined box or bold paragraph.
+- **The way back:** a page opened from the Groups list that has no place of its own in the rail starts with "‹ Back to Groups", a muted link with a chevron. A page that is in the rail has no back link. Android shows the same line as its top-bar back arrow.
+- **Empty states:** one muted sentence saying what belongs here and how to add it, with an Add button only where the person may add (`EmptyState`). When the page already has its Add button above the list, the sentence says what to add ("No entries yet. Add a measurement, a glass of water or a night of sleep."). A bare "No entries yet." is not used. No picture, no emoji.
 - **Loading:** a still skeleton, never zeros. **Offline:** queued is not saved.
 - **Dialogs and sheets:** scroll as a whole; Save is never covered by the keyboard; focus returns where it was.
 - **Displays are screens, not people:** a TV or wall panel never gets points, a location or a chat of its own.
