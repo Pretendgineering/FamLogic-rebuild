@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	export_ "github.com/pretendgineering/famlogic/server/internal/export"
 	"github.com/pretendgineering/famlogic/server/internal/policy"
 )
 
@@ -105,6 +106,8 @@ type matrixServer struct {
 	group  string
 	tokens map[string]string // by who
 	member map[string]string // membership ids by who
+	lake   string            // the other group's id
+	admin  string
 }
 
 func startMatrix(t *testing.T) *matrixServer {
@@ -144,7 +147,7 @@ func startMatrix(t *testing.T) *matrixServer {
 	must(code, b, "setup")
 	var su struct{ Token, GroupId string }
 	_ = json.Unmarshal(b, &su)
-	m := &matrixServer{base: base, group: su.GroupId, tokens: map[string]string{"admin": su.Token}, member: map[string]string{}}
+	m := &matrixServer{base: base, group: su.GroupId, tokens: map[string]string{"admin": su.Token}, member: map[string]string{}, admin: su.Token}
 	join := func(who, preset string) {
 		code, b := call(t, "POST", base+"/v1/groups/"+su.GroupId+"/invitations", su.Token, map[string]any{"preset": preset})
 		must(code, b, "invite "+who)
@@ -164,6 +167,7 @@ func startMatrix(t *testing.T) *matrixServer {
 	join("denied", "adult")
 	join("granted", "friend")
 	join("suspended", "adult")
+	join("keeper", "adult")
 	code, b = call(t, "GET", base+"/v1/groups/"+su.GroupId+"/members", su.Token, nil)
 	must(code, b, "members")
 	var ml struct {
@@ -176,15 +180,13 @@ func startMatrix(t *testing.T) *matrixServer {
 	for _, x := range ml.Members {
 		m.member[x.DisplayName] = x.MembershipId
 	}
-	over := func(who, area, action, state string) {
-		code, b := call(t, "POST", base+"/v1/groups/"+su.GroupId+"/members/"+m.member[who]+"/overrides", su.Token, map[string]string{"area": area, "action": action, "state": state})
-		if code != 200 && code != 201 && code != 204 {
-			code, b = call(t, "PUT", base+"/v1/groups/"+su.GroupId+"/members/"+m.member[who]+"/overrides", su.Token, map[string]string{"area": area, "action": action, "state": state})
-		}
-		must(code, b, "override "+who)
-	}
+	over := func(who, area, action, state string) { m.override(t, who, area, action, state) }
 	over("denied", "safety", "view", "deny")
 	over("granted", "meals", "view", "allow")
+	over("granted", "board", "view", "allow") // making a board needs seeing boards as well
+	over("granted", "board", "create_shared", "allow")
+	over("granted", "board", "create_personal", "allow") // a new board starts as the maker's own
+	over("denied", "trips", "create_shared", "deny")
 	code, b = call(t, "PUT", base+"/v1/groups/"+su.GroupId+"/members/"+m.member["suspended"]+"/suspension", su.Token, map[string]any{"suspended": true, "confirmed": true})
 	must(code, b, "suspend")
 
@@ -204,6 +206,7 @@ func startMatrix(t *testing.T) *matrixServer {
 	code, b = call(t, "DELETE", base+"/v1/groups/"+su.GroupId+"/membership", l.Token, nil)
 	must(code, b, "leave cedar")
 	m.tokens["lake"] = l.Token
+	m.lake = lake.GroupId
 	return m
 }
 
@@ -356,6 +359,11 @@ func TestAPrivateTransactionIsTheOwnersAlone(t *testing.T) {
 	if code != 200 && code != 201 {
 		t.Fatalf("transaction: %d %s", code, b)
 	}
+	var tx struct{ Id string }
+	_ = json.Unmarshal(b, &tx)
+	if tx.Id == "" || acct.Id == "" {
+		t.Fatalf("no ids came back: %s", b)
+	}
 	reads := []string{"ledger/accounts", "ledger/transactions", "ledger/transactions?accountId=" + acct.Id, "ledger/budgets", "ledger/goals", "ledger/bills", "ledger/pays", "ledger/subscriptions", "ledger/categories", "household-bills", "household-bills/forecast", "feed/activity", "changes"}
 	search := m.base + "/v1/search?q=" + secret
 	suggest := m.base + "/v1/search/suggest?q=Zzq"
@@ -365,6 +373,9 @@ func TestAPrivateTransactionIsTheOwnersAlone(t *testing.T) {
 		if _, b := call(t, "GET", url(p), owner, nil); strings.Contains(string(b), secret) || strings.Contains(string(b), account) {
 			found = true
 		}
+	}
+	if _, b := call(t, "GET", url("changes?after=0&limit=200"), owner, nil); !strings.Contains(string(b), tx.Id) {
+		t.Fatalf("the owner's own change feed does not name the transaction, so the feed checks below would prove nothing: %s", b)
 	}
 	if !found {
 		t.Fatal("the owner could not see their own transaction; the checks below would prove nothing")
@@ -383,13 +394,62 @@ func TestAPrivateTransactionIsTheOwnersAlone(t *testing.T) {
 				t.Errorf("%s found the owner's private record through %s: %s", who, u, b)
 			}
 		}
-		// The change feed is how a client keeps its copy up to date; it must not carry the record either.
-		if _, b := call(t, "GET", url("changes?since=0"), tok, nil); strings.Contains(string(b), secret) || strings.Contains(string(b), account) {
-			t.Errorf("%s was sent the owner's private record in the change feed", who)
+		// The change feed is how a client keeps its copy up to date; it must not name the record either, not even
+		// its id, which would tell a member that something private exists.
+		if _, b := call(t, "GET", url("changes?after=0&limit=200"), tok, nil); strings.Contains(string(b), tx.Id) || strings.Contains(string(b), acct.Id) {
+			t.Errorf("%s was told in the change feed that the owner's private record exists", who)
+		}
+	}
+	// An export is another way out of the server. Budget and Health are locked, and each person's holds their own.
+	export := func(token, password string) (int, []byte) {
+		body := map[string]any{"modules": []string{"budget", "health"}}
+		if password != "" {
+			body["password"] = password
+		}
+		return call(t, "POST", url("exports"), token, body)
+	}
+	if code, _ := export(owner, ""); code != 400 {
+		t.Errorf("an export of Budget and Health without a password: %d", code)
+	}
+	const lock = "a long quiet password"
+	code, zipped := export(owner, lock)
+	if code != 200 {
+		t.Fatalf("the owner's locked export: %d %s", code, zipped)
+	}
+	files, err := export_.ReadLocked(zipped, lock)
+	if err != nil || !strings.Contains(string(files["budget/transactions.csv"]), secret) {
+		t.Fatalf("the owner's export does not hold their own transaction (%v), so the checks below prove nothing", err)
+	}
+	for _, who := range []string{"admin", "teenager", "older_child", "younger_child", "grandparent", "friend", "denied", "granted"} {
+		code, zipped := export(m.tokens[who], lock)
+		if code != 200 {
+			continue // a member who cannot export Budget at all holds nothing to leak
+		}
+		files, err := export_.ReadLocked(zipped, lock)
+		if err != nil {
+			t.Errorf("%s: %v", who, err)
+			continue
+		}
+		for name, b := range files {
+			if strings.Contains(string(b), secret) || strings.Contains(string(b), account) {
+				t.Errorf("%s's export holds the owner's private record in %s", who, name)
+			}
 		}
 	}
 	// Someone in another group never sees it either.
 	if _, b := call(t, "GET", search, m.tokens["lake"], nil); strings.Contains(string(b), secret) {
 		t.Error("someone in another group found the record")
 	}
+}
+
+// override sets one member's override for one grant, as the Group Admin.
+func (m *matrixServer) override(t *testing.T, who, area, action, state string) {
+	t.Helper()
+	for _, method := range []string{"POST", "PUT"} {
+		code, _ := call(t, method, m.base+"/v1/groups/"+m.group+"/members/"+m.member[who]+"/overrides", m.admin, map[string]string{"area": area, "action": action, "state": state})
+		if code == 200 || code == 201 || code == 204 {
+			return
+		}
+	}
+	t.Fatalf("could not set the override for %s", who)
 }

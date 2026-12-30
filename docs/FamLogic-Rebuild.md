@@ -3319,7 +3319,7 @@ Clients: W web/PWA · A FamLogic Android · L Launcher (personal modes) · D sha
 - [ ] Plan a shared dinner. No individual health entry appears without an authorized logging action.
 - [ ] An authorized planner sees a required peanut exclusion and a potential recipe conflict without seeing the underlying diagnosis. An unknown sauce remains unverified. Without Steward the planner can still check meals and filter recipes. An unapproved display reveals no private restriction. (IDEA-125)
 
-**Dinner poll sets servings (S22 task 12, Proposed engineering choices; IDEA-128).** When a "Who's home for dinner?" poll on a planned meal has closed, the person who may edit the meal plan can send the result to "This meal's servings": the number of people who chose the option they pick becomes the meal's servings (at least one), and nothing else about the meal changes. It is a deliberate step, once per poll, and is refused when the answers are hidden. It is not automatic, because it changes planned data. Not built: an automatic daily poll.
+**Dinner poll sets servings (S22 task 12, Proposed engineering choices; IDEA-128).** When a "Who's home for dinner?" poll on a planned meal has closed, the person who may edit the meal plan can send the result to "This meal's servings": the number of people who chose the option they pick becomes the meal's servings (at least one), and nothing else about the meal changes. It is a deliberate step, once per poll, and is refused when the answers are hidden. It is not automatic, because it changes planned data. **Daily poll (S22 task 22, Proposed engineering choices; IDEA-128).** A planner can turn on an optional daily poll, off by default: from an ask hour until a close hour (default 08:00 and 15:00, in the home time zone of the person who turned it on) the day's Dinner meal has one "Who's home for dinner?" poll (Home or Not home), made as that person, once per meal, and never for a meal added after the close hour. It sends no notice yet.
 
 <a id="area-recipes"></a>
 #### Recipes
@@ -4868,6 +4868,8 @@ Use a configurable home time zone by default with an optional travel mode. Show 
 Acceptance example: Two children sharing a display see distinct labels, icons and colors. A time zone change does not shift the home schedule unless travel mode is chosen.
 
 **Extended 13 December 2026 (IDEA-223).** A gentle sunrise on bedside Launcher tablets where brightness control is supported, plus “OK to wake” colour cues for small children, always paired with a non-colour cue (icon, shape or sound). Tested on real hardware.
+
+**Built in S25 task 19 (Proposed engineering choices):** the gentle sunrise is a switch under Settings, This device on the launcher, **off unless someone turns it on** (not offered on a shared screen). While it is on, from the "nearly time" to the wake time of the Wake Up Clock schedule for the person signed in on the tablet, the launcher's own window brightens smoothly from very dim to full and the tablet stays awake. It changes only that window's brightness, never the system setting, and gives it back as soon as the ramp ends, the switch goes off or the launcher leaves the screen. It uses the schedule the tablet already holds, so it keeps going with no signal, and it reads nothing but the clock. The existing OK to wake colours keep their words and symbols (never colour alone). Not built or not proven: a line that says so on a tablet that ignores window brightness, and everything on real hardware.
 
 [Decision finder](#decisions)
 
