@@ -38,7 +38,7 @@ fun SnoozePanel(s: SnoozeState, model: TasksModel, zone: java.time.ZoneId = java
             FamButton("Cancel snooze", { model.cancelSnooze(m.id) }, kind = ButtonKind.Secondary)
         }
         if (s.editing) {
-            FamText("Shown in my list", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            FamText("Shown in my list", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             for (sc in SnoozeShortcuts.ALL) {
                 org.famlogic.core.ui.FamCheckLine(sc.id in s.picked, { model.togglePicked(sc.id) }, sc.label, text = sc.label)
             }

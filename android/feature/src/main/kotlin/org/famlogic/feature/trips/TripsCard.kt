@@ -105,7 +105,7 @@ private fun TripList(model: TripsModel, s: TripsState) {
 
 @Composable
 private fun Confirm(title: String, about: String, yes: String, onYes: () -> Unit, onCancel: () -> Unit) {
-    FamText(title, weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText(title, style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     FamText(about)
     FlowRowOf { FamButton(yes, onYes); FamButton("Cancel", onCancel, kind = ButtonKind.Secondary) }
 }
@@ -119,7 +119,7 @@ private fun FlowRowOf(content: @Composable () -> Unit) =
 private fun TripForm(model: TripsModel, s: TripsState, e: TripEditing) {
     val f = e.form
     val c = Fam.colors
-    FamText(if (e.existing == null) "Plan a trip" else "Trip details", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText(if (e.existing == null) "Plan a trip" else "Trip details", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     FamField("Name", f.name, { model.editTrip(f.copy(name = it.take(120))) })
     FamField("Where to", f.destination, { model.editTrip(f.copy(destination = it.take(120))) })
     FamDateTimeField("First day", f.start, { model.editTrip(f.copy(start = it)) }, dateOnly = true)
@@ -141,7 +141,7 @@ private fun TripForm(model: TripsModel, s: TripsState, e: TripEditing) {
 private fun StopForm(model: TripsModel, s: TripsState, e: StopEditing) {
     val f = e.form
     val open = s.open
-    FamText(if (e.existing == null) "Add a stop" else "Change this stop", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText(if (e.existing == null) "Add a stop" else "Change this stop", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     FamText("What kind", weight = FontWeight.SemiBold)
     for (k in StopKind.values()) FamChoice(k.label, f.kind == k, { model.editStop(f.copy(kind = k)) })
     FamField("Title", f.title, { model.editStop(f.copy(title = it.take(120))) })
@@ -165,7 +165,7 @@ private fun StopForm(model: TripsModel, s: TripsState, e: StopEditing) {
 @Composable
 private fun BookingForm(model: TripsModel, s: TripsState, e: BookingEditing) {
     val f = e.form
-    FamText(if (e.existing == null) "Add a booking" else "Change this booking", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText(if (e.existing == null) "Add a booking" else "Change this booking", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     FamText("What kind", weight = FontWeight.SemiBold)
     for (k in BookingKind.values()) FamChoice(k.label, f.kind == k, { model.editBooking(f.copy(kind = k)) })
     FamField("Title", f.title, { model.editBooking(f.copy(title = it.take(120))) })
@@ -199,7 +199,7 @@ private fun TripView(model: TripsModel, s: TripsState, t: Trip, polls: org.famlo
         FamButton("Remove trip", model::askRemove, kind = ButtonKind.Secondary)
     }
 
-    FamText("Packing lists", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText("Packing lists", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     if (s.packing.isEmpty()) FamText(TripWords.NO_PACKING, style = FamTextStyle.Hint, color = c.muted)
     for (p in s.packing) FamText("${p.title}. Find it under Tasks, then Checklists.", style = FamTextStyle.Hint, color = c.muted)
     if (s.templates.isEmpty()) FamText(TripWords.NO_TEMPLATES, style = FamTextStyle.Hint, color = c.muted)
@@ -213,7 +213,7 @@ private fun TripView(model: TripsModel, s: TripsState, t: Trip, polls: org.famlo
         FamButton("Make the list", model::startPacking, enabled = s.packTemplate.isNotEmpty() && !s.busy)
     }
 
-    FamText("Calendar", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText("Calendar", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     if (t.calendar != null) {
         FamText(TripWords.CALENDAR_ON, style = FamTextStyle.Hint, color = c.muted)
         FamButton("Take off the calendar", model::takeOffCalendar, kind = ButtonKind.Secondary, enabled = !s.busy)
@@ -226,13 +226,13 @@ private fun TripView(model: TripsModel, s: TripsState, t: Trip, polls: org.famlo
     }
 
     if (polls != null) {
-        FamText("Votes", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Votes", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         FamText("Ask the ${if (t.audience.kind == TaskAudience.Kind.everyone) "group" else "travelers"} to choose, for example where to go. Only the people who can see the trip can see or answer a vote.", style = FamTextStyle.Hint, color = c.muted)
         LaunchedEffect(t.id) { polls.open(model.groupId.orEmpty(), t.id) }
         org.famlogic.feature.polls.PollsBlock(polls, s.members.associate { it.membershipId to it.displayName })
     }
 
-    FamText("Bookings", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText("Bookings", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     FamText(TripWords.bookingBlurb(mine, model.named(t.owner)), style = FamTextStyle.Hint, color = c.muted)
     if (s.bookings.isEmpty()) FamText("No bookings you can see.", style = FamTextStyle.Hint, color = c.muted)
     for (b in s.bookings) BookingRow(model, b)
@@ -277,7 +277,7 @@ private fun Days(model: TripsModel, s: TripsState, t: Trip) {
                 .padding(Fam.space(2)),
             verticalArrangement = Arrangement.spacedBy(Fam.space(2)),
         ) {
-            FamText(TripWords.day(g.day), weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            FamText(TripWords.day(g.day), style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             if (g.stops.isEmpty()) FamText("Nothing planned.", style = FamTextStyle.Hint, color = c.muted)
             for (st in g.stops) StopChip(model, st, dragging == st.id, over == "stop|${st.id}", bounds,
                 onStart = { dragging = st.id }, onOver = { over = it }, onEnd = { target ->

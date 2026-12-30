@@ -30,7 +30,7 @@ fun VetVisitForm(model: VetVisitModel, onRecorded: () -> Unit) {
     val s by model.state.collectAsState()
     val f = s.form
     val c = Fam.colors
-    FamText("Record a vet visit", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText("Record a vet visit", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
     FamField("What happened", f.note, { model.edit(f.copy(note = it.take(400))) }, singleLine = false)
     if (s.contacts.isNotEmpty()) {

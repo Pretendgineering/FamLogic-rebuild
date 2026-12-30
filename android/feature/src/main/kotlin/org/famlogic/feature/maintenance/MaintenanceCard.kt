@@ -138,7 +138,7 @@ fun MaintenanceCard(model: MaintenanceModel) {
                     FamButton("Bring back", { model.setArchived(a, false) }, kind = ButtonKind.Secondary, modifier = Modifier.semantics { contentDescription = "Bring back ${a.name}" })
                 }
                 s.library?.let { lib ->
-                    FamText("All documents", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                    FamText("All documents", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
                     FamField("Search all documents", s.libQuery, model::typeLibQuery)
                     FamButton("Search", { model.showLibrary() }, kind = ButtonKind.Secondary, modifier = Modifier.semantics { contentDescription = "Search all documents now" })
                     if (lib.isEmpty()) FamText("No documents match.", style = FamTextStyle.Hint, color = c.muted)

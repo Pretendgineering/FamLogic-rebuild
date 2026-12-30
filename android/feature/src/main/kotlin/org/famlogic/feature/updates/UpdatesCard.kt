@@ -81,7 +81,7 @@ fun UpdatesCard(updates: AppUpdates, onClose: () -> Unit) {
             UpdateState.Checking -> FamText(UpdatesWords.CHECKING)
             is UpdateState.UpToDate -> FamText(UpdatesWords.upToDate(s.versionName))
             is UpdateState.Available -> {
-                FamText(UpdatesWords.available(s.offer.versionName), weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                FamText(UpdatesWords.available(s.offer.versionName), style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
                 s.notes?.let { FamText(it) }
                 if (s.managedBy == null) {
                     FamButton("Update", { scope.launch { updates.actions.update() } })

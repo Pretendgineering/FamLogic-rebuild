@@ -75,7 +75,7 @@ fun TimersPanel(model: TimersModel, now: () -> Instant = { Instant.now() }, tick
 private fun TimerCard(t: Timer, s: TimersState, model: TimersModel, now: Instant) {
     val c = Fam.colors
     val digits = if (t.kind == Timer.Kind.timer) TimerClock.clock(TimerClock.secsLeft(t, now)) else TimerClock.stopwatch(TimerClock.elapsed(t, now))
-    FamText(t.name, weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText(t.name, style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     FamText(
         listOfNotNull(
             TimerClock.stateWords[t.state], "Shown to the group".takeIf { t.audience == Timer.Audience.group },

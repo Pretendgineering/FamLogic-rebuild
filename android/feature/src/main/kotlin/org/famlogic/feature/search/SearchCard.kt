@@ -32,7 +32,7 @@ fun SearchCard(model: SearchModel, groups: List<GroupMembership>, onClose: () ->
     val s by model.state.collectAsState()
     val c = Fam.colors
     Column(verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
-        FamText("Search", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Search", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         FamField("Look for", s.text, model::typed)
         if (s.suggestions.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
             for (g in s.suggestions) FamButton(g, { model.run(g) }, kind = ButtonKind.Secondary)
@@ -57,7 +57,7 @@ fun SearchCard(model: SearchModel, groups: List<GroupMembership>, onClose: () ->
         if (s.ran.isNotEmpty()) {
             if (s.hits.isEmpty()) FamText("Nothing found for \"${s.ran}\".", style = FamTextStyle.Hint, color = c.muted)
             for (sec in SearchWords.sections(s.hits, model.labels)) {
-                FamText("${sec.label} (${s.counts[sec.module] ?: sec.hits.size})", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                FamText("${sec.label} (${s.counts[sec.module] ?: sec.hits.size})", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
                 for (h in sec.hits) {
                     FamButton(h.title, { onOpen(h) }, kind = ButtonKind.Secondary)
                     if (!h.snippet.isNullOrEmpty() && h.snippet != h.title) FamText(h.snippet!!, style = FamTextStyle.Hint, color = c.muted)
@@ -70,7 +70,7 @@ fun SearchCard(model: SearchModel, groups: List<GroupMembership>, onClose: () ->
             }
         } else {
             if (s.saved.isNotEmpty()) {
-                FamText("Saved searches", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                FamText("Saved searches", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
                 for (t in s.saved) {
                     FamButton(t.name ?: t.text, { model.rerun(t) }, kind = ButtonKind.Secondary)
                     FamText(t.text, style = FamTextStyle.Hint, color = c.muted)
@@ -78,7 +78,7 @@ fun SearchCard(model: SearchModel, groups: List<GroupMembership>, onClose: () ->
                 }
             }
             if (s.recent.isNotEmpty()) {
-                FamText("Recent", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                FamText("Recent", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
                 for (t in s.recent) FamButton(t.text, { model.rerun(t) }, kind = ButtonKind.Secondary)
                 FamButton("Clear recent searches", model::clearRecent, kind = ButtonKind.Secondary)
             }

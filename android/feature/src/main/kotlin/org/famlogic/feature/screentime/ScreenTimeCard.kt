@@ -61,7 +61,7 @@ fun ScreenTimeCard(model: ScreenTimeModel, isGroupAdmin: Boolean) {
         else -> {
             FamText("Screen time", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             if (s.requests.isNotEmpty()) {
-                FamText("Waiting for an answer", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                FamText("Waiting for an answer", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
                 for (r in s.requests) FamCard {
                     FamText("${s.who(r.subjectId)} asks ${ScreenTimeWords.requestWords(r)}", weight = FontWeight.SemiBold)
                     if (!r.note.isNullOrEmpty()) FamText("\"${r.note}\"", style = FamTextStyle.Hint, color = c.muted)
@@ -71,7 +71,7 @@ fun ScreenTimeCard(model: ScreenTimeModel, isGroupAdmin: Boolean) {
                     }
                 }
             }
-            FamText("Devices", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            FamText("Devices", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             when {
                 !s.loaded -> FamSkeleton(lines = 3)
                 s.devices.isEmpty() -> FamText("No devices yet. Add a child's phone or tablet to choose which apps it may open, and when.", style = FamTextStyle.Hint, color = c.muted)
@@ -134,13 +134,13 @@ private fun RulesForm(model: ScreenTimeModel, r: org.famlogic.core.screentime.Ru
         FamField("Most minutes of apps a day, all together (0 for no limit)", r.dailyMinutes, { model.editRules(r.copy(dailyMinutes = it.filter(Char::isDigit).take(4))) }, keyboardType = KeyboardType.Number)
         FamField("Always open (names, separated by commas)", r.essentials, { model.editRules(r.copy(essentials = it)) })
 
-        FamText("Bedtime", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Bedtime", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         FamChoice("Close apps at bedtime", r.bedEnabled, { model.editRules(r.copy(bedEnabled = !r.bedEnabled)) })
         FamField("Bedtime from", r.bedStart, { model.editRules(r.copy(bedStart = it)) })
         FamField("Bedtime until", r.bedEnd, { model.editRules(r.copy(bedEnd = it)) })
         FamField("Wind down for (minutes)", r.windDown, { model.editRules(r.copy(windDown = it.filter(Char::isDigit).take(3))) }, keyboardType = KeyboardType.Number)
 
-        FamText("School hours", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("School hours", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         FamChoice("Close apps in school hours", r.schoolEnabled, { model.editRules(r.copy(schoolEnabled = !r.schoolEnabled)) })
         org.famlogic.core.ui.FamChoiceRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(1))) {
             ScreenTimeWords.weekdays.forEachIndexed { i, name -> FamChoice(name, i in r.schoolDays, { model.editRules(r.copy(schoolDays = if (i in r.schoolDays) r.schoolDays - i else r.schoolDays + i)) }) }
@@ -149,7 +149,7 @@ private fun RulesForm(model: ScreenTimeModel, r: org.famlogic.core.screentime.Ru
         FamField("School until", r.schoolEnd, { model.editRules(r.copy(schoolEnd = it)) })
         FamField("Still open in school hours (names, separated by commas)", r.schoolAllow, { model.editRules(r.copy(schoolAllow = it)) })
 
-        FamText("Apps", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Apps", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         r.apps.forEachIndexed { i, a ->
             val name = a.label.ifEmpty { a.app }.ifEmpty { "New app" }
             FamText(name, weight = FontWeight.SemiBold)

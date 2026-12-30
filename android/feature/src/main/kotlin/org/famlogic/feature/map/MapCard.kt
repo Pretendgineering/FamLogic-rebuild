@@ -49,7 +49,7 @@ fun MapCard(model: MapModel, phone: PhoneLocation = NoPhoneLocation) {
         if (active && phone.allowed) while (true) { model.report(phone.fix()); delay(60_000) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
-        FamText("Map", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Map", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
         if (s.note.isNotEmpty()) FamBanner(BannerKind.Info, s.note)
 
@@ -66,7 +66,7 @@ fun MapCard(model: MapModel, phone: PhoneLocation = NoPhoneLocation) {
         val points = s.places.mapNotNull { pl -> pl.centre?.let { org.famlogic.core.map.MapPoint(it.lat, it.lng, pl.name) } } + s.people.mapNotNull { p -> p.position?.let { org.famlogic.core.map.MapPoint(it.lat, it.lng, model.name(p.membershipId)) } }
         if (tiles != null && points.isNotEmpty()) MapPicture(points, tiles.tileUrl, tiles.attribution)
 
-        FamText("Sharing with me", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Sharing with me", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         if (s.loaded && s.people.isEmpty()) FamText("No people sharing with you yet.", style = FamTextStyle.Hint, color = c.muted)
         for (p in s.people) {
             FamText(model.name(p.membershipId), weight = FontWeight.SemiBold)
@@ -76,7 +76,7 @@ fun MapCard(model: MapModel, phone: PhoneLocation = NoPhoneLocation) {
 
         s.draft?.let { d -> Sharing(model, d, phone) }
 
-        FamText("Places", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Places", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         if (s.loaded && s.places.isEmpty()) FamText("No saved places yet.", style = FamTextStyle.Hint, color = c.muted)
         for (pl in s.places) {
             FamText(pl.name, weight = FontWeight.SemiBold)
@@ -115,7 +115,7 @@ private fun PrivateZones(model: MapModel, phone: PhoneLocation) {
     val s by model.state.collectAsState()
     val scope = rememberCoroutineScope()
     val c = Fam.colors
-    FamText("Private zones", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText("Private zones", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     FamText("Inside a private zone, people see less of you than you normally share. Only you can see this list. Where zones overlap, the most private one applies.", style = FamTextStyle.Hint, color = c.muted)
     if (s.loaded && s.zones.isEmpty()) FamText("No private zones yet.", style = FamTextStyle.Hint, color = c.muted)
     for (z in s.zones) {
@@ -150,7 +150,7 @@ private fun Sharing(model: MapModel, d: LocationSettings, phone: PhoneLocation) 
     val scope = rememberCoroutineScope()
     val set = s.settings
     val c = Fam.colors
-    FamText("My sharing", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText("My sharing", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     if (set != null) FamText(MapWords.sharingLine(set, s.viewers.size), style = FamTextStyle.Hint, color = c.muted)
     FamChoice("Share my position with this group", d.enabled, { model.draft { it.copy(enabled = !it.enabled) } })
     if (d.enabled) {
@@ -182,7 +182,7 @@ private fun Sharing(model: MapModel, d: LocationSettings, phone: PhoneLocation) 
         }
     }
     if (set?.sharing == true) {
-        FamText("Who can see me now", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Who can see me now", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         if (s.viewers.isEmpty()) FamText("Nobody.", style = FamTextStyle.Hint, color = c.muted)
         for (v in s.viewers) FamText("${model.name(v.membershipId)} ${MapWords.precisionWords(v.precision.value)}")
     }
