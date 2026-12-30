@@ -32770,6 +32770,84 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /v1/groups/{groupId}/privacy-checkup:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getPrivacyCheckup
+      summary: The yearly privacy check-up, built fresh from my settings
+      description: Who can see what about me, in plain words, with the screen that changes each line. It reads only my own choices and changes nothing.
+      tags: [map]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The check-up.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivacyCheckup'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/privacy-checkup/done:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: finishPrivacyCheckup
+      summary: Say I have been through it
+      description: It is not offered again for a year.
+      tags: [map]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The check-up after finishing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivacyCheckup'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/privacy-zones:
     parameters:
       - name: groupId
@@ -38275,6 +38353,29 @@ components:
         by:
           type: string
           description: The carer who added it. Left out when the person made it.
+        links:
+          type: array
+          items:
+            type: string
+          description: Ids of my own readings and doses tied to this episode. Left out when none, and never in a carer's view.
+        linked:
+          type: array
+          items:
+            $ref: '#/components/schemas/HealthIllnessLink'
+          description: What each link is now, as typed. Left out when none, and never in a carer's view.
+    HealthIllnessLink:
+      type: object
+      required: [id, kind, day, text]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [reading, dose]
+        day:
+          type: string
+        text:
+          type: string
     HealthIllnessList:
       type: object
       required: [illnesses]
@@ -38299,6 +38400,11 @@ components:
             $ref: '#/components/schemas/HealthIllnessLine'
         changeId:
           type: string
+        links:
+          type: array
+          items:
+            type: string
+          description: Ids of my own readings and doses to tie to this episode.
     EditHealthIllnessRequest:
       type: object
       required: [baseRevision, changeId]
@@ -38318,6 +38424,11 @@ components:
             $ref: '#/components/schemas/HealthIllnessLine'
         changeId:
           type: string
+        links:
+          type: array
+          items:
+            type: string
+          description: Replaces the links; an empty list takes them all off.
     ProfileSection:
       type: object
       required: [id, profileId, revision, kind, title, fields, audience, sensitive, owner, updatedAt]
@@ -42321,6 +42432,9 @@ components:
         scheduled:
           type: boolean
           description: True while that time is still ahead. Only the author sees a scheduled notice, and posted is the time it goes out.
+        escalateTo:
+          type: string
+          description: "Membership id of the adult the author asked to be told, once, if people still have not acknowledged after the deadline. Filled only for the notice's author."
     BoardNoticeList:
       type: object
       required: [notices, canInteract]
@@ -42376,6 +42490,9 @@ components:
           type: string
           format: date-time
           description: Hold the notice back until this time, which must be in the future and within a year. Left out, it goes out now. When it goes out, people who can read the board are told about it unless notify is false. An expiry or acknowledgement deadline must come after it.
+        escalateTo:
+          type: string
+          description: "Membership id of an adult in the group, other than me, to be told once if people still have not acknowledged after the deadline. Needs an acknowledgement deadline."
     CalendarShareRule:
       type: object
       required: [member]
@@ -45935,6 +46052,41 @@ components:
       required: [results]
       properties:
         results: {type: array, items: {$ref: '#/components/schemas/MapSearchResult'}}
+    PrivacyCheckup:
+      type: object
+      required: [sections, lastDoneAt, due]
+      properties:
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrivacyCheckupSection'
+        lastDoneAt:
+          type: string
+          description: When I last finished one, or empty.
+        due:
+          type: boolean
+          description: True when none was finished in the last year.
+    PrivacyCheckupSection:
+      type: object
+      required: [id, title, items]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrivacyCheckupItem'
+    PrivacyCheckupItem:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+        where:
+          type: string
+          description: The screen that changes it, for example map:sharing, map:zones, map:history, map:journeys or safety:contacts.
     PrivacyZone:
       type: object
       required: [id, name, lat, lng, radiusM, mode, status, until]

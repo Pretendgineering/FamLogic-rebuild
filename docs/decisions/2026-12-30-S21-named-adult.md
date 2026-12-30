@@ -1,0 +1,1 @@
+| 2026-12-30 | A notice with an acknowledgement deadline may name one adult to be told once, with the title and no names, if people are still waiting after it passes. The adult is any other member who may post shared notices, so the permission decides, not an age. Proposed (coordinator's pick); Taylor has not confirmed. | [S21 task 26](status/S21-feed-board.md) |
