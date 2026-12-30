@@ -15,6 +15,17 @@ settings:
     storage: server
     sync: eligible clients
     reset: off, nobody sees that I am away on the people list (XC-DAYPROFILES)
+  - key: calendar.other_groups
+    label: Show my other groups on this calendar
+    type: boolean
+    default: false
+    scope: membership
+    readableBy: self
+    changeableBy: self
+    adminLockable: false
+    storage: server
+    sync: eligible clients
+    reset: off, this calendar shows only this group's events (S17 task 27)
   - key: display.clock_style
     label: Clock style
     type: enum
