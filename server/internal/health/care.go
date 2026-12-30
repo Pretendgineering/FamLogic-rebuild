@@ -423,6 +423,9 @@ func (s *Service) ReadFor(ctx context.Context, a Actor, subject string) (CareRec
 		for i := range out.Appointments {
 			out.Appointments[i].FollowUp = "" // a reminder is the person's own
 		}
+		for i := range out.Illnesses {
+			out.Illnesses[i].Links, out.Illnesses[i].Linked = nil, nil // a reading or dose is its own section
+		}
 		sortAppointments(out.Appointments)
 		sortIllnesses(out.Illnesses)
 	}

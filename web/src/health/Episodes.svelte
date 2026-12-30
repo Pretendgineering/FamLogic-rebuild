@@ -24,6 +24,8 @@
   let started = $state('');
   let ended = $state('');
   let log = $state<HealthIllnessLine[]>([]);
+  let links = $state<string[]>([]);
+  let options = $state<{ id: string; kind: string; day: string; text: string }[]>([]);
   let picked = $state<Record<string, boolean>>({});
   let sheet = $state<HealthIllness[] | null>(null);
 
@@ -55,13 +57,37 @@
     started = i?.started ?? today();
     ended = i?.ended ?? '';
     log = i ? i.log.map((l) => ({ ...l })) : [];
+    links = i?.links ? [...i.links] : [];
+    void loadOptions(i);
+  }
+
+  // The person's own recent readings and doses, to tie to the episode instead of typing them again. Those already
+  // linked stay on the list even when they are older.
+  async function loadOptions(i: HealthIllness | null) {
+    const out: { id: string; kind: string; day: string; text: string }[] = [];
+    try {
+      const es = (await api.healthEntries(group.groupId, { kind: 'measure', limit: 30 })).entries;
+      for (const e of es) out.push({ id: e.id, kind: 'reading', day: e.at.slice(0, 10), text: `${(e.metric ?? '').replace(/_/g, ' ')} ${e.value} ${e.unit}`.trim() });
+      const meds = (await api.healthMedicines(group.groupId)).medicines;
+      for (const m of meds.slice(0, 10)) {
+        const ds = (await api.healthDoses(group.groupId, m.id)).doses.slice(0, 10);
+        for (const d of ds) out.push({ id: d.id, kind: 'dose', day: d.at.slice(0, 10), text: `${m.name}, ${d.outcome}` });
+      }
+    } catch {
+      // The list is a convenience; saving without it still works.
+    }
+    for (const l of i?.linked ?? []) if (!out.some((o) => o.id === l.id)) out.push({ id: l.id, kind: l.kind, day: l.day, text: l.text });
+    options = out.sort((a, b) => (a.day < b.day ? 1 : -1));
+  }
+  function toggleLink(id: string, on: boolean) {
+    links = on ? [...links, id] : links.filter((x) => x !== id);
   }
   async function save() {
     busy = 'save';
     const lines = log.map((l) => ({ day: l.day, text: l.text.trim() })).filter((l) => l.text);
     try {
-      if (editing) await api.editHealthIllness(group.groupId, editing.id, { title: title.trim(), started, ended, log: lines, baseRevision: editing.revision, changeId: newChangeId() });
-      else await api.addHealthIllness(group.groupId, { title: title.trim(), started, ended, log: lines, changeId: newChangeId() });
+      if (editing) await api.editHealthIllness(group.groupId, editing.id, { title: title.trim(), started, ended, log: lines, links, baseRevision: editing.revision, changeId: newChangeId() });
+      else await api.addHealthIllness(group.groupId, { title: title.trim(), started, ended, log: lines, links, changeId: newChangeId() });
       open = false;
       await load();
     } catch (e) {
@@ -106,6 +132,9 @@
           {#if i.log.length}
             <dl>{#each i.log as l, k (k)}<dt>{l.day}</dt><dd>{l.text}</dd>{/each}</dl>
           {/if}
+          {#if i.linked?.length}
+            <dl aria-label="Linked readings and doses">{#each i.linked as l (l.id)}<dt>{l.day}</dt><dd>{l.text}</dd>{/each}</dl>
+          {/if}
           {#if i.by}<p class="quiet">Added by {named(i.by)}</p>{/if}
           <div class="acts">
             {#if !i.by}<Button variant="secondary" onclick={() => start(i)}>Change {i.title}</Button>{/if}
@@ -125,6 +154,7 @@
         <h2>{i.title}</h2>
         <p>{i.started}{i.ended ? ` to ${i.ended}` : ', still going'}</p>
         <dl>{#each i.log as l, k (k)}<dt>{l.day}</dt><dd>{l.text}</dd>{/each}</dl>
+        {#if i.linked?.length}<dl>{#each i.linked as l (l.id)}<dt>{l.day}</dt><dd>{l.text}</dd>{/each}</dl>{/if}
       </section>
     {/each}
   </div>
@@ -147,6 +177,14 @@
       {/each}
       <div><Button variant="secondary" onclick={() => (log = [...log, { day: today(), text: '' }])}>+ Add a note</Button></div>
     </div>
+    {#if options.length > 0}
+      <fieldset class="f">
+        <legend>Tie readings and doses to this episode</legend>
+        {#each options as o (o.id)}
+          <label class="check"><input type="checkbox" checked={links.includes(o.id)} onchange={(e) => toggleLink(o.id, e.currentTarget.checked)} /> <span>{o.day}: {o.text}</span></label>
+        {/each}
+      </fieldset>
+    {/if}
     {#snippet actions()}
       <Button disabled={!title.trim() || !started || busy === 'save'} onclick={() => void save()}>Save</Button>
       <Button variant="secondary" onclick={() => (open = false)}>Cancel</Button>

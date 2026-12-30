@@ -91,7 +91,32 @@ func apiIllness(i health.Illness) HealthIllness {
 	for _, l := range i.Log {
 		log = append(log, HealthIllnessLine{Day: l.On, Text: l.Text})
 	}
-	return HealthIllness{Id: i.ID, Revision: i.Revision, Title: i.Title, Started: i.Started, Ended: i.Ended, Log: log, By: optional(i.By)}
+	return HealthIllness{Id: i.ID, Revision: i.Revision, Title: i.Title, Started: i.Started, Ended: i.Ended, Log: log, By: optional(i.By), Links: strsOrNil(i.Links), Linked: linkedItems(i.Linked)}
+}
+
+func derefStrs(l *[]string) []string {
+	if l == nil {
+		return nil
+	}
+	return *l
+}
+
+func strsOrNil(l []string) *[]string {
+	if len(l) == 0 {
+		return nil
+	}
+	return &l
+}
+
+func linkedItems(l []health.LinkedItem) *[]HealthIllnessLink {
+	if len(l) == 0 {
+		return nil
+	}
+	out := make([]HealthIllnessLink, 0, len(l))
+	for _, x := range l {
+		out = append(out, HealthIllnessLink{Id: x.ID, Kind: HealthIllnessLinkKind(x.Kind), Day: x.On, Text: x.Text})
+	}
+	return &out
 }
 
 func illnessLines(in []HealthIllnessLine) []health.IllnessLine {
@@ -436,7 +461,7 @@ func healthRoutes(mux *http.ServeMux, id Identity, gs Groups, hs HealthService) 
 		if in.Log != nil {
 			log = illnessLines(*in.Log)
 		}
-		v, err := hs.AddIllness(r.Context(), a, health.IllnessInput{Title: in.Title, Started: in.Started, Ended: str(in.Ended), Log: log, ChangeID: in.ChangeId})
+		v, err := hs.AddIllness(r.Context(), a, health.IllnessInput{Title: in.Title, Started: in.Started, Ended: str(in.Ended), Log: log, Links: derefStrs(in.Links), ChangeID: in.ChangeId})
 		if err != nil {
 			fail(w, err)
 			return
@@ -453,6 +478,7 @@ func healthRoutes(mux *http.ServeMux, id Identity, gs Groups, hs HealthService) 
 			l := illnessLines(*in.Log)
 			ed.Log = &l
 		}
+		ed.Links = in.Links
 		v, err := hs.EditIllness(r.Context(), a, r.PathValue("illnessId"), in.BaseRevision, ed, in.ChangeId)
 		if err != nil {
 			fail(w, err)
