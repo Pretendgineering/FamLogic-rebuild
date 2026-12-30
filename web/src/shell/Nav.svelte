@@ -199,6 +199,10 @@
       border-radius: 16px;
       font-size: 0.72rem;
     }
+    /* Easy Viewing's larger letters would cut the longest name, Maintenance, in the narrow rail. */
+    :global([data-mode='easy']) .place {
+      font-size: 0.64rem;
+    }
     .off-bar {
       display: flex;
     }

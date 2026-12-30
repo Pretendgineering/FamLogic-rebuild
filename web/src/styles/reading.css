@@ -80,7 +80,8 @@ html[data-spacing] .nav :is(*, *::before, *::after) {
   letter-spacing: normal;
   word-spacing: normal;
 }
-html[data-size] .nav .name {
+html[data-size='larger'] .nav .name,
+html[data-size='largest'] .nav .name {
   font-size: 14px;
 }
 html[data-font='dyslexia'] .nav .name {

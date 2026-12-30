@@ -249,6 +249,10 @@ for (const [name, theme, scheme, mode, width, reading, vision, input] of jobs) {
     for (const t of touching) fail(where, `controls touch: ${t}`);
   }
 
+  // No name in the navigation may be cut short with an ellipsis (the longest, Maintenance, once was).
+  const cut = await page.$$eval('nav .name', (els) => els.filter((e) => e.getBoundingClientRect().width > 0 && e.scrollWidth > e.clientWidth + 0.5).map((e) => e.textContent.trim()));
+  for (const c of cut) fail(where, `navigation name "${c}" is cut short`);
+
   const small = await page.$$eval(interactive, (els, min) =>
     els.filter((e) => e.getBoundingClientRect().width > 0 && !e.disabled || (e.getBoundingClientRect().width > 0 && e.disabled))
       .filter((e) => e.getBoundingClientRect().height < min - 0.5)
