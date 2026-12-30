@@ -43,7 +43,7 @@ fun HealthCard(model: HealthModel) {
     var tab by rememberSaveable { mutableStateOf("log") }
     Column(verticalArrangement = Arrangement.spacedBy(Fam.space(3))) {
         FamTabs(
-            listOf(NavItem("log", "Measurements, water and sleep", emptyList()), NavItem("trends", "Trends", emptyList()), NavItem("medicines", "Medicines", emptyList()), NavItem("conditions", "Allergies and conditions", emptyList()), NavItem("visits", "Visit notes", emptyList()), NavItem("illness", "Illness", emptyList())),
+            listOf(NavItem("log", "Measurements, water and sleep", emptyList()), NavItem("trends", "Trends", emptyList()), NavItem("medicines", "Medicines", emptyList()), NavItem("conditions", "Allergies and conditions", emptyList()), NavItem("visits", "Visit notes", emptyList()), NavItem("illness", "Illness", emptyList()), NavItem("care", "Who can read", emptyList())),
             tab, { tab = it },
         )
         when (tab) {
@@ -52,6 +52,7 @@ fun HealthCard(model: HealthModel) {
             "conditions" -> ConditionsTab(model.conditions)
             "visits" -> VisitNotes(model.visits)
             "illness" -> IllnessEpisodes(model.illness)
+            "care" -> CareTab(model.care)
             else -> LogTab(model)
         }
     }

@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.Call
+import org.famlogic.core.api.apis.GroupsApi
 import org.famlogic.core.api.apis.HealthApi
 import org.famlogic.core.api.infrastructure.ApiClient
 import org.famlogic.core.api.infrastructure.ClientException
@@ -21,7 +22,10 @@ import org.famlogic.core.api.models.AddHealthIllnessRequest
 import org.famlogic.core.api.models.AddHealthMedicineRequest
 import org.famlogic.core.api.models.EditHealthConditionRequest
 import org.famlogic.core.api.models.EditHealthMedicineRequest
+import org.famlogic.core.api.models.HealthCareGrant
+import org.famlogic.core.api.models.HealthCareRecords
 import org.famlogic.core.api.models.HealthCondition
+import org.famlogic.core.api.models.NameHealthCarerRequest
 import org.famlogic.core.api.models.HealthDose
 import org.famlogic.core.api.models.HealthMedicine
 import org.famlogic.core.api.models.EditHealthAppointmentRequest
@@ -29,6 +33,7 @@ import org.famlogic.core.api.models.EditHealthIllnessRequest
 import org.famlogic.core.api.models.HealthAppointment
 import org.famlogic.core.api.models.HealthEntry
 import org.famlogic.core.api.models.HealthIllness
+import org.famlogic.core.api.models.HealthIllnessLine
 import org.famlogic.core.calendar.WallTime
 import org.famlogic.core.session.ApiProblem
 import org.famlogic.core.session.ShellProblem
@@ -61,6 +66,17 @@ interface HealthBackend {
     suspend fun addCondition(groupId: String, f: ConditionForm) { throw ShellProblem("This cannot be done yet.") }
     suspend fun editCondition(groupId: String, c: HealthCondition, f: ConditionForm) { throw ShellProblem("This cannot be done yet.") }
     suspend fun deleteCondition(groupId: String, id: String) { throw ShellProblem("This cannot be done yet.") }
+    suspend fun people(groupId: String): List<CarePerson> = emptyList()
+    suspend fun care(groupId: String): List<HealthCareGrant> = emptyList()
+    /** [own] is true when the person names a carer for their own records; otherwise a Group Admin names one for a younger child. */
+    suspend fun nameCarer(groupId: String, f: CareForm, own: Boolean) { throw ShellProblem("This cannot be done yet.") }
+    suspend fun endCare(groupId: String, grantId: String) { throw ShellProblem("This cannot be done yet.") }
+    suspend fun careRecords(groupId: String, subject: String): HealthCareRecords { throw ShellProblem("This cannot be done yet.") }
+    suspend fun careDose(groupId: String, subject: String, medicineId: String, skipped: Boolean, note: String): String? { throw ShellProblem("This cannot be done yet.") }
+    suspend fun careVisit(groupId: String, subject: String, title: String, day: String, notes: String) { throw ShellProblem("This cannot be done yet.") }
+    suspend fun careIllness(groupId: String, subject: String, title: String, started: String, text: String) { throw ShellProblem("This cannot be done yet.") }
+    suspend fun careTakeBackVisit(groupId: String, id: String) { throw ShellProblem("This cannot be done yet.") }
+    suspend fun careTakeBackIllness(groupId: String, id: String) { throw ShellProblem("This cannot be done yet.") }
 }
 
 object NoHealthBackend : HealthBackend
@@ -82,6 +98,7 @@ data class EntryForm(
 
 class ApiHealthBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient, private val zone: () -> ZoneId = { ZoneId.systemDefault() }) : HealthBackend {
     private val api = HealthApi(baseUrl, client)
+    private val groups = GroupsApi(baseUrl, client)
 
     private fun iso(local: String): String? = WallTime.parse(local, false)?.atZone(zone())?.toInstant()?.toString()
 
@@ -153,6 +170,33 @@ class ApiHealthBackend(baseUrl: String, client: Call.Factory = ApiClient.default
     }
     override suspend fun deleteCondition(groupId: String, id: String) { guarded { api.deleteHealthCondition(groupId, id) } }
 
+    override suspend fun people(groupId: String) = guarded { groups.listMembers(groupId).members.filter { !it.suspended }.map { CarePerson(it.membershipId, it.displayName) } }
+    override suspend fun care(groupId: String) = guarded { api.listHealthCare(groupId).grants }
+    override suspend fun nameCarer(groupId: String, f: CareForm, own: Boolean) {
+        val sections = CareWords.allSections.filter { it in f.sections }.map { s -> NameHealthCarerRequest.Sections.entries.first { it.value == s } }
+        val req = NameHealthCarerRequest(
+            carer = f.carer, subject = if (own) null else f.forWho, sections = sections, endsOn = f.endsOn.ifEmpty { null },
+            logDoses = if (f.logDoses && "medicines" in f.sections) true else null,
+            readEpisodes = if (f.readEpisodes) true else null, addEpisodes = if (f.readEpisodes && f.addEpisodes) true else null,
+        )
+        guarded { api.nameHealthCarer(groupId, req) }
+    }
+    override suspend fun endCare(groupId: String, grantId: String) { guarded { api.endHealthCare(groupId, grantId) } }
+    override suspend fun careRecords(groupId: String, subject: String) = guarded { api.readHealthCareRecords(groupId, subject) }
+    override suspend fun careDose(groupId: String, subject: String, medicineId: String, skipped: Boolean, note: String): String? {
+        val outcome = if (skipped) AddHealthDoseRequest.Outcome.skipped else AddHealthDoseRequest.Outcome.taken
+        return guarded { api.addHealthCareDose(groupId, subject, medicineId, AddHealthDoseRequest(changeId = newChangeId(), outcome = outcome, note = note.trim().ifEmpty { null })) }.warning
+    }
+    override suspend fun careVisit(groupId: String, subject: String, title: String, day: String, notes: String) {
+        guarded { api.addHealthCareAppointment(groupId, subject, AddHealthAppointmentRequest(title = title, changeId = newChangeId(), day = day.ifEmpty { null }, notes = notes.ifEmpty { null })) }
+    }
+    override suspend fun careIllness(groupId: String, subject: String, title: String, started: String, text: String) {
+        val log = if (text.isEmpty()) null else listOf(HealthIllnessLine(day = started, text = text))
+        guarded { api.addHealthCareIllness(groupId, subject, AddHealthIllnessRequest(title = title, started = started, changeId = newChangeId(), log = log)) }
+    }
+    override suspend fun careTakeBackVisit(groupId: String, id: String) { guarded { api.deleteHealthCareAppointment(groupId, id) } }
+    override suspend fun careTakeBackIllness(groupId: String, id: String) { guarded { api.deleteHealthCareIllness(groupId, id) } }
+
     private suspend fun <T> guarded(block: suspend () -> T): T = try {
         block()
     } catch (e: IOException) {
@@ -195,20 +239,22 @@ class HealthModel(
     val illness = IllnessModel(backend, scope, onSignedOut, clock, zone)
     val medicines = MedicinesModel(backend, scope, onSignedOut, clock, zone)
     val conditions = ConditionsModel(backend, scope, onSignedOut)
+    val care = CareModel(backend, scope, onSignedOut, clock, zone)
     private val _state = MutableStateFlow(HealthState())
     val state: StateFlow<HealthState> = _state
     private var groupId: String? = null
 
-    fun open(groupId: String) {
+    fun open(groupId: String, membershipId: String = "") {
         if (this.groupId != groupId) _state.value = HealthState()
         this.groupId = groupId
         visits.open(groupId)
         illness.open(groupId)
         medicines.open(groupId)
         conditions.open(groupId)
+        care.open(groupId, membershipId)
         reload()
     }
-    fun clear() { groupId = null; _state.value = HealthState(); visits.clear(); illness.clear(); medicines.clear(); conditions.clear() }
+    fun clear() { groupId = null; _state.value = HealthState(); visits.clear(); illness.clear(); medicines.clear(); conditions.clear(); care.clear() }
     fun reload() { scope.launch { load() } }
 
     private fun fail(e: ShellProblem, fallback: String) {
