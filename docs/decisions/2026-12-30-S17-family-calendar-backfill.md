@@ -1,0 +1,1 @@
+| 2026-12-30 | Groups that never had a calendar get one shared "Family" calendar, once, on upgrade; never for a group that ever had one (even deleted) or with an audit entry about one. A Group Admin can delete it. Proposed (coordinator's approval); Taylor has not confirmed. | [S17 task 28](status/S17-calendar.md) |

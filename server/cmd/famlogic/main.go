@@ -597,6 +597,12 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 	// folder and takes validated edits back (S12). It waits out a restore hold.
 	vaultEngine := &vault.Engine{DB: db, Root: layout.Vault, Families: []vault.Family{&vault.Tasks{Records: recordsSvc, Service: taskSvc}, &vault.Meetings{Records: recordsSvc, Service: meetingSvc}, &vault.Recipes{Service: recipeSvc}, &vault.MealWeeks{Service: mealSvc}, &vault.Maintenance{Records: recordsSvc}, &vault.Profiles{Records: recordsSvc}}}
 	vaultRunner := &vault.Runner{Engine: vaultEngine, Hold: func(ctx context.Context) (bool, error) { return backup.OutboundHeld(ctx, db) }, Logf: func(f string, a ...any) { fmt.Fprintf(errOut, f+"\n", a...) }}
+	// Groups made before every new group got a Family calendar get one now, once (an upgrade step).
+	if n, err := calendarSvc.BackfillFamilyCalendars(ctx); err != nil {
+		fmt.Fprintf(errOut, "family calendar backfill: %s\n", err)
+	} else if n > 0 {
+		fmt.Fprintf(errOut, "added a Family calendar to %d group(s) that had none\n", n)
+	}
 	go vaultRunner.Run(ctx)
 	go hookSvc.Run(ctx)
 	go purgeLoop(ctx, groupSvc, &retention.Service{DB: db, Audit: auditSvc}, blobSvc, errOut)
