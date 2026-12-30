@@ -180,3 +180,16 @@ Trips: save a trip on a phone with one person told. On the car screen, parked wi
 - Hand-over of a child's tablet (S25-T14): on a real tablet, sign in as a grown-up, add the tablet for a child, and check you are signed out and the sign-in screen appears. Then turn the network off before the sign-out and check it waits and says so; close the app right after adding and reopen it, and check it still signs you out. On another device, open My devices and check the tablet's sign-in is gone. Not passed: never run on a device.
 
 - Parent PIN (S25-T16): on a real child's tablet (signed in as the child), set a parent PIN on the web as a Group Admin, then check that This device, Use without rules and arranging apps ask for it, a wrong PIN says so, five wrong tries lock the child out for five minutes even for the right PIN, and a right one opens the settings for five minutes and then they close again. Check each use appears in the audit log. Not passed: never run on a tablet.
+## Updating the app from your server (S35, 06BD)
+
+Use a phone with an installed FamLogic test build (`org.famlogic.app.dev`) signed with the same key as the build on your server (any build from a release made by the release workflow), and a server whose image carries a higher build. Nothing here can be proven in a unit test: the checks and the hand-off are tested, but what Android does with them is not.
+
+1. Install an older release from GitHub (not through Obtainium). Open Settings, Updates. It should say a newer version is on your server and show the notes. It should not offer anything if the server's version is the same.
+2. Tap Update. Android should ask once for "Install unknown apps" for FamLogic; allow it and go back. The download bar should move, then Android should show its own confirmation, or none. Note which: Android 12 and later may skip it when FamLogic installed itself, and an app installed by the browser or Obtainium is not that case.
+3. After it finishes, open the app: the version should be the new one and the data still there (signed in, same group).
+4. Turn on "Install updates automatically". Plug the phone in and leave it idle with the screen off. Release a still newer build to the server, wait a day or run the job from the developer tools, and check whether the update installed without a prompt. Write down the Android version and which installer installed the app: that decides whether Android stays quiet.
+5. Install the same older release with Obtainium. Open Settings, Updates: it should say Obtainium looks after updates and show no Update button. Tap "Update here instead" and update; then check Obtainium still shows the app as installed without complaint.
+6. Build a server whose app is older than the phone's. Settings, Updates should say the server has an older version and offer nothing. The same screen on the launcher app should behave the same way for its own package.
+7. Damage test: change one byte of the APK in the server's `/apps` folder (keep the size). Tap Update: it should say the file did not match and change nothing.
+8. Take away the connection halfway through a download: it should say it cannot reach the server, and leave no half file behind.
+
