@@ -15,7 +15,16 @@
 
   async function load() {
     const results = await Promise.allSettled(
-      sources.map(async (g) => people((await api.profiles(g.groupId)).profiles).map((p): Shown => ({ key: g.groupId + p.id, name: shownName(p), badge: badgeOf(p), ring: ringOf(p) }))),
+      sources.map(async (g) => {
+        // A person with an account but no card yet still belongs here, shown by the name they signed up with.
+        const [cards, who] = await Promise.all([api.profiles(g.groupId).then((r) => r.profiles), api.members(g.groupId).then((r) => r.members, () => [])]);
+        const linked = new Set(cards.map((c) => c.member).filter(Boolean));
+        const shownCards = people(cards).map((p): Shown => ({ key: g.groupId + p.id, name: shownName(p), badge: badgeOf(p), ring: ringOf(p) }));
+        const bare = who
+          .filter((m) => !linked.has(m.membershipId) && !m.suspended && !m.awaitingApproval)
+          .map((m): Shown => ({ key: g.groupId + m.membershipId, name: m.displayName, badge: Array.from(m.displayName.trim())[0]?.toUpperCase() || '?', ring: '' }));
+        return [...shownCards, ...bare];
+      }),
     );
     const ok = results.filter((r): r is PromiseFulfilledResult<Shown[]> => r.status === 'fulfilled');
     failed = ok.length === 0;

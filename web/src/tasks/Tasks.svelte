@@ -18,6 +18,7 @@
   import Templates from './Templates.svelte';
   import Rejected from './Rejected.svelte';
   import Routines from '../routines/Routines.svelte';
+  import { allowed } from '../chores/stars';
   import Chores from '../chores/Chores.svelte';
   import { kindTab, showTime, tabs } from './kinds';
 
@@ -152,6 +153,12 @@
       adding = false;
     }
   }
+  // Younger children and friends may not add tasks, so the form is not offered; until the answer arrives it is shown.
+  let mayMake = $state(true);
+  $effect(() => {
+    const g = group;
+    api.permissions(g.groupId, g.membershipId).then((p) => (mayMake = allowed(p.entries, 'tasks', 'create_personal') || allowed(p.entries, 'tasks', 'create_shared')), () => {});
+  });
   const canAdd = $derived(tab === 'tasks' || (tab === 'checklists' && firstItem.trim() !== ''));
 
   async function toggle(t: Task) {
@@ -224,6 +231,7 @@
   {:else if tab === 'routines'}
     <Routines {api} {group} {members} {refresh} />
   {:else}
+  {#if mayMake}
   <form class="quick" onsubmit={addQuick}>
     <label class="f">{tab === 'checklists' ? 'New checklist' : 'Add a task'}
       <input bind:value={quick} placeholder={tab === 'checklists' ? 'List name' : 'What needs doing?'} maxlength="200" />
@@ -236,10 +244,11 @@
     <Button type="submit" busy={adding} disabled={!canAdd || !quick.trim()}>Add</Button>
     <Button variant="secondary" onclick={() => (editing = 'new')}>More options</Button>
   </form>
+  {/if}
   {#if loading}
     <Skeleton lines={3} />
   {:else if shown.length === 0}
-    <EmptyState what={tab === 'tasks' ? 'Nothing to do. Add a task above.' : tab === 'checklists' ? 'No checklists yet.' : 'No routines yet.'} />
+    <EmptyState what={tab === 'tasks' ? (mayMake ? 'Nothing to do. Add a task above.' : 'Nothing to do right now.') : tab === 'checklists' ? 'No checklists yet.' : 'No routines yet.'} />
   {:else}
     <ul class="list">
       {#each shown as t (t.id)}
