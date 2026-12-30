@@ -42,6 +42,7 @@ import org.famlogic.core.launcher.Drawer
 import org.famlogic.core.launcher.DrawerPrefs
 import org.famlogic.core.launcher.LauncherModel
 import org.famlogic.core.session.ApiBackend
+import org.famlogic.core.session.Hardened
 import org.famlogic.core.session.Screen
 import org.famlogic.core.session.ShellModel
 import org.famlogic.core.store.KeystoreSessionStore
@@ -106,10 +107,10 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     val launcher = LauncherModel(
         backend = { settings.serverUrl?.let { ApiLauncherBackend(it) } },
         store = PrefsLauncherStore(app),
-        scope = viewModelScope,
+        scope = viewModelScope + Hardened.quiet,
         onSignedOut = { shell.start() },
     )
-    val car = CarHomeModel(backend = { settings.serverUrl?.let { ApiCarBackend(it) } }, scope = viewModelScope, maintenance = { settings.serverUrl?.let { ApiMaintenanceBackend(it) } },
+    val car = CarHomeModel(backend = { settings.serverUrl?.let { ApiCarBackend(it) } }, scope = viewModelScope + Hardened.quiet, maintenance = { settings.serverUrl?.let { ApiMaintenanceBackend(it) } },
         journeys = { settings.serverUrl?.let { ApiJourneysBackend(it) } },
         names = { g -> settings.serverUrl?.let { url -> ApiTasksBackend(url).members(g).associate { it.membershipId to it.displayName } }.orEmpty() })
     val drawerStore = PrefsDrawerStore(app)

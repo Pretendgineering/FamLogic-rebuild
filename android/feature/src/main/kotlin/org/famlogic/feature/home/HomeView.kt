@@ -154,7 +154,7 @@ private fun ReadyHome(state: HomeState.Ready, editor: HomeEditor, group: GroupMe
     if (state.choosing) StarterPicker(state, editor)
     val pages = state.shown.pages
     val pageTops = remember(pages) { List(pages) { BringIntoViewRequester() } }
-    val toPage = rememberCoroutineScope()
+    val toPage = rememberCoroutineScope { org.famlogic.core.session.Hardened.quiet }
     // Pages by time of day: applied when Home opens and when the person comes back to it, never while arranging, and they never move a tile.
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     androidx.compose.runtime.LaunchedEffect(Unit) { editor.applyRules() }

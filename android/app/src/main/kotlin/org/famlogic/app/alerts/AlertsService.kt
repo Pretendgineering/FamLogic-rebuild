@@ -1,5 +1,6 @@
 package org.famlogic.app.alerts
 
+import org.famlogic.core.session.Hardened
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -32,7 +33,7 @@ import org.famlogic.core.sync.LiveStream
  * with a growing wait, and every 15 minutes it also asks for what is waiting, in case a notice was missed.
  */
 class AlertsService : Service() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + Hardened.quiet)
     private val gate = Mutex()
     private var running: Job? = null
     private var stream: LiveStream? = null

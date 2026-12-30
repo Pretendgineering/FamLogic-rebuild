@@ -1,5 +1,6 @@
 package org.famlogic.core.calendar
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.time.OffsetDateTime
 import okhttp3.Call
@@ -114,7 +115,7 @@ data class NewAppPassword(val name: String, val address: String, val username: S
 const val OTHER_GROUPS_KEY = "calendar.other_groups"
 const val OTHER_PREFIX = "other:"
 
-class ApiCalendarBackend(private val baseUrl: String, private val client: Call.Factory = ApiClient.defaultClient) : CalendarBackend {
+class ApiCalendarBackend(private val baseUrl: String, private val client: Call.Factory = Hardened.client) : CalendarBackend {
     private val api = CalendarApi(baseUrl, client)
 
     override suspend fun calendars(groupId: String) = guarded { api.listCalendars(groupId).calendars }

@@ -1,5 +1,6 @@
 package org.famlogic.core.dayprofiles
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
@@ -82,7 +83,7 @@ interface DayProfilesBackend {
 
 object NoDayProfilesBackend : DayProfilesBackend
 
-class ApiDayProfilesBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : DayProfilesBackend {
+class ApiDayProfilesBackend(baseUrl: String, client: Call.Factory = Hardened.client) : DayProfilesBackend {
     private val api = DayprofilesApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
     private val settings = SettingsApi(baseUrl, client)

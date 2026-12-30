@@ -1,5 +1,6 @@
 package org.famlogic.app.location
 
+import org.famlogic.core.session.Hardened
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
@@ -42,7 +43,7 @@ class LocationSharePrefs(context: Context) {
  * (see [BackgroundShare]) and contacts no other service. The Android notice that it runs cannot be hidden.
  */
 class LocationShareService : Service() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + Hardened.quiet)
     private var running: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null

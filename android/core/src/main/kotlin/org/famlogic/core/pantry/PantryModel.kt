@@ -1,5 +1,6 @@
 package org.famlogic.core.pantry
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -110,7 +111,7 @@ object NoPantryBackend : PantryBackend {
     override suspend fun retire(groupId: String, itemId: String) = error("no server")
 }
 
-class ApiPantryBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : PantryBackend {
+class ApiPantryBackend(baseUrl: String, client: Call.Factory = Hardened.client) : PantryBackend {
     private val api = PantryApi(baseUrl, client)
     override suspend fun items(groupId: String) = guarded { api.listPantry(groupId).items }
     override suspend fun history(groupId: String, itemId: String) = guarded { api.listPantryAdjustments(groupId, itemId).adjustments }

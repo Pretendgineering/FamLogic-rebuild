@@ -1,5 +1,6 @@
 package org.famlogic.core.board
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -106,7 +107,7 @@ object NoBoardBackend : BoardBackend {
     override suspend fun remove(groupId: String, noticeId: String) = error("no server")
 }
 
-class ApiBoardBackend(private val baseUrl: String, private val client: Call.Factory = ApiClient.defaultClient) : BoardBackend {
+class ApiBoardBackend(private val baseUrl: String, private val client: Call.Factory = Hardened.client) : BoardBackend {
     private val api = BoardApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
     override suspend fun boards(groupId: String) = guarded { api.listBoards(groupId).let { BoardsView(it.boards, it.canMakeShared, it.canMakePrivate) } }

@@ -1,5 +1,6 @@
 package org.famlogic.core.search
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
@@ -38,7 +39,7 @@ interface SearchBackend {
 
 object NoSearchBackend : SearchBackend
 
-class ApiSearchBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : SearchBackend {
+class ApiSearchBackend(baseUrl: String, client: Call.Factory = Hardened.client) : SearchBackend {
     private val api = SearchApi(baseUrl, client)
     override suspend fun modules() = guarded { api.listSearchModules().modules }
     override suspend fun search(text: String, filters: SearchFilters) = guarded { api.search(text, filters.modules, filters.kinds, filters.groups, filters.from, filters.to) }

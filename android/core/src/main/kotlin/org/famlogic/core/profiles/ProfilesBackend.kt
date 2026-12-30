@@ -1,5 +1,6 @@
 package org.famlogic.core.profiles
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import okhttp3.Call
 import org.famlogic.core.api.apis.GroupsApi
@@ -87,7 +88,7 @@ object NoProfilesBackend : ProfilesBackend {
     override suspend fun photo(groupId: String, blobId: String): ByteArray? = null
 }
 
-class ApiProfilesBackend(private val baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : ProfilesBackend {
+class ApiProfilesBackend(private val baseUrl: String, client: Call.Factory = Hardened.client) : ProfilesBackend {
     private val api = ProfilesApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
     private val files = org.famlogic.core.api.apis.FilesApi(baseUrl, client)

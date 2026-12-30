@@ -1,5 +1,6 @@
 package org.famlogic.core.vet
 
+import org.famlogic.core.session.Hardened
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,7 +46,7 @@ object NoVetVisitBackend : VetVisitBackend {
     override suspend fun record(groupId: String, profileId: String, form: VetVisitForm) = error("no server")
 }
 
-class ApiVetVisitBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : VetVisitBackend {
+class ApiVetVisitBackend(baseUrl: String, client: Call.Factory = Hardened.client) : VetVisitBackend {
     private val profiles = ProfilesApi(baseUrl, client)
     private val calendar = CalendarApi(baseUrl, client)
     override suspend fun contacts(groupId: String) = guarded { profiles.listContacts(groupId).contacts.map { VetChoice(it.id, it.name) } }

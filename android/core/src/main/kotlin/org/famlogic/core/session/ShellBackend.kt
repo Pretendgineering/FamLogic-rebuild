@@ -138,7 +138,7 @@ data class SavedHome(val version: Long, val managed: Boolean, val grid: HomeGrid
 class ApiBackend(
     baseUrl: String,
     store: SessionStore,
-    client: Call.Factory = ApiClient.defaultClient,
+    client: Call.Factory = Hardened.client,
     deviceName: String = "Android device",
 ) : ShellBackend {
     private val session = SessionManager(baseUrl, store, client, deviceName)
@@ -148,9 +148,9 @@ class ApiBackend(
     private val homeApi = HomeApi(baseUrl, client)
     private val policyApi = org.famlogic.core.api.apis.PolicyApi(baseUrl, client)
     override suspend fun viewableAreas(groupId: String, membershipId: String): Set<String> =
-        policyApi.effectivePermissions(groupId, membershipId).propertyEntries.filter { it.action == "view" && it.allowed }.map { it.area }.toSet()
+        guarded { policyApi.effectivePermissions(groupId, membershipId).propertyEntries.filter { it.action == "view" && it.allowed }.map { it.area }.toSet() }
     override suspend fun permittedActions(groupId: String, membershipId: String): Set<String>? =
-        policyApi.effectivePermissions(groupId, membershipId).propertyEntries.filter { it.allowed }.map { it.area + "." + it.action }.toSet()
+        guarded { policyApi.effectivePermissions(groupId, membershipId).propertyEntries.filter { it.allowed }.map { it.area + "." + it.action }.toSet() }
     override val managedHome = org.famlogic.core.home.ApiManagedHomeBackend(baseUrl, client)
     override val polls = org.famlogic.core.polls.ApiPollsBackend(baseUrl, client)
     override val tasks = org.famlogic.core.tasks.ApiTasksBackend(baseUrl, client)

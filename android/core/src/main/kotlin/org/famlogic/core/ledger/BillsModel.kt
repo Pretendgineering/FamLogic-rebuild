@@ -1,5 +1,6 @@
 package org.famlogic.core.ledger
 
+import org.famlogic.core.session.Hardened
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -66,7 +67,7 @@ object NoBillsBackend : BillsBackend {
 }
 
 /** The bills in my own ledger. */
-class ApiBillsBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : BillsBackend {
+class ApiBillsBackend(baseUrl: String, client: Call.Factory = Hardened.client) : BillsBackend {
     private val api = LedgerApi(baseUrl, client)
     override suspend fun occurrences(groupId: String) = guardedLedger { api.listLedgerBillOccurrences(groupId).occurrences }
     override suspend fun bills(groupId: String) = guardedLedger { api.listLedgerBills(groupId).bills }
@@ -78,7 +79,7 @@ class ApiBillsBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultC
 }
 
 /** The family's bills, which are for grown-ups by default; a person the server does not allow gets a plain refusal. */
-class ApiHouseholdBillsBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : BillsBackend {
+class ApiHouseholdBillsBackend(baseUrl: String, client: Call.Factory = Hardened.client) : BillsBackend {
     private val api = HouseholdBillsApi(baseUrl, client)
     override suspend fun occurrences(groupId: String) = guardedLedger { api.listHouseholdBillOccurrences(groupId).occurrences }
     override suspend fun bills(groupId: String) = guardedLedger { api.listHouseholdBills(groupId).bills }

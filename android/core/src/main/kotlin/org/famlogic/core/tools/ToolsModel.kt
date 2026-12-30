@@ -1,5 +1,6 @@
 package org.famlogic.core.tools
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,7 +49,7 @@ object NoToolsBackend : ToolsBackend {
     override suspend fun setHidden(groupId: String, toolId: String, hidden: Boolean) = error("no server")
 }
 
-class ApiToolsBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : ToolsBackend {
+class ApiToolsBackend(baseUrl: String, client: Call.Factory = Hardened.client) : ToolsBackend {
     private val api = ToolsApi(baseUrl, client)
     override suspend fun list(groupId: String) = guarded { api.listTools(groupId).tools }
     override suspend fun setEnabled(groupId: String, toolId: String, on: Boolean) {

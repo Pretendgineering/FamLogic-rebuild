@@ -1,5 +1,6 @@
 package org.famlogic.core.tasks
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +29,7 @@ interface TemplatesBackend {
 
 object NoTemplatesBackend : TemplatesBackend
 
-class ApiTemplatesBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : TemplatesBackend {
+class ApiTemplatesBackend(baseUrl: String, client: Call.Factory = Hardened.client) : TemplatesBackend {
     private val api = TasksApi(baseUrl, client)
     override suspend fun list(groupId: String) = guarded { api.listChecklistTemplates(groupId).templates }
     override suspend fun save(groupId: String, id: String?, request: ChecklistTemplateRequest) = guarded {
