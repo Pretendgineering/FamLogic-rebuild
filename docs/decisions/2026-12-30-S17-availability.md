@@ -1,0 +1,1 @@
+| 2026-12-30 | Availability comparison for an event is for people who may edit it, covers the owner and invitees, shows only merged busy stretches (no titles, places or counts), and ignores the event itself, declined events, all-day events and birthdays; up to 14 days at a time. Proposed; Taylor has not confirmed. | [S17 task 26](status/S17-calendar.md) |

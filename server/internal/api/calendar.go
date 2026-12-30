@@ -44,6 +44,7 @@ type CalendarService interface {
 	LeaveBy(ctx context.Context, a records.Actor, eventID string) (calendar.LeaveBy, bool, error)
 	Propose(ctx context.Context, a records.Actor, eventID, occurrence, start, end string, allDates bool) (calendar.Proposal, error)
 	Proposals(ctx context.Context, a records.Actor, eventID string) ([]calendar.Proposal, error)
+	Availability(ctx context.Context, a records.Actor, eventID string, from, to time.Time) ([]calendar.MemberBusy, error)
 	VoteProposal(ctx context.Context, a records.Actor, proposalID, vote string) error
 	WithdrawProposal(ctx context.Context, a records.Actor, proposalID string) error
 	ApplyProposal(ctx context.Context, a records.Actor, proposalID string, base int, changeID string) (calendar.Event, error)
@@ -855,6 +856,28 @@ func calendarRoutes(mux *http.ServeMux, id Identity, gs Groups, cs CalendarServi
 		out := CalendarRideList{Rides: make([]CalendarRide, 0, len(list))}
 		for _, x := range list {
 			out.Rides = append(out.Rides, apiRide(x))
+		}
+		writeJSON(w, http.StatusOK, out)
+	})
+	route("GET "+g+"/events/{eventId}/availability", false, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		from, err1 := time.Parse(time.RFC3339, r.URL.Query().Get("from"))
+		to, err2 := time.Parse(time.RFC3339, r.URL.Query().Get("to"))
+		if err1 != nil || err2 != nil {
+			writeError(w, http.StatusBadRequest, "from and to must be dates and times")
+			return
+		}
+		list, err := cs.Availability(r.Context(), a, r.PathValue("eventId"), from, to)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		out := CalendarAvailability{Members: make([]CalendarMemberBusy, 0, len(list))}
+		for _, m := range list {
+			row := CalendarMemberBusy{MemberId: m.MemberID, Busy: make([]CalendarBusySpan, 0, len(m.Busy))}
+			for _, sp := range m.Busy {
+				row.Busy = append(row.Busy, CalendarBusySpan{Start: sp.Start.UTC(), End: sp.End.UTC()})
+			}
+			out.Members = append(out.Members, row)
 		}
 		writeJSON(w, http.StatusOK, out)
 	})
