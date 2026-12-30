@@ -751,7 +751,7 @@
   .conv[aria-current='true'] { background: var(--c-accent-soft); font-weight: bold; }
   /* Messages are rounded bubbles: mine in the soft accent, others on the soft fill. */
   /* The thread scrolls inside its card and the composer stays under it, like the chat people know. */
-  .scroll { max-height: min(60vh, 36rem); overflow-y: auto; padding-inline-end: var(--s1); }
+  .scroll { min-height: min(16rem, 40vh); max-height: min(60vh, 36rem); overflow-y: auto; padding-inline-end: var(--s1); }
   .composer { position: sticky; bottom: 0; background: var(--c-surface); padding-top: var(--s2); border-top: 1px solid var(--c-line); display: grid; gap: var(--s2); }
   .line { display: flex; gap: var(--s2); align-items: end; }
   .line .grow { flex: 1 1 auto; }
