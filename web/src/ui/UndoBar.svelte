@@ -18,7 +18,7 @@
   <div class="bar" role="status" aria-live="polite">
     <span class="msg">{undoFailure() || undoOffer()?.label}</span>
     {#if !undoFailure()}<Button variant="secondary" busy={undoBusy()} onclick={() => void runUndo()}>Undo</Button>{/if}
-    <button class="x" aria-label="Dismiss" onclick={dismissUndo}>&times;</button>
+    <button class="x" aria-label="Close Undo" onclick={dismissUndo}>&times;</button>
   </div>
 {/if}
 
