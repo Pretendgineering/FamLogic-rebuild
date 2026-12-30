@@ -221,6 +221,7 @@ Home, Arrange, Templates and sharing: keep a template, preview and add it, and s
 
 Calendar, settings: switch on Also show my other groups with a second group that has events today. They should appear marked with that group's name, not open, and stay on after the app is closed and opened again. Open an event you can edit that has an invited person, choose Show who is free that day, then (once the event has started) note who came. Bulletin Board: post a notice for a few minutes ahead. It should show as scheduled to you only, then appear for others at its time.
 
+- Join code on a screen (S24-T28): on a real TV or tablet paired as a shared screen, a Group Admin chooses Show a join code on it. Check the QR code is large enough to scan from across the room and that a phone camera opens the join page; sign up or in there and check the person waits for approval and cannot see the group, then approve in People. Check the code leaves the screen within a few seconds of being used, of being taken off, and after ten minutes unused, and that a second code replaces the first. Not passed: never run on a real screen.
 ## Routine steps offline (Android)
 
 On a real phone, switch on flight mode, open a routine and tick a step. It should show Waiting to send and not be tickable. Switch flight mode off. Within a minute it should show as done once, and the waiting note should be gone. Not yet run on a real phone.

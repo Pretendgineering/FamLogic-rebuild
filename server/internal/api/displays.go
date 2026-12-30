@@ -887,6 +887,25 @@ func displayScreenRoutes(mux *http.ServeMux, ds DisplayService, rd ScreenReaders
 		}))
 	}
 
+	if jc, ok := ds.(joinCodes); ok {
+		// The group join code this screen is showing, while it waits to be scanned.
+		mux.HandleFunc("GET /v1/display/join-code", func(w http.ResponseWriter, r *http.Request) {
+			sc, ok := screenOf(w, r)
+			if !ok {
+				return
+			}
+			c, found, err := jc.ScreenJoinCode(r.Context(), sc.Display.ID)
+			switch {
+			case err != nil:
+				writeError(w, http.StatusInternalServerError, "something went wrong")
+			case !found:
+				writeError(w, http.StatusNotFound, "this screen is not showing a code")
+			default:
+				writeJSON(w, http.StatusOK, ScreenJoinCode{Token: c.Token, ExpiresAt: c.ExpiresAt})
+			}
+		})
+	}
+
 	if nt, ok := ds.(screenNotices); ok {
 		// What is on now for this screen: messages and quiet time addressed to it or to every screen.
 		mux.HandleFunc("GET /v1/display/notices", func(w http.ResponseWriter, r *http.Request) {

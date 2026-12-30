@@ -1223,6 +1223,8 @@ export class Api {
     id ? this.call<SharedScreen>('PUT', `${this.displayPath(groupId)}/displays/${encodeURIComponent(id)}`, body) : this.call<SharedScreen>('POST', `${this.displayPath(groupId)}/displays`, body);
   retireSharedScreen = (groupId: string, id: string) => this.call<void>('DELETE', `${this.displayPath(groupId)}/displays/${encodeURIComponent(id)}`);
   pairDisplay = (groupId: string, id: string, code: string) => this.call<void>('POST', `${this.displayPath(groupId)}/displays/${encodeURIComponent(id)}/pairing`, { code });
+  showJoinCode = (groupId: string, id: string, preset?: string) => this.call<{ expiresAt: string }>('POST', `${this.displayPath(groupId)}/displays/${encodeURIComponent(id)}/join-code`, preset ? { preset } : undefined);
+  cancelJoinCode = (groupId: string, id: string) => this.call<void>('DELETE', `${this.displayPath(groupId)}/displays/${encodeURIComponent(id)}/join-code`);
   unpairDisplay = (groupId: string, id: string) => this.call<void>('DELETE', `${this.displayPath(groupId)}/displays/${encodeURIComponent(id)}/pairing`);
   // A screen's own calls. They carry the screen's token, never an account's.
   startDisplayPairing = () => this.call<DisplayPairing>('POST', '/v1/display-pairing');

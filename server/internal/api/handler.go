@@ -420,6 +420,9 @@ func Handler(d Deps) http.Handler {
 		}
 		if d.Displays != nil && d.Groups != nil {
 			displayRoutes(mux, d.Identity, d.Groups, d.Displays)
+			if jc, ok := d.Displays.(joinCodes); ok {
+				joinCodeRoutes(mux, d.Identity, d.Groups, d.Policy, jc)
+			}
 		}
 		if d.Recipes != nil && d.Groups != nil {
 			recipeRoutes(mux, d.Identity, d.Groups, d.Recipes, d.AgentAuth)
