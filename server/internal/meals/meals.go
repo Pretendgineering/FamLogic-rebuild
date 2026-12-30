@@ -93,7 +93,10 @@ type Service struct {
 	Stock Stock
 	// Rotation lets cooks follow a chore's rotation. Without it cooks are set by hand.
 	Rotation Rotations
-	Clock    func() time.Time
+	// Polls and Zone are optional: without Polls the daily dinner poll is never made. Zone is a person's home time zone.
+	Polls *polls.Service
+	Zone  func(ctx context.Context, group, member string) string
+	Clock func() time.Time
 }
 
 func (s *Service) now() time.Time {
