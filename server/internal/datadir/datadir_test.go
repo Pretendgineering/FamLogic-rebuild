@@ -34,3 +34,20 @@ func TestPrepareRefusesAFile(t *testing.T) {
 		t.Fatal("expected an error for a file")
 	}
 }
+
+func TestAnotherVaultFolderIsCreatedAndTheRestStaysInsideTheDataFolder(t *testing.T) {
+	root, vault := t.TempDir(), filepath.Join(t.TempDir(), "notes")
+	l, err := PrepareWith(root, vault)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l.Vault != vault || l.DB != filepath.Join(root, "db") || l.Blobs != filepath.Join(root, "blobs") {
+		t.Fatalf("layout: %+v", l)
+	}
+	if st, err := os.Stat(vault); err != nil || !st.IsDir() {
+		t.Fatalf("the vault folder was not created: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "vault")); err == nil {
+		t.Fatal("the default vault folder was made as well")
+	}
+}

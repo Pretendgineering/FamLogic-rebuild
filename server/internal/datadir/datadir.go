@@ -31,8 +31,15 @@ func For(root string) Layout {
 
 // Prepare creates the layout if it is missing and checks it can be written.
 // Running it again on an existing layout changes nothing.
-func Prepare(root string) (Layout, error) {
+func Prepare(root string) (Layout, error) { return PrepareWith(root, "") }
+
+// PrepareWith is Prepare with the vault in another folder (FAMLOGIC_VAULT_DIR). An empty vault means the vault folder
+// inside the data folder. Nothing is moved or deleted when the vault folder changes.
+func PrepareWith(root, vault string) (Layout, error) {
 	l := For(root)
+	if vault != "" {
+		l.Vault = vault
+	}
 	if st, err := os.Stat(root); err == nil && !st.IsDir() {
 		return l, fmt.Errorf("the data directory %s is a file, not a folder", root)
 	}
