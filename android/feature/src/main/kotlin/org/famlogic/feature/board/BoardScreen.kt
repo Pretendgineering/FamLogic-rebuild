@@ -56,6 +56,14 @@ fun BoardScreen(model: BoardModel, onBack: () -> Unit, polls: org.famlogic.core.
             if (s.required) {
                 FamDateTimeField("Acknowledge by (optional)", s.ackBy, { v -> model.edit { it.copy(ackBy = v) } })
                 FamText("People who have not acknowledged are reminded in the last day and once it has passed. You are told once, with a count.", style = FamTextStyle.Hint, color = c.muted)
+                if (s.ackBy.isNotBlank()) {
+                    FamText("Also tell this adult if people are still waiting (optional)", weight = FontWeight.SemiBold)
+                    org.famlogic.core.ui.FamChoiceRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
+                        FamChoice("Nobody else", s.escalateTo.isEmpty(), { model.edit { it.copy(escalateTo = "") } })
+                        for ((id, name) in s.names) if (id != model.me) FamChoice(name, s.escalateTo == id, { model.edit { it.copy(escalateTo = id) } })
+                    }
+                    FamText("They are told once, with the notice title and never who is still to answer.", style = FamTextStyle.Hint, color = c.muted)
+                }
             }
             if (s.events.isNotEmpty()) {
                 FamText("Take it down with an event (optional)", weight = FontWeight.SemiBold)
