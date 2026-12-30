@@ -75,7 +75,7 @@ class TouchTest {
         var prefs by mutableStateOf(UiPrefs())
         rule.setContent { FamTheme(prefs) { Column { TouchSection(prefs) { prefs = it } } } }
         rule.onNodeWithText("Back to standard touch settings").assertIsNotEnabled()
-        rule.onAllNodesWithText("Largest")[1].performClick()
+        rule.onNodeWithText("Largest").performClick()
         rule.onNodeWithContentDescription("Thick focus ring for keyboard and switch users").performClick()
         rule.onNodeWithContentDescription("Ignore a second press of the same control within 0.7 seconds").performClick()
         rule.onNodeWithContentDescription("No movement: no animations or transitions").performClick()
