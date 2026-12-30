@@ -187,6 +187,9 @@ func (s *Sources) Provider() Provider {
 					told = append(told, r.Member)
 				}
 				line := fmt.Sprintf("%s tells %s.", t.Name, orNobody(s.names(ctx, a.GroupID, told)))
+				if t.StartsOnLeaving != "" {
+					line = fmt.Sprintf("%s starts by itself when you leave a place, and tells %s.", t.Name, orNobody(s.names(ctx, a.GroupID, told)))
+				}
 				sec.Items = append(sec.Items, Item{Text: line, Where: WhereTrips})
 			}
 			out = append(out, sec)

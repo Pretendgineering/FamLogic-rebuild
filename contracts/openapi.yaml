@@ -45722,6 +45722,7 @@ components:
         placeId: {type: string}
         recipients: {type: array, items: {$ref: '#/components/schemas/JourneyRecipientInput'}}
         minutes: {type: integer}
+        startsOnLeaving: {type: string, description: "Optional. A saved place the person can see. Leaving it starts this trip by itself, once an hour at most, telling only the people already chosen for it. Leave out to start it by hand only."}
     JourneyEtaRequest:
       type: object
       required: [minutes]
@@ -45775,6 +45776,7 @@ components:
         placeId: {type: string}
         recipients: {type: array, items: {$ref: '#/components/schemas/JourneyRecipientInput'}}
         minutes: {type: integer}
+        startsOnLeaving: {type: string, description: "The saved place whose leaving starts this trip by itself, or empty."}
     SavedJourneyList:
       type: object
       required: [journeys]

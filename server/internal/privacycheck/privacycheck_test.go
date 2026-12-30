@@ -67,7 +67,7 @@ func TestThePrivacyCheckupSaysWhoSeesWhatInPlainWordsAndIsDueOncePerYear(t *test
 		Location: loc{thereabouts.Settings{Enabled: true, Audience: thereabouts.Selected, Viewers: []string{robin.MembershipID}, Precision: thereabouts.Approximate, History: true, HistoryDays: thereabouts.KeepForever, Battery: true}},
 		Zones:    zs{{Name: "Home"}},
 		Contacts: cs{{MembershipID: robin.MembershipID, Name: "Robin"}},
-		Trips:    ts{{Name: "School run", Recipients: []journeys.RecipientInput{{Member: robin.MembershipID, ETA: true}}}},
+		Trips:    ts{{Name: "School run", Recipients: []journeys.RecipientInput{{Member: robin.MembershipID, ETA: true}}}, {Name: "Practice", StartsOnLeaving: "pl_home", Recipients: []journeys.RecipientInput{{Member: robin.MembershipID, Departure: true}}}},
 	}
 	s := &Service{DB: db, Now: clock, Providers: []Provider{src.Provider()}}
 	c, err := s.Get(ctx, me)
@@ -80,7 +80,7 @@ func TestThePrivacyCheckupSaysWhoSeesWhatInPlainWordsAndIsDueOncePerYear(t *test
 			all += it.Text + "\n"
 		}
 	}
-	for _, want := range []string{"share your location with Robin, roughly", "also see your battery level", "kept until you delete them", "Only you can replay them", "1 private zone hide your location: Home", "SOS, Robin are told", "School run tells Robin"} {
+	for _, want := range []string{"share your location with Robin, roughly", "also see your battery level", "kept until you delete them", "Only you can replay them", "1 private zone hide your location: Home", "SOS, Robin are told", "School run tells Robin", "Practice starts by itself when you leave a place, and tells Robin"} {
 		if !strings.Contains(all, want) {
 			t.Fatalf("the check-up should say %q:\n%s", want, all)
 		}

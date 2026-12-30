@@ -387,6 +387,10 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 			return err
 		}
 		if dir == fences.Leave {
+			// A saved trip set to start when its person leaves this place begins now, telling only the people chosen for it.
+			if err := journeySvc.Left(ctx, a, member, place); err != nil {
+				return err
+			}
 			// A routine set to end when its person leaves this place closes now.
 			if routineDeparted == nil {
 				return nil

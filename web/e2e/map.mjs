@@ -33,7 +33,11 @@ const people = [
 ];
 await page.addInitScript(() => localStorage.setItem('famlogic.session', JSON.stringify({ token: 't', deviceId: 'd', accountId: 'a' })));
 const journeys = [];
+<<<<<<< HEAD
 let checkupDone = '';
+=======
+let saved = [];
+>>>>>>> origin/main
 const zones = [];
 await page.route('https://tiles.example.test/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64') }));
 await page.route('**/v1/**', (route) => {
@@ -100,7 +104,8 @@ await page.route('**/v1/**', (route) => {
       return json(journeys.at(-1), 201);
     }
     if (a === 'incoming') return json({ journeys: [{ id: 'j9', traveller: 'Sam', travellerId: 'm3', destination: 'School', startedAt: '2026-12-23T10:00:00Z', expiresAt: '2026-12-23T13:00:00Z', etaAt: new Date(Date.now() + 12 * 60000).toISOString(), etaState: 'ok', nearAt: '2026-12-23T10:30:00Z' }] });
-    if (a === 'saved') return json({ journeys: [] });
+    if (a === 'saved' && req.method() === 'POST') { const b = req.postDataJSON(); calls.push(`SAVED ${b.name} leaving ${b.startsOnLeaving}`); saved = [{ id: 'sj1', name: b.name, destination: b.destination ?? 'School', placeId: b.placeId ?? '', recipients: b.recipients ?? [], minutes: b.minutes ?? 0, startsOnLeaving: b.startsOnLeaving ?? '' }]; return json(saved[0], 201); }
+    if (a === 'saved') return json({ journeys: saved });
     if (b === 'arrive') { journeys[0].status = 'arrived'; calls.push('ARRIVE'); return json(journeys[0]); }
   }
   return route.abort();
@@ -156,6 +161,7 @@ check(calls.includes('JOURNEY Soccer practice 25 m2:e'), 'the journey was starte
 await page.getByRole('button', { name: 'I got to Soccer practice' }).click();
 await page.waitForSelector('text=Arrived.');
 check(calls.includes('ARRIVE'), 'arrival was sent');
+<<<<<<< HEAD
 await page.getByRole('tab', { name: 'Privacy check-up', exact: true }).click();
 await page.waitForSelector('section[aria-label="Privacy check-up"] >> text=Take a look at what you share');
 const cu = await page.locator('section[aria-label="Privacy check-up"]').innerText();
@@ -167,6 +173,16 @@ await page.getByRole('tab', { name: 'Privacy check-up', exact: true }).click();
 await page.getByRole('button', { name: 'I have looked at this' }).click();
 await page.waitForSelector('text=offered again in a year');
 check(calls.includes('CHECKUP DONE'), 'finishing did not reach the server');
+=======
+await page.fill('.journeys label:has-text("Destination") input', 'Soccer practice');
+await page.fill('.journeys label:has-text("Name this trip") input', 'Practice');
+await page.selectOption('.journeys label:has-text("Start this trip by itself") select', { label: 'School' });
+check((await page.innerText('.journeys')).includes('at most once an hour'), 'the automatic start says what it tells');
+await page.getByRole('button', { name: 'Save trip' }).click();
+await page.waitForSelector('text=Trip saved.');
+check(calls.includes('SAVED Practice leaving p1'), 'the trip was saved to start when leaving School: ' + calls.join('|'));
+check((await page.innerText('.journeys')).includes('starts when you leave School'), 'the saved trip says when it starts');
+>>>>>>> origin/main
 await page.getByRole('tab', { name: 'People and places', exact: true }).click();
 check(await page.locator('figure[aria-label="Map picture"]').count() === 1, 'a map picture is shown when map pictures are on');
 check((await page.locator('figure[aria-label="Map picture"] figcaption').innerText()) === 'Test map data', 'the attribution is shown');
