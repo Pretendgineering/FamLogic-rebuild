@@ -1,13 +1,14 @@
 import { clockHour12 } from '../lib/clockPref.svelte';
+import { appLocale } from '../lib/locale.svelte';
 export type Tally = { yes: number; no: number; myVote?: 'yes' | 'no'; myClash: boolean };
 
 /** "Mon 28 Dec, 5:00 PM to 6:00 PM" from wall-clock values, or the date alone for an all-day time. */
 export function timeText(start: string, end?: string): string {
   const day = (v: string) => new Date(v.length === 10 ? `${v}T00:00:00` : v);
   const s = day(start);
-  const d = s.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+  const d = s.toLocaleDateString(appLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
   if (start.length === 10) return d;
-  const t = (x: Date) => x.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
+  const t = (x: Date) => x.toLocaleTimeString(appLocale(), { hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
   return end && end.length > 10 ? `${d}, ${t(s)} to ${t(day(end))}` : `${d}, ${t(s)}`;
 }
 
@@ -38,7 +39,7 @@ export function everyDateStart(occurrence: string, time: string): string {
 /** One person's day in plain words from their busy stretches: "busy 5:00 PM to 7:00 PM, 9:00 PM to 10:00 PM" or "free all day". Never says with what. */
 export function busyText(busy: { start: string; end: string }[]): string {
   if (busy.length === 0) return 'free all day';
-  const t = (v: string) => new Date(v).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
+  const t = (v: string) => new Date(v).toLocaleTimeString(appLocale(), { hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
   return 'busy ' + busy.map((b) => `${t(b.start)} to ${t(b.end)}`).join(', ');
 }
 

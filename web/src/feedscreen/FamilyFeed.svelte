@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { appLocale } from '../lib/locale.svelte';
   import { clockHour12 } from '../lib/clockPref.svelte';
   // The Family Feed: posts from the people in the group, newest first, with
   // pinned posts on top. Who may post or remove is decided by the server.
@@ -70,7 +71,7 @@
   }
   const postsNotice = $derived(
     feedWindow?.postDays && feedWindow.postRemovalsFrom
-      ? `Posts older than ${feedWindow.postDays} days ${new Date(feedWindow.postRemovalsFrom) > new Date() ? 'will be removed from ' + new Date(feedWindow.postRemovalsFrom).toLocaleDateString([], { dateStyle: 'medium' }) : 'are removed'}. Pinned posts and posts with their own expiry stay, and a removed post can be restored from the recycle bin for a while.`
+      ? `Posts older than ${feedWindow.postDays} days ${new Date(feedWindow.postRemovalsFrom) > new Date() ? 'will be removed from ' + new Date(feedWindow.postRemovalsFrom).toLocaleDateString(appLocale(), { dateStyle: 'medium' }) : 'are removed'}. Pinned posts and posts with their own expiry stay, and a removed post can be restored from the recycle bin for a while.`
       : ''
   );
   async function chooseWindow(days: number) {
@@ -81,7 +82,7 @@
       error = e instanceof ApiError ? e.message : 'Could not change how far back Activity reaches.';
     }
   }
-  const when = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
+  const when = (iso: string) => new Date(iso).toLocaleTimeString(appLocale(), { hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
 
   async function load() {
     try {
@@ -250,7 +251,7 @@
       <ul>
         {#each shownActivity as a (a.seq)}
           <li>
-            <div class="meta"><span class="quiet">{new Date(a.at).toLocaleDateString([], { day: 'numeric', month: 'short' })} {when(a.at)}</span></div>
+            <div class="meta"><span class="quiet">{new Date(a.at).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short' })} {when(a.at)}</span></div>
             <p class="body">{activityText(a, nameOf(a.actor))}</p>
             <a class="link" href={activityHref(a)}>Open</a>
           </li>

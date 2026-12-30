@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { appLocale } from '../../lib/locale.svelte';
   import TileHead from './TileHead.svelte';
   // Three small looks at a person's own budget: the bills coming up, this month's bills paid against expected,
   // and the account balances. Each is read through the person's own ledger, so a shared screen, which has no
@@ -14,7 +15,7 @@
   let outcome = $state<'ok' | 'denied' | 'failed'>('ok');
 
   const digitsIn = (list: { code: string; digits: number }[], code: string) => list.find((c) => c.code === code)?.digits ?? 2;
-  const dayWords = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const dayWords = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString(appLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
   const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
   async function load() {

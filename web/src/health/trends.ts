@@ -2,6 +2,7 @@
 // only to place it, the words beside it are the person's own, and nothing is converted between units.
 import type { HealthEntry } from '../api/client';
 import { metricLabel, minutesWords } from './words';
+import { appLocale } from '../lib/locale.svelte';
 
 export type Pt = { t: number; v: number; shown: string; when: string };
 export type Series = { name: string; points: Pt[] };
@@ -9,7 +10,7 @@ export type Chart = { kind: 'line' | 'bar'; title: string; unit: string; series:
 
 const DAY = 86_400_000;
 const num = (s: string): number => (/^\s*-?\d+([.,]\d+)?\s*$/.test(s) ? parseFloat(s.replace(',', '.')) : NaN);
-const dayWords = (t: number) => new Date(t).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+const dayWords = (t: number) => new Date(t).toLocaleDateString(appLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
 const localDay = (t: number) => {
   const d = new Date(t);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
