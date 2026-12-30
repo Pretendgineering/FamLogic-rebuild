@@ -1,0 +1,10 @@
+# Caddy in front of FamLogic. 18093 is the drill's FamLogic port, use your own. Caddy streams and has no body
+# limit by default; flush_interval -1 sends live updates on at once.
+{
+	auto_https off
+}
+:18102 {
+	reverse_proxy 127.0.0.1:18093 {
+		flush_interval -1
+	}
+}

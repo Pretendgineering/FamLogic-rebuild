@@ -145,7 +145,7 @@ The published image carries the Android apps of the same release, and a Server A
 
 ## 10. Reaching it from outside the house
 
-By default FamLogic speaks plain `http` on your home network, which is fine for a browser and for debug builds of the Android app on that network. Anything outside the house, and every Android release build, needs `https`. Put a reverse proxy that handles certificates (Caddy, Traefik, nginx Proxy Manager, or a tunnel you trust) in front of port 8090, bind FamLogic to the computer only (`ports: ["127.0.0.1:8090:8090"]` in `deploy/docker-compose.yml`), and set `FAMLOGIC_PUBLIC_URL` to the public address, for example `https://famlogic.example.test`. The step-by-step guide is [`RemoteAccess.md`](RemoteAccess.md).
+By default FamLogic speaks plain `http` on your home network, which is fine for a browser and for debug builds of the Android app on that network. Anything outside the house, and every Android release build, needs `https`. Put a reverse proxy that handles certificates (Caddy, Traefik, nginx Proxy Manager, or a tunnel you trust) in front of port 8090, bind FamLogic to the computer only (`ports: ["127.0.0.1:8090:8090"]` in `deploy/docker-compose.yml`), and set `FAMLOGIC_PUBLIC_URL` to the public address, for example `https://famlogic.example.test`. The step-by-step guide is [`RemoteAccess.md`](RemoteAccess.md). If you put a reverse proxy in front, follow [BehindAProxy.md](BehindAProxy.md) so the Android app is not refused.
 
 Never forward port 8090 straight from your router without `https`.
 

@@ -23,15 +23,18 @@ export interface Plan {
   zoom: number;
   tiles: { x: number; y: number; left: number; top: number }[];
   pins: { left: number; top: number; label: string }[];
+  /** A route drawn through the picture, in the same pixel space as the pins. */
+  trail: { left: number; top: number; label: string }[];
   size: number;
 }
 
 /** A 3 by 3 block of tiles with the points on it. The highest zoom that keeps every point inside the block. */
-export function plan(points: Pt[]): Plan | null {
-  if (points.length === 0) return null;
+export function plan(points: Pt[], path: Pt[] = []): Plan | null {
+  const all = [...points, ...path];
+  if (all.length === 0) return null;
   let zoom = 3;
   for (let z = 16; z >= 3; z--) {
-    const p = points.map((q) => px(q.lat, q.lng, z));
+    const p = all.map((q) => px(q.lat, q.lng, z));
     const w = Math.max(...p.map((a) => a.x)) - Math.min(...p.map((a) => a.x));
     const h = Math.max(...p.map((a) => a.y)) - Math.min(...p.map((a) => a.y));
     if (Math.max(w, h) <= TILE * 1.5) {
@@ -39,7 +42,7 @@ export function plan(points: Pt[]): Plan | null {
       break;
     }
   }
-  const p = points.map((q) => px(q.lat, q.lng, zoom));
+  const p = all.map((q) => px(q.lat, q.lng, zoom));
   const cx = (Math.max(...p.map((a) => a.x)) + Math.min(...p.map((a) => a.x))) / 2;
   const cy = (Math.max(...p.map((a) => a.y)) + Math.min(...p.map((a) => a.y))) / 2;
   const n = 2 ** zoom;
@@ -55,8 +58,10 @@ export function plan(points: Pt[]): Plan | null {
   }
   const originX = (tx - 1) * TILE;
   const originY = (ty - 1) * TILE;
-  const pins = points.map((q, i) => ({ left: p[i].x - originX, top: p[i].y - originY, label: q.label }));
-  return { zoom, tiles, pins, size: TILE * 3 };
+  const at = (q: Pt, i: number) => ({ left: p[i].x - originX, top: p[i].y - originY, label: q.label });
+  const pins = points.map((q, i) => at(q, i));
+  const trail = path.map((q, i) => at(q, points.length + i));
+  return { zoom, tiles, pins, trail, size: TILE * 3 };
 }
 
 /** The tile address with its numbers filled in. */

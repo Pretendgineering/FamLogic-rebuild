@@ -46,6 +46,7 @@ async function start(width, scheme, lockPreview = false, homes = []) {
   const st = fresh();
   if (lockPreview) Object.assign(st['notice.preview'], { value: 'hidden', source: 'lock', locked: true });
   const calls = [];
+  let wrap = { enabled: false, hour: 20 };
   await page.addInitScript(() => localStorage.setItem('famlogic.session', JSON.stringify({ token: 't', deviceId: 'd', accountId: 'a' })));
   await page.route('**/v1/**', (route) => {
     const req = route.request();
@@ -59,6 +60,11 @@ async function start(width, scheme, lockPreview = false, homes = []) {
     if (u.pathname === '/v1/groups/g1/home') return json({ version: 1, columns: 4, pageRows: 6, managed: false, items: [] });
     if (u.pathname === '/v1/groups/g1/home/starters') return route.abort();
     if (u.pathname === '/v1/groups/g1/places') return json({ places: homes.map((h, i) => ({ id: 'p' + i, ownerId: 'm1', shared: false, name: h[0], icon: '', color: 'blue', shape: 'circle', centre: { lat: 1, lng: 1 }, radiusM: 100, corners: [], address: '', timeZone: h[1], home: true, canEdit: true, updatedAt: '' })) });
+    if (u.pathname === '/v1/groups/g1/wrapup/today') return json({ day: '2026-12-20', done: 3, stillDue: 2, tomorrow: ['Swim', 'Dentist'], moreAfter: 1 });
+    if (u.pathname === '/v1/groups/g1/wrapup') {
+      if (req.method() === 'PUT') { wrap = req.postDataJSON(); calls.push('PUT wrapup ' + JSON.stringify(wrap)); }
+      return json(wrap);
+    }
     const m = u.pathname.match(/^\/v1\/groups\/g1\/me\/settings(?:\/([^/]+))?$/);
     if (m) {
       const key = m[1];
@@ -124,6 +130,16 @@ const shot = async (page, name) => { if (shots) await box(page).screenshot({ pat
   await b.getByLabel('Remind me when a vaccination is due or overdue').uncheck();
   await page.waitForTimeout(150);
   check(calls.includes('PUT profiles.vaccine_reminders false'), `calls: ${calls}`);
+  // The wrap-up is off until turned on; the counts show, and turning it on asks for an hour.
+  const wr = b.locator('section[aria-label="End-of-day wrap-up"]');
+  check((await wr.innerText()).includes('3 finished today. 2 still to do.') && (await wr.innerText()).includes('Tomorrow: Swim, Dentist and 1 more.'), 'the wrap-up counts were not shown');
+  check((await wr.locator('select').count()) === 0, 'the hour showed while the wrap-up was off');
+  await wr.getByLabel('Tell me how the day went').check();
+  await page.waitForTimeout(150);
+  check(calls.includes('PUT wrapup {"enabled":true,"hour":20}'), `calls: ${calls}`);
+  await wr.locator('select').selectOption('7');
+  await page.waitForTimeout(150);
+  check(calls.includes('PUT wrapup {"enabled":true,"hour":7}'), `calls: ${calls}`);
   await shot(page, 'notifications-phone');
   check(st['notice.preview'].value === 'hidden', 'the locked value changed');
   await ctx.close();

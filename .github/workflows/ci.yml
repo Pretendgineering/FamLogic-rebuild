@@ -242,6 +242,14 @@ jobs:
       # Local compose project with synthetic data; nothing is pushed anywhere.
       - run: tools/ops/compose-drill.sh
 
+  proxy-drill:
+    name: FamLogic behind nginx, Caddy and Traefik (the app's calls, live stream, uploads)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Local containers on made-up data with the settings in docs/BehindAProxy.md; nothing is pushed anywhere.
+      - run: sudo apt-get install -y jq >/dev/null && tools/ops/proxy-drill.sh
+
   installer:
     name: installer script installs, updates and restores (published image)
     runs-on: ubuntu-latest

@@ -299,7 +299,7 @@
 {:else if tab === 'zones'}
   <PrivacyZones {api} {group} />
 {:else if tab === 'history'}
-  <History {api} {group} {members} />
+  <History {api} {group} {members} {services} />
 {:else if tab === 'checkup'}
   <Checkup {api} {group} ongo={(id) => (tab = id)} />
 {:else}

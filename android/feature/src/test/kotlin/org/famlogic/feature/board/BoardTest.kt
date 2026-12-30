@@ -53,7 +53,7 @@ class FakeBoard(var offline: Boolean = false, var canMake: Boolean = true, var c
         return org.famlogic.core.board.BoardsView(boards.map { it.copy(canPost = canPostHere) }, canMake, canMake)
     }
     override suspend fun notices(groupId: String, boardId: String) = all.filter { it.boardId == boardId }
-    override suspend fun names(groupId: String) = mapOf("m-g1" to "Mira Cedar")
+    override suspend fun names(groupId: String) = mapOf("m-g1" to "Mira Cedar", "m-2" to "Jonas Cedar")
     override suspend fun createBoard(groupId: String, name: String, shared: Boolean): Board {
         log += "board $name shared=$shared"
         return Board("b9", 1, name, "m-g1", false, CalendarAudience(CalendarAudience.Kind.everyone), canPost = true, canRemove = true).also { boards += it }
@@ -63,11 +63,13 @@ class FakeBoard(var offline: Boolean = false, var canMake: Boolean = true, var c
         log += "post $boardId title=${request.title} priority=${request.priority?.value} pinned=${request.pinned} expires=${request.expires}"
         extra += "post required=${request.required} event=${request.event}/${request.eventAt?.value} by=${request.ackDeadline}"
         later += "${request.publishAt}"
+        escalations += "${request.escalateTo}"
         return notice("n9", boardId, request.title.orEmpty(), request.text).also { all += it }
     }
     override suspend fun remove(groupId: String, noticeId: String) { log += "remove $noticeId"; all.removeAll { it.id == noticeId } }
     val extra = mutableListOf<String>()
     val later = mutableListOf<String>()
+    val escalations = mutableListOf<String>()
     var interact = true
     override suspend fun canAcknowledge(groupId: String, boardId: String) = interact
     override suspend fun acknowledge(groupId: String, noticeId: String) { extra += "ack $noticeId" }
@@ -175,6 +177,22 @@ class BoardTest {
         rule.waitForIdle()
         assertEquals("post required=true event=e1/start by=null", b.extra.last())
         assertEquals("post b1 title=null priority=normal pinned=null expires=null", b.log.last())
+    }
+
+    @Test fun aNoticeWithADeadlineCanNameOneAdultToBeTold() {
+        val b = FakeBoard()
+        val m = BoardModel({ b }, CoroutineScope(Dispatchers.Unconfined)).also { it.open("g1", "m-g1") }
+        rule.setContent { FamTheme(UiPrefs()) { BoardScreen(m, {}) } }
+        rule.onNodeWithContentDescription("Notice").performTextReplacement("Bring towels")
+        rule.onNodeWithText("Ask people to acknowledge it", substring = true).performClick()
+        rule.onNodeWithText("Also tell this adult if people are still waiting (optional)").assertDoesNotExist()
+        m.edit { it.copy(ackBy = "2099-01-02 09:00") }
+        rule.waitForIdle()
+        rule.onNodeWithText("Also tell this adult if people are still waiting (optional)").assertExists()
+        rule.onNodeWithText("Jonas Cedar").performClick()
+        rule.onNodeWithText("Post notice").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("m-2"), b.escalations)
     }
 
     @Test fun withoutPermissionsThereAreNoPostOrMakeControls() {

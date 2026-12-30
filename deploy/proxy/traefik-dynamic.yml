@@ -1,0 +1,13 @@
+http:
+  routers:
+    famlogic:
+      rule: "PathPrefix(`/`)"
+      entryPoints: [web]
+      service: famlogic
+  services:
+    famlogic:
+      loadBalancer:
+        servers:
+          - url: "http://127.0.0.1:18093"
+        responseForwarding:
+          flushInterval: "1ms"

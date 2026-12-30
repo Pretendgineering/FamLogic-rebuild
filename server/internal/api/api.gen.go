@@ -15648,6 +15648,30 @@ type WebhookTestResult struct {
 	Result string `json:"result"`
 }
 
+// WrapUpSetting defines model for WrapUpSetting.
+type WrapUpSetting struct {
+	Enabled bool `json:"enabled"`
+	Hour    int  `json:"hour"`
+}
+
+// WrapUpToday defines model for WrapUpToday.
+type WrapUpToday struct {
+	// Day The person's own day, 2026-12-20
+	Day string `json:"day"`
+
+	// Done Tasks and chores finished today
+	Done int `json:"done"`
+
+	// MoreAfter How many more events there are tomorrow
+	MoreAfter *int `json:"moreAfter,omitempty"`
+
+	// StillDue Open tasks due today or earlier
+	StillDue int `json:"stillDue"`
+
+	// Tomorrow Up to three titles
+	Tomorrow []string `json:"tomorrow"`
+}
+
 // CheckAppUpdateParams defines parameters for CheckAppUpdate.
 type CheckAppUpdateParams struct {
 	// Package The application id of the asking app, for example org.famlogic.app.dev.
@@ -17151,6 +17175,9 @@ type SaveWakeScheduleJSONRequestBody = SaveWakeScheduleRequest
 
 // OverrideWakeDayJSONRequestBody defines body for OverrideWakeDay for application/json ContentType.
 type OverrideWakeDayJSONRequestBody = WakeDay
+
+// SetWrapUpJSONRequestBody defines body for SetWrapUp for application/json ContentType.
+type SetWrapUpJSONRequestBody = WrapUpSetting
 
 // AnswerGuestInvitationJSONRequestBody defines body for AnswerGuestInvitation for application/json ContentType.
 type AnswerGuestInvitationJSONRequestBody = GuestRsvpRequest
