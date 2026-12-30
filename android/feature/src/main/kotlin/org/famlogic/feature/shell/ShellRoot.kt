@@ -553,8 +553,9 @@ private fun GroupPart(feature: GroupFeature, active: GroupMembership, state: She
             org.famlogic.feature.dayprofiles.DayProfilesCard(model.dayProfiles)
         }
         GroupFeature.Notifications -> {
-            LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.notices.open(active.groupId) }
+            LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.notices.open(active.groupId); model.wrapUp.open(active.groupId) }
             org.famlogic.feature.notices.NoticesCard(model.notices, active.groupName)
+            org.famlogic.feature.notices.WrapUpBlock(model.wrapUp)
         }
         GroupFeature.Support -> org.famlogic.feature.support.SupportCard(model.support)
         GroupFeature.Export -> {

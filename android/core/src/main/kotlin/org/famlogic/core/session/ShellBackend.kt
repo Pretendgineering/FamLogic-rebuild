@@ -88,6 +88,7 @@ interface ShellBackend {
     val board: org.famlogic.core.board.BoardBackend get() = org.famlogic.core.board.NoBoardBackend
     val pictures: org.famlogic.core.photos.PicturesBackend get() = org.famlogic.core.photos.NoPicturesBackend
     val meals: org.famlogic.core.meals.MealsBackend get() = org.famlogic.core.meals.NoMealsBackend
+    val wrapUp: org.famlogic.core.wrapup.WrapUpBackend get() = org.famlogic.core.wrapup.NoWrapUpBackend
     val feed: org.famlogic.core.feed.FeedBackend get() = org.famlogic.core.feed.NoFeedBackend
     val kudos: org.famlogic.core.kudos.KudosBackend get() = org.famlogic.core.kudos.NoKudosBackend
     val recipes: org.famlogic.core.recipes.RecipesBackend get() = org.famlogic.core.recipes.NoRecipesBackend
@@ -212,6 +213,7 @@ class ApiBackend(
     override val board = org.famlogic.core.board.ApiBoardBackend(baseUrl, client)
     override val pictures = org.famlogic.core.photos.ApiPicturesBackend(baseUrl, client)
     override val meals = org.famlogic.core.meals.ApiMealsBackend(baseUrl, client)
+    override val wrapUp = org.famlogic.core.wrapup.ApiWrapUpBackend(baseUrl, client)
     override val feed = org.famlogic.core.feed.ApiFeedBackend(baseUrl, client)
     override val kudos = org.famlogic.core.kudos.ApiKudosBackend(baseUrl, client)
     override val recipes = org.famlogic.core.recipes.ApiRecipesBackend(baseUrl, client)
@@ -307,4 +309,4 @@ class ApiBackend(
 }
 
 /** Something the screens can show a person, in plain words. */
-class ShellProblem(message: String, val signedOut: Boolean = false, val conflict: Boolean = false, val offline: Boolean = false, val notFound: Boolean = false) : Exception(message)
+class ShellProblem(message: String, val signedOut: Boolean = false, val conflict: Boolean = false, val offline: Boolean = false, val notFound: Boolean = false, val forbidden: Boolean = false) : Exception(message)
