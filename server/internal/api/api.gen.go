@@ -6477,6 +6477,9 @@ type BoardNotice struct {
 	// CanRemove Whether I may remove this notice.
 	CanRemove bool `json:"canRemove"`
 
+	// EscalateTo Membership id of the adult the author asked to be told, once, if people still have not acknowledged after the deadline. Filled only for the notice's author.
+	EscalateTo *string `json:"escalateTo,omitempty"`
+
 	// Event A calendar event this notice expires with.
 	Event   *string             `json:"event,omitempty"`
 	EventAt *BoardNoticeEventAt `json:"eventAt,omitempty"`
@@ -8127,6 +8130,9 @@ type CreateBoardNoticeRequest struct {
 	// AckDeadline Needs required reading and a time in the future.
 	AckDeadline *time.Time `json:"ackDeadline,omitempty"`
 	ChangeId    string     `json:"changeId"`
+
+	// EscalateTo Membership id of an adult in the group, other than me, to be told once if people still have not acknowledged after the deadline. Needs an acknowledgement deadline.
+	EscalateTo *string `json:"escalateTo,omitempty"`
 
 	// Event A calendar event I can see. The notice expires with it and takes no expiry of its own.
 	Event   *string                          `json:"event,omitempty"`
@@ -12845,6 +12851,31 @@ type PresetImpactEffect string
 // PresetImpactList defines model for PresetImpactList.
 type PresetImpactList struct {
 	Impacts []PresetImpact `json:"impacts"`
+}
+
+// PrivacyCheckup defines model for PrivacyCheckup.
+type PrivacyCheckup struct {
+	// Due True when none was finished in the last year.
+	Due bool `json:"due"`
+
+	// LastDoneAt When I last finished one, or empty.
+	LastDoneAt string                  `json:"lastDoneAt"`
+	Sections   []PrivacyCheckupSection `json:"sections"`
+}
+
+// PrivacyCheckupItem defines model for PrivacyCheckupItem.
+type PrivacyCheckupItem struct {
+	Text string `json:"text"`
+
+	// Where The screen that changes it, for example map:sharing, map:zones, map:history, map:journeys or safety:contacts.
+	Where *string `json:"where,omitempty"`
+}
+
+// PrivacyCheckupSection defines model for PrivacyCheckupSection.
+type PrivacyCheckupSection struct {
+	Id    string               `json:"id"`
+	Items []PrivacyCheckupItem `json:"items"`
+	Title string               `json:"title"`
 }
 
 // PrivacyZone defines model for PrivacyZone.
