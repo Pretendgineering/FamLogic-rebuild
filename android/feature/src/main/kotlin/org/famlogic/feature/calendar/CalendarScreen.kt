@@ -53,6 +53,8 @@ import org.famlogic.core.calendar.EventTarget
 import org.famlogic.core.ui.BannerKind
 import org.famlogic.core.ui.ButtonKind
 import org.famlogic.core.ui.Fam
+import org.famlogic.core.ui.dotShape
+import org.famlogic.core.ui.dotWidthFactor
 import org.famlogic.core.ui.FamBanner
 import org.famlogic.core.ui.FamButton
 import org.famlogic.core.ui.FamCard
@@ -197,7 +199,7 @@ private fun Layers(state: CalendarState, model: CalendarModel) {
 
 @Composable
 internal fun Dot(color: String, size: Int) {
-    Box(Modifier.size(size.dp).background(Fam.eventColor(color), CircleShape))
+    Box(Modifier.size((size * Fam.dotWidthFactor(color)).dp, if (Fam.dotWidthFactor(color) > 1f) (size * 0.4f).dp else size.dp).background(Fam.eventColor(color), Fam.dotShape(color)))
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -237,8 +239,8 @@ private fun Swatch(color: String, selected: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.size(32.dp).background(Fam.eventColor(color), CircleShape)
-                .then(if (selected) Modifier.border(3.dp, c.text, CircleShape) else Modifier),
+            Modifier.size(32.dp).background(Fam.eventColor(color), Fam.dotShape(color))
+                .then(if (selected) Modifier.border(3.dp, c.text, Fam.dotShape(color)) else Modifier),
         )
     }
 }

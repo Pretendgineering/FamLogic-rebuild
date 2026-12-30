@@ -31,6 +31,11 @@ class AlertWordsTest {
         assertEquals("You have a new alert.", AlertWords.body(alert(category = "something-new")))
     }
 
+    @Test fun aDigestSaysOnlyHowManyUpdatesItHolds() {
+        assertEquals("Your digest: 1 update.", AlertWords.body(alert(category = "digest")))
+        assertEquals("Your digest: 4 updates.", AlertWords.body(Alert("n", "grp_1", "normal", "2026-12-24T10:00:00Z", "digest", "4", count = 4)))
+    }
+
     @Test fun everyLineIsASentence() {
         for (c in listOf(null, "safety", "chat", "calendar", "tasks", "chores", "routines", "meals", "maintenance", "health", "x")) {
             val t = AlertWords.body(alert(category = c))

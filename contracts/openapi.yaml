@@ -16127,6 +16127,104 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/rewards/goal:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getStarGoal
+      summary: The reward I am saving toward
+      description: Only mine. Progress is my own balance against the reward's cost; a goal moves no stars.
+      tags: [rewards]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StarGoal'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: setStarGoal
+      summary: Choose the reward I am saving toward
+      description: Replaces any earlier goal. With earmark on, spending those stars on something else needs an adult to approve it.
+      tags: [rewards]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetStarGoalRequest'
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StarGoal'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: clearStarGoal
+      summary: Stop saving toward a reward
+      tags: [rewards]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Done.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/rewards/balance:
     parameters:
       - name: groupId
@@ -31190,6 +31288,89 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/location/power:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getLocationPower
+      summary: My battery plan
+      description: The thresholds, the saving plan the app follows when the charge is low, and whether the people who see my battery are told when it runs low.
+      tags: [map]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The plan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationPower'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: setLocationPower
+      summary: Change my battery plan
+      description: Zero thresholds mean the defaults. The low note only goes to people who already see my battery; it never shares the battery with anyone new. A safety session or an emergency is never slowed by the saving plan.
+      tags: [map]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationPower'
+      responses:
+        '200':
+          description: The plan after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationPower'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/location/pause:
     parameters:
       - name: groupId
@@ -31966,6 +32147,56 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/journeys/usual:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getUsualJourneyTime
+      summary: How long my trips to one place usually take
+      description: Worked out only from my own finished trips to the same destination, with no routing service and no positions. Minutes is zero when there are fewer than three trips.
+      tags: [map]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: destination
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: placeId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsualJourneyTime'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/journeys/saved:
     parameters:
       - name: groupId
@@ -32642,6 +32873,84 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /v1/groups/{groupId}/privacy-checkup:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getPrivacyCheckup
+      summary: The yearly privacy check-up, built fresh from my settings
+      description: Who can see what about me, in plain words, with the screen that changes each line. It reads only my own choices and changes nothing.
+      tags: [map]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The check-up.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivacyCheckup'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/privacy-checkup/done:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: finishPrivacyCheckup
+      summary: Say I have been through it
+      description: It is not offered again for a year.
+      tags: [map]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The check-up after finishing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivacyCheckup'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/privacy-zones:
     parameters:
       - name: groupId
@@ -38147,6 +38456,29 @@ components:
         by:
           type: string
           description: The carer who added it. Left out when the person made it.
+        links:
+          type: array
+          items:
+            type: string
+          description: Ids of my own readings and doses tied to this episode. Left out when none, and never in a carer's view.
+        linked:
+          type: array
+          items:
+            $ref: '#/components/schemas/HealthIllnessLink'
+          description: What each link is now, as typed. Left out when none, and never in a carer's view.
+    HealthIllnessLink:
+      type: object
+      required: [id, kind, day, text]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [reading, dose]
+        day:
+          type: string
+        text:
+          type: string
     HealthIllnessList:
       type: object
       required: [illnesses]
@@ -38171,6 +38503,11 @@ components:
             $ref: '#/components/schemas/HealthIllnessLine'
         changeId:
           type: string
+        links:
+          type: array
+          items:
+            type: string
+          description: Ids of my own readings and doses to tie to this episode.
     EditHealthIllnessRequest:
       type: object
       required: [baseRevision, changeId]
@@ -38190,6 +38527,11 @@ components:
             $ref: '#/components/schemas/HealthIllnessLine'
         changeId:
           type: string
+        links:
+          type: array
+          items:
+            type: string
+          description: Replaces the links; an empty list takes them all off.
     ProfileSection:
       type: object
       required: [id, profileId, revision, kind, title, fields, audience, sensitive, owner, updatedAt]
@@ -40201,6 +40543,18 @@ components:
           description: A window of its own, in days, for a kind of Activity (event, notice or task). A kind not listed follows activityDays.
           additionalProperties:
             type: integer
+        postDays:
+          type: integer
+          description: "How many days posts are kept before they are removed; 0 keeps them for good, which is the default."
+        postOptions:
+          type: array
+          description: The periods a group may choose for postDays, in days; 0 is Keep.
+          items:
+            type: integer
+        postRemovalsFrom:
+          type: string
+          format: date-time
+          description: When removal may begin after a change that removes more. Present only while a change is waiting out its week or in force.
     SetFeedSettingsRequest:
       type: object
       required: [activityDays]
@@ -40212,6 +40566,9 @@ components:
           description: Replaces the windows of individual kinds when sent (event, notice or task; 0 or left out follows activityDays). Left unsent, they stay as they are.
           additionalProperties:
             type: integer
+        postDays:
+          type: integer
+          description: "How long posts are kept: 0 for Keep, or 30, 90, 180 or 365 days. Left unsent, it stays as it is. A change that removes more takes effect a week later."
     ReminderSnooze:
       type: object
       required: [id, recordRef, wakeAt]
@@ -42172,6 +42529,9 @@ components:
         scheduled:
           type: boolean
           description: True while that time is still ahead. Only the author sees a scheduled notice, and posted is the time it goes out.
+        escalateTo:
+          type: string
+          description: "Membership id of the adult the author asked to be told, once, if people still have not acknowledged after the deadline. Filled only for the notice's author."
     BoardNoticeList:
       type: object
       required: [notices, canInteract]
@@ -42227,6 +42587,9 @@ components:
           type: string
           format: date-time
           description: Hold the notice back until this time, which must be in the future and within a year. Left out, it goes out now. When it goes out, people who can read the board are told about it unless notify is false. An expiry or acknowledgement deadline must come after it.
+        escalateTo:
+          type: string
+          description: "Membership id of an adult in the group, other than me, to be told once if people still have not acknowledged after the deadline. Needs an acknowledgement deadline."
     CalendarShareRule:
       type: object
       required: [member]
@@ -42606,6 +42969,24 @@ components:
         cost: {type: integer, minimum: 1}
         approval: {type: string, enum: [required, none]}
         retired: {type: boolean}
+    StarGoal:
+      type: object
+      required: [set, itemId, title, cost, saved, percent, reached, earmark]
+      properties:
+        set: {type: boolean, description: "False when I have no goal; the other fields are then empty."}
+        itemId: {type: string}
+        title: {type: string}
+        cost: {type: integer}
+        saved: {type: integer, description: "My balance counted toward it, never more than the cost."}
+        percent: {type: integer}
+        reached: {type: boolean}
+        earmark: {type: boolean}
+    SetStarGoalRequest:
+      type: object
+      required: [itemId]
+      properties:
+        itemId: {type: string}
+        earmark: {type: boolean}
     RewardCatalog:
       type: object
       required: [items]
@@ -45436,6 +45817,26 @@ components:
         sharing: {type: boolean, description: "True while a position is actually being kept and shown."}
         historyDays: {type: integer, minimum: 0, maximum: 365, description: "How many days my detailed history is kept. 30 when left out; 0 keeps it until I delete it."}
         battery: {type: boolean, description: "Also share my battery level and charging state with the people who see my location. Off until I choose it."}
+    LocationPower:
+      type: object
+      required: [lowPercent, criticalPercent, saver, minIntervalSec, lowAlert]
+      properties:
+        lowPercent:
+          type: integer
+          description: 5 to 50, default 20.
+        criticalPercent:
+          type: integer
+          description: 1 up to just under the low threshold, default 10.
+        saver:
+          type: string
+          enum: [off, saver, minimal]
+          description: What the app does when the charge is low. off keeps reporting as usual; saver reports less often; minimal reports rarely.
+        minIntervalSec:
+          type: integer
+          description: The least time between two reports while saving, 15 to 3600, or 0 to leave it to the app.
+        lowAlert:
+          type: boolean
+          description: Tell the people who already see my battery when it runs low.
     LocationPause:
       type: object
       required: [minutes]
@@ -45708,6 +46109,12 @@ components:
         recipients: {type: array, items: {$ref: '#/components/schemas/JourneyRecipientInput'}}
         minutes: {type: integer}
         startsOnLeaving: {type: string, description: "The saved place whose leaving starts this trip by itself, or empty."}
+    UsualJourneyTime:
+      type: object
+      required: [minutes, trips]
+      properties:
+        minutes: {type: integer, description: "The middle of my last trips here, or zero when there are too few to say usually."}
+        trips: {type: integer, description: "How many finished trips it was worked out from, at most ten."}
     SavedJourneyList:
       type: object
       required: [journeys]
@@ -45786,6 +46193,41 @@ components:
       required: [results]
       properties:
         results: {type: array, items: {$ref: '#/components/schemas/MapSearchResult'}}
+    PrivacyCheckup:
+      type: object
+      required: [sections, lastDoneAt, due]
+      properties:
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrivacyCheckupSection'
+        lastDoneAt:
+          type: string
+          description: When I last finished one, or empty.
+        due:
+          type: boolean
+          description: True when none was finished in the last year.
+    PrivacyCheckupSection:
+      type: object
+      required: [id, title, items]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrivacyCheckupItem'
+    PrivacyCheckupItem:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+        where:
+          type: string
+          description: The screen that changes it, for example map:sharing, map:zones, map:history, map:journeys or safety:contacts.
     PrivacyZone:
       type: object
       required: [id, name, lat, lng, radiusM, mode, status, until]

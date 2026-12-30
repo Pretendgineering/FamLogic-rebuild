@@ -3,6 +3,7 @@ package board
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"strings"
 	"time"
 
@@ -164,8 +165,11 @@ func (s *Service) sweepGroup(ctx context.Context, group string, now time.Time) (
 		if !now.Before(deadline) {
 			kind = nudgeOverdue
 		}
-		waiting, authorAccount := 0, ""
+		waiting, authorAccount, escalateAccount := 0, "", ""
 		for _, m := range members {
+			if m.id == n.EscalateTo {
+				escalateAccount = m.account
+			}
 			if m.id == n.Author {
 				authorAccount = m.account
 				continue
@@ -204,6 +208,19 @@ func (s *Service) sweepGroup(ctx context.Context, group string, now time.Time) (
 					return told, err
 				}
 				told++
+			}
+		}
+		// The adult the author named is told once too, if they can open the notice. Never who is still to answer.
+		if kind == nudgeOverdue && waiting > 0 && escalateAccount != "" && escalateAccount != authorAccount {
+			if _, err := s.Records.Get(ctx, records.Actor{AccountID: escalateAccount, GroupID: group}, n.ID); err == nil {
+				if done, err := s.sent(ctx, n.ID, escalateAccount, nudgeEscalate); err != nil {
+					return told, err
+				} else if !done {
+					if err := s.nudge(ctx, group, escalateAccount, n.ID, nudgeEscalate, "Not yet acknowledged by everyone: "+n.Title, now); err != nil {
+						return told, err
+					}
+					told++
+				}
 			}
 		}
 	}
@@ -283,4 +300,33 @@ func snippet(s string, n int) string {
 		return string(r)
 	}
 	return string(r[:n]) + "..."
+}
+
+// checkEscalation makes sure the person named to be told is someone in this group, not the author, who may post
+// on boards (an adult by default; the permission, not an age, decides).
+func (s *Service) checkEscalation(ctx context.Context, a Actor, member string) error {
+	me, err := s.Records.MembershipOf(ctx, a)
+	if err != nil {
+		return err
+	}
+	if member == me {
+		return fmt.Errorf("%w: choose someone other than yourself to be told", ErrBad)
+	}
+	if s.DB == nil || s.Allow == nil {
+		return fmt.Errorf("%w: choose an adult in this group", ErrBad)
+	}
+	people, err := s.members(ctx, a.GroupID, s.now())
+	if err != nil {
+		return err
+	}
+	for _, p := range people {
+		if p.id != member {
+			continue
+		}
+		if ok, err := s.Allow(ctx, p.account, a.GroupID, Family, "create_shared"); err == nil && ok {
+			return nil
+		}
+		break
+	}
+	return fmt.Errorf("%w: choose an adult in this group who can post notices", ErrBad)
 }

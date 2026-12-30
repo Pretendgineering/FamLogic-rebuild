@@ -226,6 +226,7 @@ Calendar, settings: switch on Also show my other groups with a second group that
 
 On a real phone, switch on flight mode, open a routine and tick a step. It should show Waiting to send and not be tickable. Switch flight mode off. Within a minute it should show as done once, and the waiting note should be gone. Not yet run on a real phone.
 
+- Wake by tap (S24-T29): on a real shared screen with a night span set (try Dim, Clock and Off), check a tap during the night wakes it onto the page its schedule picks, not a page turned to by hand, that it goes back to night mode after about two minutes, that a quiet time message is not woken by a tap, and that the screen wakes by itself when the night span ends. Not passed: never run on a real screen.
 ## Reading settings (Android)
 
 In Settings, Reading, choose OpenDyslexic, Largest text and Wider spacing. Home, Calendar, Tasks and Chat should stay readable with no clipped buttons, and the bottom bar names should not be cut off. Close the app completely and open it again: the choices should still be there. Choose Back to standard and everything returns to the usual look. Not yet run on a real phone.
@@ -238,3 +239,6 @@ With flight mode on, add an event and edit another. Both should close with the c
 - Share target (XC-ANDROID-T8): from a browser, share a page to FamLogic Launcher, and from a notes app share some words ("Dentist Friday at 3pm"). Check Quick add opens on Home with the words filled in, nothing is saved before Preview and Save, and a share made while signed out waits and opens after sign-in. Check a shared image is not offered FamLogic. Not passed: never run on a real phone.
 
 - Quick add tile (XC-ANDROID-T9): add the Quick add tile in Quick Settings. Tap it signed in: Quick add opens on Home. Tap it on a locked phone: it asks to unlock first and shows nothing before. Tap it while signed out: it waits and opens after sign-in. Check it on Android 13 and on Android 14 or newer. Not passed: never run on a real phone.
+## Colours for colour vision (Android)
+
+In Settings, Reading, choose Red-green safe, then Black and white. Buttons, SOS and the danger colour should change with the palette, calendar colours should show their own shapes, and everything should be grey in Black and white. Close the app and open it again: the choice should stay. Not yet run on a real phone.

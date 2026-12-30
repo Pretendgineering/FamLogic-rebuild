@@ -51,6 +51,30 @@
     margin: 0 0 var(--s3);
     font-size: var(--font-card);
   }
+  /* What a sheet holds sits one step apart, so a field never touches the label or button after it.
+     The rules for forms use :where so any screen's own layout still wins. */
+  .body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s3);
+    min-width: 0;
+  }
+  .body > :global(:not(button, a)) {
+    align-self: stretch;
+    min-width: 0;
+  }
+  :global(:where(dialog .body :is(form, fieldset))) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s3);
+    min-width: 0;
+  }
+  :global(:where(dialog .body :is(form, fieldset)) > :where(:not(button, a))) {
+    align-self: stretch;
+    min-width: 0;
+  }
   .actions {
     display: flex;
     flex-wrap: wrap;

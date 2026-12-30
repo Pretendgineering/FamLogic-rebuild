@@ -25,7 +25,7 @@
   let activity = $state<FeedActivity[]>([]);
   let activityNext = $state<number | undefined>(undefined);
   let members = $state<Member[]>([]);
-  let feedWindow = $state<{ activityDays: number; options: number[]; canChange: boolean; kindDays?: Record<string, number> } | null>(null);
+  let feedWindow = $state<{ activityDays: number; options: number[]; canChange: boolean; kindDays?: Record<string, number>; postDays?: number; postOptions?: number[]; postRemovalsFrom?: string } | null>(null);
   let loaded = $state(false);
   let more = $state(false);
   let error = $state('');
@@ -60,6 +60,19 @@
       error = e instanceof ApiError ? e.message : 'Could not change how far back Activity reaches.';
     }
   }
+  async function choosePostDays(days: number) {
+    if (!feedWindow) return;
+    try {
+      feedWindow = await api.setFeedSettings(group.groupId, feedWindow.activityDays, undefined, days);
+    } catch (e) {
+      error = e instanceof ApiError ? e.message : 'Could not change how long posts are kept.';
+    }
+  }
+  const postsNotice = $derived(
+    feedWindow?.postDays && feedWindow.postRemovalsFrom
+      ? `Posts older than ${feedWindow.postDays} days ${new Date(feedWindow.postRemovalsFrom) > new Date() ? 'will be removed from ' + new Date(feedWindow.postRemovalsFrom).toLocaleDateString([], { dateStyle: 'medium' }) : 'are removed'}. Pinned posts and posts with their own expiry stay, and a removed post can be restored from the recycle bin for a while.`
+      : ''
+  );
   async function chooseWindow(days: number) {
     try {
       feedWindow = await api.setFeedSettings(group.groupId, days);
@@ -203,6 +216,14 @@
     <label class="f">Publish later (leave empty to post now) <input type="datetime-local" bind:value={later} /></label>
     <Button type="submit" disabled={busy || (!text.trim() && picked.length === 0)}>Post</Button>
   </form>{/if}
+  {#if loaded && view !== 'activity' && postsNotice}<p class="quiet">{postsNotice}</p>{/if}
+  {#if loaded && view !== 'activity' && feedWindow?.canChange && feedWindow.postOptions}
+    <label class="window">Keep posts
+      <select value={feedWindow.postDays ?? 0} onchange={(e) => void choosePostDays(Number((e.currentTarget as HTMLSelectElement).value))}>
+        {#each feedWindow.postOptions as d (d)}<option value={d}>{d === 0 ? 'For good' : `${d} days`}</option>{/each}
+      </select>
+    </label>
+  {/if}
   {#if loaded && view !== 'activity' && !filtering(filter)}<Memories {api} groupId={group.groupId} {nameOf} refresh={refresh} />{/if}
   {#if !loaded}
     <p class="quiet">Loading</p>

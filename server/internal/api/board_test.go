@@ -135,3 +135,17 @@ func TestBoardAcknowledgementAPI(t *testing.T) {
 		t.Fatalf("%d", rec.Code)
 	}
 }
+
+// Naming an adult to be told needs an acknowledgement deadline; the contract field reaches the service.
+func TestBoardEscalationNeedsADeadlineAPI(t *testing.T) {
+	fx := newCalFx(t)
+	h := Handler(Deps{Version: "v", Identity: fx.ids, Groups: groups.NewService(fx.cal.DB, time.Now), Board: &board.Service{Records: fx.cal.Records}})
+	g := fx.g
+	var b Board
+	rec := do(h, "POST", g+"/boards", fx.rt.Token, map[string]any{"name": "Kitchen", "audience": map[string]any{"kind": "everyone"}, "changeId": "b1"})
+	_ = json.Unmarshal(rec.Body.Bytes(), &b)
+	rec = do(h, "POST", g+"/boards/"+b.Id+"/notices", fx.rt.Token, map[string]any{"text": "Rules", "required": true, "escalateTo": "mem_x", "changeId": "n1"})
+	if rec.Code != 400 {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+}

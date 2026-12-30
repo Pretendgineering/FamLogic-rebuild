@@ -13,6 +13,8 @@
   import MapPicture from './MapPicture.svelte';
   import type { Pt } from './tiles';
   import History from './History.svelte';
+  import Checkup from './Checkup.svelte';
+  import BatteryPlan from './BatteryPlan.svelte';
   import PrivacyZones from './PrivacyZones.svelte';
   import { batteryLine, parseCoord, placeLine, precisionWords, stateLine, whereLine } from './words';
 
@@ -25,6 +27,7 @@
     { id: 'zones', label: 'Private zones' },
     { id: 'history', label: 'History' },
     { id: 'journeys', label: 'Journeys' },
+    { id: 'checkup', label: 'Privacy check-up' },
   ];
   let members = $state<Member[]>([]);
   let places = $state<Place[]>([]);
@@ -272,6 +275,8 @@
     </div>
     </Card>
 
+    <BatteryPlan {api} {group} />
+
     <Card title="Places">
     <div class="stack">
     {#if loaded && places.length === 0}
@@ -295,6 +300,8 @@
   <PrivacyZones {api} {group} />
 {:else if tab === 'history'}
   <History {api} {group} {members} />
+{:else if tab === 'checkup'}
+  <Checkup {api} {group} ongo={(id) => (tab = id)} />
 {:else}
   <Journeys {api} {group} {members} {places} {refresh} />
 {/if}

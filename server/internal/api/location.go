@@ -16,6 +16,8 @@ type LocationService interface {
 	Settings(ctx context.Context, a records.Actor) (thereabouts.Settings, error)
 	SetSettings(ctx context.Context, a records.Actor, in thereabouts.Settings) (thereabouts.Settings, error)
 	Pause(ctx context.Context, a records.Actor, minutes int) (thereabouts.Settings, error)
+	Power(ctx context.Context, a records.Actor) (thereabouts.Power, error)
+	SetPower(ctx context.Context, a records.Actor, in thereabouts.Power) (thereabouts.Power, error)
 	Report(ctx context.Context, a records.Actor, p thereabouts.Position) (bool, error)
 	People(ctx context.Context, a records.Actor) ([]thereabouts.Person, error)
 	Viewers(ctx context.Context, a records.Actor) ([]thereabouts.Viewer, error)
@@ -76,6 +78,13 @@ func locationRoutes(mux *http.ServeMux, id Identity, gs Groups, ls LocationServi
 		}
 		writeJSON(w, http.StatusOK, apiLocationSettings(s))
 	}
+	power := func(w http.ResponseWriter, p thereabouts.Power, err error) {
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, LocationPower{LowPercent: p.LowPercent, CriticalPercent: p.CriticalPercent, Saver: LocationPowerSaver(p.Saver), MinIntervalSec: p.MinIntervalSec, LowAlert: p.LowAlert})
+	}
 	base := "/v1/groups/{groupId}/location"
 	route("GET "+base+"/settings", false, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
 		s, err := ls.Settings(r.Context(), a)
@@ -89,6 +98,18 @@ func locationRoutes(mux *http.ServeMux, id Identity, gs Groups, ls LocationServi
 		s, err := ls.SetSettings(r.Context(), a, thereabouts.Settings{Enabled: in.Enabled, Audience: string(in.Audience), Viewers: in.Viewers, Precision: string(in.Precision),
 			Mode: string(in.Mode), Until: in.Until, History: in.History, HistoryViewers: derefStrings(in.HistoryViewers), Battery: in.Battery != nil && *in.Battery, HistoryDays: historyDays(in.HistoryDays)})
 		settings(w, s, err)
+	})
+	route("GET "+base+"/power", false, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		p, err := ls.Power(r.Context(), a)
+		power(w, p, err)
+	})
+	route("PUT "+base+"/power", true, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		var in LocationPower
+		if !decode(w, r, &in) {
+			return
+		}
+		p, err := ls.SetPower(r.Context(), a, thereabouts.Power{LowPercent: in.LowPercent, CriticalPercent: in.CriticalPercent, Saver: string(in.Saver), MinIntervalSec: in.MinIntervalSec, LowAlert: in.LowAlert})
+		power(w, p, err)
 	})
 	route("POST "+base+"/pause", true, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
 		var in LocationPause
