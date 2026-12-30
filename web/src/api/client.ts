@@ -126,6 +126,7 @@ export type AddHealthEntryRequest = components['schemas']['AddHealthEntryRequest
 export type EditHealthEntryRequest = components['schemas']['EditHealthEntryRequest'];
 export type HealthMedicine = components['schemas']['HealthMedicine'];
 export type HealthDose = components['schemas']['HealthDose'];
+export type HealthGoal = components['schemas']['HealthGoal'];
 export type HealthCondition = components['schemas']['HealthCondition'];
 export type HealthAppointment = components['schemas']['HealthAppointment'];
 export type HealthIllness = components['schemas']['HealthIllness'];
@@ -941,6 +942,9 @@ export class Api {
     this.call<HealthDoseAdded>('POST', `${this.carePath(groupId)}/${encodeURIComponent(memberId)}/medicines/${encodeURIComponent(medicineId)}/doses`, body);
   deleteHealthCareDose = (groupId: string, doseId: string) => this.call<void>('DELETE', `${this.carePath(groupId)}/doses/${encodeURIComponent(doseId)}`);
   private conditionPath = (groupId: string) => `/v1/groups/${encodeURIComponent(groupId)}/health/conditions`;
+  healthGoals = (groupId: string) => this.call<{ goals: HealthGoal[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/health/goals`);
+  setHealthGoal = (groupId: string, kind: 'water' | 'sleep', target: string, unit: string) => this.call<HealthGoal>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/health/goals/${kind}`, { target, unit });
+  clearHealthGoal = (groupId: string, kind: 'water' | 'sleep') => this.call<void>('DELETE', `/v1/groups/${encodeURIComponent(groupId)}/health/goals/${kind}`);
   healthConditions = (groupId: string) => this.call<{ conditions: HealthCondition[] }>('GET', this.conditionPath(groupId));
   addHealthCondition = (groupId: string, body: AddHealthConditionRequest) => this.call<HealthCondition>('POST', this.conditionPath(groupId), body);
   editHealthCondition = (groupId: string, id: string, body: EditHealthConditionRequest) => this.call<HealthCondition>('PATCH', `${this.conditionPath(groupId)}/${encodeURIComponent(id)}`, body);

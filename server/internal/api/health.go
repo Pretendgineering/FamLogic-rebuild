@@ -14,6 +14,9 @@ import (
 
 // HealthService is the health records the routes use.
 type HealthService interface {
+	Goals(ctx context.Context, a records.Actor) ([]health.Goal, error)
+	SetGoal(ctx context.Context, a records.Actor, kind, target, unit string) (health.Goal, error)
+	ClearGoal(ctx context.Context, a records.Actor, kind string) error
 	NameCarer(ctx context.Context, a records.Actor, in health.CareInput) (health.CareGrant, error)
 	Care(ctx context.Context, a records.Actor) ([]health.CareGrant, error)
 	EndCare(ctx context.Context, a records.Actor, id string) error
@@ -69,6 +72,10 @@ func apiMedicine(m health.Medicine) HealthMedicine {
 
 func apiDose(d health.Dose) HealthDose {
 	return HealthDose{Id: d.ID, MedicineId: d.MedicineID, At: d.At, Outcome: HealthDoseOutcome(d.Outcome), Note: optional(d.Note), By: optional(d.By)}
+}
+
+func apiHealthGoal(g health.Goal) HealthGoal {
+	return HealthGoal{Kind: HealthGoalKind(g.Kind), Target: g.Target, Unit: g.Unit}
 }
 
 func apiCondition(c health.Condition) HealthCondition {
@@ -282,6 +289,37 @@ func healthRoutes(mux *http.ServeMux, id Identity, gs Groups, hs HealthService) 
 	})
 	route("DELETE /v1/groups/{groupId}/health/doses/{doseId}", true, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
 		if err := hs.RemoveDose(r.Context(), a, r.PathValue("doseId")); err != nil {
+			fail(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	route("GET /v1/groups/{groupId}/health/goals", false, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		list, err := hs.Goals(r.Context(), a)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		out := HealthGoalList{Goals: make([]HealthGoal, 0, len(list))}
+		for _, g := range list {
+			out.Goals = append(out.Goals, apiHealthGoal(g))
+		}
+		writeJSON(w, http.StatusOK, out)
+	})
+	route("PUT /v1/groups/{groupId}/health/goals/{kind}", true, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		var in SetHealthGoalRequest
+		if !decode(w, r, &in) {
+			return
+		}
+		g, err := hs.SetGoal(r.Context(), a, r.PathValue("kind"), in.Target, str(in.Unit))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, apiHealthGoal(g))
+	})
+	route("DELETE /v1/groups/{groupId}/health/goals/{kind}", true, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		if err := hs.ClearGoal(r.Context(), a, r.PathValue("kind")); err != nil {
 			fail(w, err)
 			return
 		}
