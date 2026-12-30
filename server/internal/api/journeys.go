@@ -24,6 +24,7 @@ type JourneyService interface {
 	Saved(ctx context.Context, a records.Actor) ([]journeys.Saved, error)
 	RemoveSaved(ctx context.Context, a records.Actor, id string) error
 	StartSaved(ctx context.Context, a records.Actor, id string) (journeys.Journey, error)
+	Usual(ctx context.Context, a records.Actor, destination, placeID string) (journeys.Usual, error)
 }
 
 func apiJourney(j journeys.Journey) Journey {
@@ -134,6 +135,14 @@ func journeyRoutes(mux *http.ServeMux, id Identity, gs Groups, js JourneyService
 			out.Journeys = append(out.Journeys, IncomingJourney{Id: x.ID, Traveller: x.Traveller, TravellerId: x.TravellerID, Destination: x.Destination, StartedAt: x.StartedAt, ExpiresAt: x.ExpiresAt, EtaAt: x.EtaAt, EtaState: x.EtaState, NearAt: &x.NearAt})
 		}
 		writeJSON(w, http.StatusOK, out)
+	})
+	route("GET "+base+"/usual", false, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		u, err := js.Usual(r.Context(), a, r.URL.Query().Get("destination"), r.URL.Query().Get("placeId"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, UsualJourneyTime{Minutes: u.Minutes, Trips: u.Trips})
 	})
 	route("GET "+base+"/saved", false, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
 		list, err := js.Saved(r.Context(), a)

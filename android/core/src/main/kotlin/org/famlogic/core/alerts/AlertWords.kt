@@ -40,6 +40,7 @@ object AlertWords {
             "meals" -> "Something changed in meals."
             "maintenance" -> "Something is due in maintenance."
             "health" -> "A reminder is waiting for you."
+            "digest" -> if (a.count != null && a.count > 1) "Your digest: ${a.count} updates." else "Your digest: 1 update."
             else -> "You have a new alert."
         }
     }

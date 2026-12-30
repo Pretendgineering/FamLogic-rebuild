@@ -6,7 +6,7 @@
   import { qrSvg } from '../lib/qr';
   import { joinLink } from '../lib/join';
   import { clearToken, clearWaiting, pageIndex, readToken, readWaiting, saveToken, saveWaiting, type Waiting } from '../lib/screen';
-  import { isNight, pinnedIndex, schemeNow } from './schedule';
+  import { WAKE_MS, isNight, nightNow, pinnedIndex, schemeNow } from './schedule';
   import Clock from '../home/tiles/Clock.svelte';
   import UpcomingEvents from '../home/tiles/UpcomingEvents.svelte';
   import MealsToday from '../home/tiles/MealsToday.svelte';
@@ -184,7 +184,9 @@
   );
   const page = $derived(profile?.pages[index]);
   const night = $derived(profile ? isNight(profile.dimming, now, zone) : false);
-  const nightMode = $derived(quiet ? 'clock' : night ? (profile?.dimming.nightMode ?? 'dim') : '');
+  // A tap wakes a screen that is in its night mode for a couple of minutes and shows the page its schedule picks. Nothing here knows who tapped.
+  let wokenUntil = $state(0);
+  const nightMode = $derived(nightNow(night, profile?.dimming.nightMode ?? 'dim', quiet, wokenUntil, now.getTime()));
   // The profile may fix light or dark, or make the screen light by day; the screen follows it on its own page only.
   const scheme = $derived(profile ? schemeNow(profile.appearance, now, zone) : '');
   $effect(() => {
@@ -212,6 +214,10 @@
   function touch() {
     idleSince = Date.now();
     idle = false;
+    if (night && !quiet && now.getTime() >= wokenUntil) {
+      wokenUntil = Date.now() + WAKE_MS;
+      manual = null;
+    }
   }
   function key(e: KeyboardEvent) {
     touch();

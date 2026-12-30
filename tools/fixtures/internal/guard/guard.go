@@ -67,6 +67,9 @@ var (
 
 	skipDirs  = map[string]bool{".git": true, "node_modules": true, "dist": true, "build": true, ".gradle": true}
 	skipFiles = map[string]bool{"pnpm-lock.yaml": true, "package-lock.json": true, "go.sum": true}
+	// Third-party licence notices that must be shipped as their authors wrote them, which can include a contact
+	// address. Exact repository paths only; nothing else about these files is exempt from review.
+	skipPaths = map[string]bool{"android/core/FONT-LICENSES/OpenDyslexic-OFL.txt": true}
 	// Folders that hold files from a prototype data directory.
 	dataDirs  = map[string]bool{"data": true, "famlogic-data": true, "prototype-data": true}
 	dataExts  = []string{".db", ".sqlite", ".sqlite3", ".db-wal", ".db-shm"}
@@ -93,7 +96,7 @@ func Scan(root, vocabPath string, v Vocabulary) ([]Finding, error) {
 			}
 			return nil
 		}
-		if abs, _ := filepath.Abs(p); abs == vocabAbs || skipFiles[d.Name()] || strings.Contains(d.Name(), ".gen.") {
+		if abs, _ := filepath.Abs(p); abs == vocabAbs || skipFiles[d.Name()] || skipPaths[rel] || strings.Contains(d.Name(), ".gen.") {
 			return nil
 		}
 		for _, ext := range dataExts {

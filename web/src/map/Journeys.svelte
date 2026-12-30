@@ -31,6 +31,21 @@
 
   const others = $derived(members.filter((m) => m.membershipId !== group.membershipId));
   const name = (id: string) => members.find((m) => m.membershipId === id)?.displayName ?? 'Someone';
+  // What my own earlier trips here usually took: only my finished trips, no routing service. A hint I can use, never filled in for me.
+  let usual = $state({ minutes: 0, trips: 0 });
+  let usualFor = 0;
+  $effect(() => {
+    const dest = destination.trim();
+    const place = placeId;
+    const mark = ++usualFor;
+    usual = { minutes: 0, trips: 0 };
+    if (place === '' && dest === '') return;
+    const wait = setTimeout(() => {
+      api.usualJourneyTime(group.groupId, dest, place).then((u) => { if (mark === usualFor) usual = u; }).catch(() => {});
+    }, 400);
+    return () => clearTimeout(wait);
+  });
+
   const ready = $derived(placeId !== '' || destination.trim() !== '');
   const now = () => new Date();
 
@@ -123,6 +138,10 @@
       </label>
     {/if}
     <label class="f">My estimate in minutes, if I know <input inputmode="numeric" bind:value={minutes} /></label>
+    {#if usual.minutes > 0}
+      <p class="quiet">My last {usual.trips} trips here usually took about {usual.minutes} {usual.minutes === 1 ? 'minute' : 'minutes'}.</p>
+      <div class="acts"><Button variant="secondary" onclick={() => (minutes = String(usual.minutes))}>Use {usual.minutes} minutes</Button></div>
+    {/if}
     {#if others.length > 0}
       <fieldset>
         <legend>Who is told</legend>
