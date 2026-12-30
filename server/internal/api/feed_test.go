@@ -252,3 +252,29 @@ func TestFeedPhotosAPI(t *testing.T) {
 		t.Fatalf("%d", rec.Code)
 	}
 }
+
+func TestFeedScheduledPostAPI(t *testing.T) {
+	fx := newCalFx(t)
+	h := Handler(Deps{Version: "v", Identity: fx.ids, Groups: groups.NewService(fx.cal.DB, time.Now), Feed: &feed.Service{Records: fx.cal.Records}})
+	g := fx.g
+	at := time.Now().Add(48 * time.Hour).UTC().Format(time.RFC3339)
+	var p FeedPost
+	rec := do(h, "POST", g+"/feed/posts", fx.rt.Token, map[string]any{"text": "Surprise", "changeId": "s1", "publishAt": at})
+	_ = json.Unmarshal(rec.Body.Bytes(), &p)
+	if rec.Code != 201 || p.Scheduled == nil || !*p.Scheduled || p.PublishAt == nil {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	var list FeedPostList
+	_ = json.Unmarshal(do(h, "GET", g+"/feed/posts", fx.rt.Token, nil).Body.Bytes(), &list)
+	if len(list.Posts) != 1 || list.Posts[0].Scheduled == nil || !*list.Posts[0].Scheduled {
+		t.Fatalf("the author did not see it as scheduled: %+v", list)
+	}
+	list = FeedPostList{}
+	_ = json.Unmarshal(do(h, "GET", g+"/feed/posts", fx.ct.Token, nil).Body.Bytes(), &list)
+	if len(list.Posts) != 0 {
+		t.Fatalf("someone else saw it: %+v", list)
+	}
+	if rec := do(h, "POST", g+"/feed/posts", fx.rt.Token, map[string]any{"text": "x", "changeId": "s2", "publishAt": "2001-01-01T00:00:00Z"}); rec.Code != 400 {
+		t.Fatalf("a past time: %d", rec.Code)
+	}
+}

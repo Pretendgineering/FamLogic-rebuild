@@ -48,7 +48,7 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
     if (u.pathname.startsWith('/v1/groups/g1/feed/posts/p1/photos/')) return route.fulfill({ status: 200, contentType: 'image/png', body: png });
     if (u.pathname === '/v1/groups/g1/feed/posts' && req.method() === 'POST') {
       sent = JSON.parse(req.postData() ?? '{}');
-      posts.unshift({ id: 'p2', revision: 1, author: 'm1', text: sent.text, pinned: false, posted: '2026-12-23T09:00:00Z', canRemove: true, comments: 0, reactions: [], photos: [] });
+      posts.unshift({ id: 'p' + (posts.length + 1), revision: 1, author: 'm1', text: sent.text, pinned: false, posted: sent.publishAt ?? '2026-12-23T09:00:00Z', canRemove: true, comments: 0, reactions: [], photos: [], ...(sent.publishAt ? { publishAt: sent.publishAt, scheduled: true } : {}) });
       return json(posts[0], 201);
     }
     if (u.pathname === '/v1/groups/g1/feed/posts') return json({ posts, canPost: true, canInteract: false });
@@ -77,6 +77,16 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
   check(uploads.join() === 'feed_photo:a.png,feed_photo:b.png', `${label}: uploads were ${uploads.join()}`);
   check(sent && JSON.stringify(sent.photoIds) === '["up1","up2"]' && sent.text === '', `${label}: the post sent was ${JSON.stringify(sent)}`);
   check(await page.getByText(/chosen\./).count() === 0, `${label}: the choice was not cleared after posting`);
+  // Publish later: the time is sent, and the author's own scheduled post says only they can see it.
+  await page.getByLabel('Write a post').fill('Surprise on Saturday');
+  await page.getByLabel('Publish later', { exact: false }).fill('2099-01-05T10:00');
+  sent = null;
+  await post.click();
+  await page.getByText('Surprise on Saturday').first().waitFor().catch(() => {});
+  await page.waitForFunction(() => true);
+  check(sent && sent.publishAt === new Date('2099-01-05T10:00').toISOString() && sent.text === 'Surprise on Saturday', `${label}: scheduled body was ${JSON.stringify(sent)}`);
+  check(await page.getByText(/Scheduled for .*Only you can see it until then/).count() >= 1, `${label}: the scheduled line was not shown`);
+  if (shots) await page.screenshot({ path: path.join(shots, `${label}-scheduled.png`), fullPage: true });
   await ctx.close();
 }
 await browser.close();
