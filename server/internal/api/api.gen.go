@@ -5685,6 +5685,16 @@ type AddBinDayRequest struct {
 	Zone string `json:"zone"`
 }
 
+// AddCalendarJobRequest defines model for AddCalendarJobRequest.
+type AddCalendarJobRequest struct {
+	// Assignee Membership id of an invited person who holds the job; leave out to keep it open.
+	Assignee *string `json:"assignee,omitempty"`
+
+	// Occurrence The wall-clock start of one date of a repeating event; leave out for a single event.
+	Occurrence *string `json:"occurrence,omitempty"`
+	Title      string  `json:"title"`
+}
+
 // AddCameraRequest defines model for AddCameraRequest.
 type AddCameraRequest struct {
 	Name     string  `json:"name"`
@@ -6664,6 +6674,27 @@ type CalendarInviteResponse string
 // CalendarInviteList defines model for CalendarInviteList.
 type CalendarInviteList struct {
 	Invites []CalendarInvite `json:"invites"`
+}
+
+// CalendarJob defines model for CalendarJob.
+type CalendarJob struct {
+	// Assignee Membership id of the holder; left out while the job is open.
+	Assignee *string    `json:"assignee,omitempty"`
+	Done     bool       `json:"done"`
+	DoneAt   *time.Time `json:"doneAt,omitempty"`
+
+	// DoneBy Membership id of who ticked it.
+	DoneBy *string `json:"doneBy,omitempty"`
+	Id     string  `json:"id"`
+
+	// Occurrence The wall-clock start of the date this job belongs to; left out for a single event.
+	Occurrence *string `json:"occurrence,omitempty"`
+	Title      string  `json:"title"`
+}
+
+// CalendarJobList defines model for CalendarJobList.
+type CalendarJobList struct {
+	Jobs []CalendarJob `json:"jobs"`
 }
 
 // CalendarLayers defines model for CalendarLayers.
@@ -8900,6 +8931,13 @@ type EditCalendarEventRequest struct {
 
 // EditCalendarEventRequestScope defines model for EditCalendarEventRequest.Scope.
 type EditCalendarEventRequestScope string
+
+// EditCalendarJobRequest defines model for EditCalendarJobRequest.
+type EditCalendarJobRequest struct {
+	// Assignee Membership id of the new holder, who must be invited. Empty gives the job back. Leave out to keep it as it is.
+	Assignee *string `json:"assignee,omitempty"`
+	Title    *string `json:"title,omitempty"`
+}
 
 // EditCalendarRequest defines model for EditCalendarRequest.
 type EditCalendarRequest struct {
@@ -14215,6 +14253,17 @@ type SetCalendarInvitesRequest struct {
 	} `json:"invites"`
 }
 
+// SetCalendarJobDoneRequest defines model for SetCalendarJobDoneRequest.
+type SetCalendarJobDoneRequest struct {
+	Done bool `json:"done"`
+}
+
+// SetCalendarJobMineRequest defines model for SetCalendarJobMineRequest.
+type SetCalendarJobMineRequest struct {
+	// Mine True takes an open job; false gives back a job I hold.
+	Mine bool `json:"mine"`
+}
+
 // SetCalendarLeaveByRequest defines model for SetCalendarLeaveByRequest.
 type SetCalendarLeaveByRequest struct {
 	// BufferMinutes Default 5.
@@ -16069,6 +16118,18 @@ type PreviewCalendarEventEditJSONRequestBody = EditCalendarEventRequest
 
 // SetCalendarEventInvitesJSONRequestBody defines body for SetCalendarEventInvites for application/json ContentType.
 type SetCalendarEventInvitesJSONRequestBody = SetCalendarInvitesRequest
+
+// AddCalendarEventJobJSONRequestBody defines body for AddCalendarEventJob for application/json ContentType.
+type AddCalendarEventJobJSONRequestBody = AddCalendarJobRequest
+
+// EditCalendarEventJobJSONRequestBody defines body for EditCalendarEventJob for application/json ContentType.
+type EditCalendarEventJobJSONRequestBody = EditCalendarJobRequest
+
+// SetCalendarEventJobDoneJSONRequestBody defines body for SetCalendarEventJobDone for application/json ContentType.
+type SetCalendarEventJobDoneJSONRequestBody = SetCalendarJobDoneRequest
+
+// SetCalendarEventJobMineJSONRequestBody defines body for SetCalendarEventJobMine for application/json ContentType.
+type SetCalendarEventJobMineJSONRequestBody = SetCalendarJobMineRequest
 
 // SetCalendarEventLeaveByJSONRequestBody defines body for SetCalendarEventLeaveBy for application/json ContentType.
 type SetCalendarEventLeaveByJSONRequestBody = SetCalendarLeaveByRequest

@@ -12617,6 +12617,293 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/events/{eventId}/jobs:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: listCalendarEventJobs
+      summary: Jobs on an event
+      description: "Readable by the people asked to the event and the people who may edit it; someone who can merely see the event gets a not found. A job names its holder by membership id. A repeating event's jobs belong to one date each."
+      tags: [calendar]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The jobs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarJobList'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group, calendar, event or job, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: addCalendarEventJob
+      summary: Add a job to an event
+      description: "Needs the right to edit the event. For a repeating event give the date. A holder, if named, must be invited. Up to 20 jobs for one date. Nobody is told."
+      tags: [calendar]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddCalendarJobRequest'
+      responses:
+        '201':
+          description: Added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarJob'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group, calendar, event or job, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/events/{eventId}/jobs/{jobId}:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      operationId: editCalendarEventJob
+      summary: Rename a job or hand it to someone else
+      description: "Needs the right to edit the event. A new holder must be invited and starts with the job not done. Send an empty assignee to give the job back."
+      tags: [calendar]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditCalendarJobRequest'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group, calendar, event or job, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: deleteCalendarEventJob
+      summary: Remove a job
+      description: "Needs the right to edit the event."
+      tags: [calendar]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Done.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group, calendar, event or job, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/events/{eventId}/jobs/{jobId}/mine:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: setCalendarEventJobMine
+      summary: Take an open job, or give back one of mine
+      description: "Someone invited to the event may take a job nobody holds, or give back their own (an editor may give any back). Giving back clears the tick."
+      tags: [calendar]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetCalendarJobMineRequest'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group, calendar, event or job, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/events/{eventId}/jobs/{jobId}/done:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: setCalendarEventJobDone
+      summary: Tick a job or take the tick away
+      description: "The holder, or someone who may edit the event."
+      tags: [calendar]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetCalendarJobDoneRequest'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group, calendar, event or job, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/events/{eventId}/attendance:
     parameters:
       - name: groupId
@@ -40121,6 +40408,71 @@ components:
         markedAt:
           type: string
           format: date-time
+    CalendarJob:
+      type: object
+      required: [id, title, done]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        done:
+          type: boolean
+        occurrence:
+          type: string
+          description: The wall-clock start of the date this job belongs to; left out for a single event.
+        assignee:
+          type: string
+          description: Membership id of the holder; left out while the job is open.
+        doneAt:
+          type: string
+          format: date-time
+        doneBy:
+          type: string
+          description: Membership id of who ticked it.
+    CalendarJobList:
+      type: object
+      required: [jobs]
+      properties:
+        jobs:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarJob'
+    AddCalendarJobRequest:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          maxLength: 100
+        occurrence:
+          type: string
+          description: The wall-clock start of one date of a repeating event; leave out for a single event.
+        assignee:
+          type: string
+          description: Membership id of an invited person who holds the job; leave out to keep it open.
+    EditCalendarJobRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 100
+        assignee:
+          type: string
+          description: Membership id of the new holder, who must be invited. Empty gives the job back. Leave out to keep it as it is.
+    SetCalendarJobMineRequest:
+      type: object
+      required: [mine]
+      properties:
+        mine:
+          type: boolean
+          description: True takes an open job; false gives back a job I hold.
+    SetCalendarJobDoneRequest:
+      type: object
+      required: [done]
+      properties:
+        done:
+          type: boolean
     CalendarAttendanceList:
       type: object
       required: [attendance]
