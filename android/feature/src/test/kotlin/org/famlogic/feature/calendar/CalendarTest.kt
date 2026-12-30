@@ -3,6 +3,7 @@ package org.famlogic.feature.calendar
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -167,6 +168,35 @@ class CalendarTest {
         assertEquals(listOf("cal-2"), b.hiddenNow)
         shown("Ada's recital", 0)
         shown("Dentist", 1)
+    }
+
+    @Test fun `other groups' events show only when turned on, are marked with the group, and cannot be opened here`() {
+        val b = FakeCalendar()
+        val m = model(b, CalView.Agenda)
+        show(m)
+        rule.waitForIdle()
+        shown("Lake group: Choir", 0)
+        openSettings()
+        rule.onNodeWithText("Also show my other groups").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("set true"), b.otherLog)
+        shown("Lake group: Choir", 1)
+        rule.onNodeWithText("Also show my other groups (Lake group)", substring = true).assertExists()
+        rule.onNodeWithText("Their events are marked with the group's name. Change them in that group. Only you see them here.").assertExists()
+        rule.onNodeWithContentDescription("Lake group: Choir", substring = true).assertIsNotEnabled()
+        rule.onNodeWithText("Also show my other groups (Lake group)", substring = true).performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("set true", "set false"), b.otherLog)
+        shown("Lake group: Choir", 0)
+    }
+
+    @Test fun `the choice is remembered from the server`() {
+        val b = FakeCalendar().apply { othersOn = true }
+        val m = model(b, CalView.Agenda)
+        show(m)
+        rule.waitForIdle()
+        shown("Lake group: Choir", 1)
+        assertEquals(true, m.state.value.otherGroups)
     }
 
     @Test fun `a refused layer change is put back and says why`() {

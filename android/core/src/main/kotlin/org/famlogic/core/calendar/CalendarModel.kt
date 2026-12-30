@@ -41,6 +41,9 @@ data class CalendarState(
     val people: List<org.famlogic.core.api.models.Member> = emptyList(),
     val showHints: Boolean = true,
     val showRoutines: Boolean = false,
+    /** Events from the person's other groups, read only, shown only when they turn this on. */
+    val otherGroups: Boolean = false,
+    val otherNames: List<String> = emptyList(),
 ) {
     val colorOf: Map<String, String> get() = calendars.associate { it.id to it.color.value } + (BIRTHDAYS to "pink")
     /** Birthdays are a derived layer, not a stored calendar: it has its own colour and on/off switch, shown once there are birthdays to show. */
@@ -77,16 +80,26 @@ class CalendarModel(
     /** Show this group's calendar. Calling again for the same group just reloads. */
     fun open(groupId: String, membershipId: String = "") {
         me = membershipId
+        if (this.groupId != groupId) loadedOthersFor = null
         if (this.groupId != groupId) _state.value = CalendarState(view = _state.value.view, anchor = today(), showHints = _state.value.showHints, showRoutines = _state.value.showRoutines)
         this.groupId = groupId
         reload()
     }
 
-    fun clear() { polls?.clear(); groupId = null; _state.value = CalendarState(view = _state.value.view, anchor = today(), showHints = _state.value.showHints, showRoutines = _state.value.showRoutines) }
+    fun clear() { polls?.clear(); groupId = null; loadedOthersFor = null; _state.value = CalendarState(view = _state.value.view, anchor = today(), showHints = _state.value.showHints, showRoutines = _state.value.showRoutines) }
 
     fun reload() { scope.launch { load() } }
 
     private var wantedEvent: String? = null
+    private var loadedOthersFor: String? = null
+
+    /** Turns the other groups' events on or off for this person, and remembers it on every device. */
+    fun chooseOthers(on: Boolean) {
+        val g = groupId ?: return
+        _state.update { it.copy(otherGroups = on) }
+        loadedOthersFor = g
+        scope.launch { backend()?.setOtherGroupsOn(g, on); load() }
+    }
 
     /** An event asked for by id (a search result): shows its day, then opens it once that day is loaded. Nothing opens when it is not there. */
     fun reveal(eventId: String, day: LocalDate?) {
@@ -109,7 +122,11 @@ class CalendarModel(
         try {
             val cals = b.calendars(g)
             val hidden = b.hidden(g)
-            val occ = b.occurrences(g, CalDates.midnight(first, viewer), CalDates.midnight(after, viewer))
+            val occ0 = b.occurrences(g, CalDates.midnight(first, viewer), CalDates.midnight(after, viewer))
+            // The choice is the person's own setting; it is read once per group, then kept on this screen.
+            val others = if (loadedOthersFor != g) b.otherGroupsOn(g).also { loadedOthersFor = g } else _state.value.otherGroups
+            val (otherNames, otherOcc) = if (others) b.otherGroups(g, CalDates.midnight(first, viewer), CalDates.midnight(after, viewer)) else emptyList<String>() to emptyList()
+            val occ = occ0 + otherOcc
             val inv = runCatching { b.invitations(g) }.getOrDefault(emptyList()).filter { it.response == CalendarInvitation.Response.awaiting }
             val from = CalDates.midnight(first, viewer); val to = CalDates.midnight(after, viewer)
             // Heads-ups and routines are extras: a group that does not show them simply has none.
@@ -118,7 +135,7 @@ class CalendarModel(
             val people = if ((hints.isNotEmpty() || routines.isNotEmpty()) && _state.value.people.isEmpty()) runCatching { b.members(g) }.getOrDefault(emptyList()) else _state.value.people
             // A move made while this was loading wins: show only what matches the window now asked for.
             if (_state.value.view == s.view && _state.value.anchor == s.anchor) {
-                _state.update { it.copy(calendars = cals, hidden = hidden, occurrences = occ, invitations = inv, hints = hints, routines = routines, people = people, loading = false, error = "") }
+                _state.update { it.copy(calendars = cals, hidden = hidden, occurrences = occ, invitations = inv, hints = hints, routines = routines, people = people, otherGroups = others, otherNames = otherNames, loading = false, error = "") }
                 showWantedEvent()
             }
         } catch (p: ShellProblem) {

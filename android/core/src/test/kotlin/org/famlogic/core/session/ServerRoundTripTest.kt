@@ -202,16 +202,8 @@ class ServerRoundTripTest {
         val answered = cal.invites(gid, party.id).single()
         assertEquals("attending", answered.response.value)
         assertEquals(2, answered.guests)
-        // Stars: a reward is added by a grown-up, shows in the book with the right powers, and can be removed.
-        val rw = b.rewards
-        val reward = rw.add(gid, "Movie night", 5, needsApproval = true)
-        val book = rw.book(gid, groups.single().membershipId)
-        assertTrue(book.items.any { it.id == reward.id && it.cost == 5 })
-        assertEquals(0, book.balance)
-        assertTrue(book.powers.manage)
-        assertTrue(runCatching { rw.ask(gid, reward.id) }.isFailure)
-        rw.remove(gid, reward.id)
-        assertTrue(rw.book(gid, groups.single().membershipId).items.none { it.id == reward.id })
+        dailyCalendarRoundTrip(cal, gid, party.id, waiting.membershipId)
+        starsRoundTrip(b, gid, groups.single().membershipId)
         val chores = b.chores
         assertTrue(chores.occurrences(gid, false).isEmpty())
         assertTrue(chores.trades(gid).isEmpty())
@@ -250,6 +242,20 @@ class ServerRoundTripTest {
         assertEquals(ruleSet.toSet(), cal.sharing(gid, newCal.id).toSet())
         people.decline(gid, waiting.membershipId)
         assertTrue(people.members(gid).none { it.displayName == "Noor" })
+    }
+
+    /** Kept out of the long test above so it stays under the JVM's method size limit. */
+    private suspend fun starsRoundTrip(b: ApiBackend, gid: String, membershipId: String) {
+        // Stars: a reward is added by a grown-up, shows in the book with the right powers, and can be removed.
+        val rw = b.rewards
+        val reward = rw.add(gid, "Movie night", 5, needsApproval = true)
+        val book = rw.book(gid, membershipId)
+        assertTrue(book.items.any { it.id == reward.id && it.cost == 5 })
+        assertEquals(0, book.balance)
+        assertTrue(book.powers.manage)
+        assertTrue(runCatching { rw.ask(gid, reward.id) }.isFailure)
+        rw.remove(gid, reward.id)
+        assertTrue(rw.book(gid, membershipId).items.none { it.id == reward.id })
     }
 
     private suspend fun fairnessAndHabits(b: ApiBackend, gid: String, mine: String) {
@@ -689,6 +695,11 @@ class ServerRoundTripTest {
         groupDefaultsRoundTrip(b, gid)
         clockRoundTrip(b, gid)
         supportRoundTrip(b)
+        laterRoundTrips(b, gid, mine)
+    }
+
+    /** The later checks, kept in their own function so the one above stays under the JVM's method size limit. They run in this order, after the first sync. */
+    private suspend fun laterRoundTrips(b: ApiBackend, gid: String, mine: String) {
         tripsRoundTrip(b, gid, mine)
         taskRemindersRoundTrip(b, gid)
         emergencyAndSafeJourneyRoundTrip(b, gid)
@@ -1080,6 +1091,26 @@ class ServerRoundTripTest {
         assertTrue(mt.documents(gid, car.id, "zzzz").isEmpty())
     }
 
+    /** Who is free that day, who came, and the other-groups switch, against the real server. */
+    private suspend fun dailyCalendarRoundTrip(cal: org.famlogic.core.calendar.CalendarBackend, gid: String, partyId: String, noorId: String) {
+        // Who is free that day, with no detail of what, and who came, noted privately by the editor.
+        val dayStart = java.time.OffsetDateTime.parse("2026-12-27T00:00:00Z")
+        val busy = cal.availability(gid, partyId, dayStart, dayStart.plusDays(1))
+        assertTrue(busy.any { it.memberId == noorId })
+        assertEquals("free all day", org.famlogic.core.calendar.FreeWords.busyText(busy.first { it.memberId == noorId }.busy.map { it.start to it.end }))
+        assertTrue(cal.attendance(gid, partyId).isEmpty())
+        cal.setAttendance(gid, partyId, noorId, org.famlogic.core.api.models.SetCalendarAttendanceRequest.Status.came, null)
+        assertEquals("came", cal.attendance(gid, partyId).single().status.value)
+        cal.setAttendance(gid, partyId, noorId, null, null)
+        assertTrue(cal.attendance(gid, partyId).isEmpty())
+        // Other groups: the person's own setting is kept, and the other group is named, and its events (none yet) come tagged with its name.
+        assertEquals(false, cal.otherGroupsOn(gid))
+        cal.setOtherGroupsOn(gid, true)
+        assertEquals(true, cal.otherGroupsOn(gid))
+        assertTrue("Cedar cousins" in cal.otherGroups(gid, dayStart, dayStart.plusDays(1)).first)
+        cal.setOtherGroupsOn(gid, false)
+    }
+
     private suspend fun boardRoundTrip(b: ApiBackend, gid: String, mine: String) {
         val bd = b.board
         assertTrue(bd.boards(gid).boards.isEmpty())
@@ -1112,6 +1143,13 @@ class ServerRoundTripTest {
         assertTrue(polls.close(gid, poll.id).closed)
         bd.remove(gid, n.id)
         assertTrue(bd.notices(gid, board.id).isEmpty())
+        // A notice set to go out tomorrow is kept back: its author sees it marked scheduled, nobody else does.
+        val later = java.time.OffsetDateTime.now().plusDays(1).withNano(0)
+        val held = bd.post(gid, board.id, org.famlogic.core.api.models.CreateBoardNoticeRequest("Surprise on Friday", "bd-cid-later", "Plan", publishAt = later))
+        val mineHeld = bd.notices(gid, board.id).first { it.id == held.id }
+        assertEquals(true, mineHeld.scheduled)
+        assertTrue(org.famlogic.core.board.BoardWords.scheduledLine(mineHeld.posted).startsWith("Scheduled for "))
+        bd.remove(gid, held.id)
         // Nothing has expired, so the archive is empty but readable.
         assertTrue(bd.archive(gid, board.id).isEmpty())
         bd.deleteBoard(gid, board.id)

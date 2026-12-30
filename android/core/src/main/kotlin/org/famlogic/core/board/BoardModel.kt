@@ -48,6 +48,14 @@ object BoardWords {
     fun expired(expires: OffsetDateTime?): String =
         if (expires == null) "" else "Expired " + expires.format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault()))
 
+    /** What a scheduled notice says in place of its time: only its author sees it until then. */
+    fun scheduledLine(at: OffsetDateTime, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
+        val t = at.atZoneSameInstant(zone)
+        return "Scheduled for " + t.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())) + ", " + t.format(org.famlogic.core.clock.ClockFormat.formatter()) + ". Only you can see it until then"
+    }
+
+    const val LATER_NOTE = "Only you see it until then. People are told when it goes out."
+
     fun until(expires: OffsetDateTime?): String =
         if (expires == null) "" else "Until " + expires.format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault()))
 
@@ -142,6 +150,8 @@ data class BoardState(
     val priority: BoardNotice.Priority = BoardNotice.Priority.normal,
     val pinned: Boolean = false,
     val expires: String = "",
+    /** Hold the notice back until this time (empty: post now). */
+    val later: String = "",
     /** Ask people to acknowledge the notice, optionally by a time. */
     val required: Boolean = false,
     val ackBy: String = "",
@@ -294,8 +304,9 @@ class BoardModel(
                     expires = if (s.eventId.isEmpty()) BoardWords.expiry(s.expires) else null,
                     event = s.eventId.ifEmpty { null }, eventAt = if (s.eventId.isEmpty()) null else s.eventAt,
                     ackDeadline = deadline,
+                    publishAt = if (s.eventId.isEmpty()) org.famlogic.core.feed.FeedWords.publishAt(s.later) else null,
                 ))
-                _state.update { it.copy(title = "", text = "", expires = "", ackBy = "", eventId = "", required = false, priority = BoardNotice.Priority.normal, pinned = false) }
+                _state.update { it.copy(title = "", text = "", expires = "", later = "", ackBy = "", eventId = "", required = false, priority = BoardNotice.Priority.normal, pinned = false) }
                 load()
             } catch (e: ShellProblem) { problem(e, "Could not post that.") }
             _state.update { it.copy(busy = false) }

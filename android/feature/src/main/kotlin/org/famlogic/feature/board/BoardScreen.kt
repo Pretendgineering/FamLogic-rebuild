@@ -71,6 +71,10 @@ fun BoardScreen(model: BoardModel, onBack: () -> Unit, polls: org.famlogic.core.
                     FamText("If the event moves, so does this. If it is removed, the notice stops showing.", style = FamTextStyle.Hint, color = c.muted)
                 }
             }
+            if (s.eventId.isEmpty()) {
+                FamDateTimeField("Post it later (leave empty to post now)", s.later, { v -> model.edit { it.copy(later = v) } })
+                if (s.later.isNotBlank()) FamText(BoardWords.LATER_NOTE, style = FamTextStyle.Hint, color = c.muted)
+            }
             if (s.eventId.isEmpty()) FamDateTimeField("Take it down on (optional)", s.expires, { v -> model.edit { it.copy(expires = v) } }, dateOnly = true)
             FamButton("Post notice", { model.post() }, busy = s.busy, enabled = model.canPost(s) && !s.busy)
             }
@@ -89,7 +93,8 @@ fun BoardScreen(model: BoardModel, onBack: () -> Unit, polls: org.famlogic.core.
                 FamText(n.text)
                 val until = BoardWords.until(n.expires)
                 FamText(s.nameOf(n.author) + if (until.isNotEmpty()) " \u00b7 $until" else "", style = FamTextStyle.Hint, color = c.muted)
-                if (n.required) {
+                if (n.scheduled == true) FamText(BoardWords.scheduledLine(n.posted), style = FamTextStyle.Hint, color = c.muted)
+                if (n.required && n.scheduled != true) {
                     n.ackDeadline?.let { FamText("Acknowledge by " + BoardWords.ackBy(it), style = FamTextStyle.Hint, color = c.muted) }
                     if (n.acknowledged) FamText("You have acknowledged this", style = FamTextStyle.Hint, color = c.muted)
                     else if (s.canAcknowledge) FamButton("I have read this", { model.acknowledge(n) }, kind = ButtonKind.Secondary, modifier = Modifier.semantics { contentDescription = "I have read this, ${n.title.ifEmpty { n.text.take(30) }}" })

@@ -122,6 +122,7 @@ class EventEditorModel(
 
     /** Who is driving the event being changed; null for a new event. */
     var rides: RidesModel? = null
+    var attendance: AttendanceModel? = null
         private set
     val state: StateFlow<EventForm> = _state
 
@@ -163,6 +164,7 @@ class EventEditorModel(
             leaveBy = LeaveByModel(backend, scope, groupId, e.id, canEdit, onSignedOut)
             proposals = ProposalsModel(backend, scope, groupId, e.id, me, canEdit, key.ifEmpty { null }, e.allDay, e.start, e.end, e.revision, onSignedOut)
             rides = RidesModel(backend, scope, groupId, e.id, me, canEdit, key.ifEmpty { null }, onSignedOut)
+            attendance = AttendanceModel(backend, scope, groupId, e.id, canEdit, recurring, key.ifEmpty { null }, onSignedOut)
             _state.update {
                 it.copy(
                     loading = false, event = e, allDay = e.allDay, repeat = RepeatChoice.of(e.rule),

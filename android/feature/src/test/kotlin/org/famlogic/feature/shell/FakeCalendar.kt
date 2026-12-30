@@ -90,6 +90,22 @@ class FakeCalendar(
     val offerLog = mutableListOf<String>()
     override suspend fun offers(groupId: String, matches: List<org.famlogic.core.api.models.ChecklistTemplateLink>): List<org.famlogic.core.api.models.ChecklistTemplate> { offerLog += "ask " + matches.joinToString { "${it.kind.value}:${it.value}" }; return offerList }
     override suspend fun acceptOffer(groupId: String, templateId: String, title: String) { offerLog += "accept $templateId $title" }
+    var othersOn = false
+    var otherEvents = listOf(occurrence("o1", "Choir", "2026-12-23T16:00:00Z", "2026-12-23T17:00:00Z", calendar = "other:g2").copy(title = "Lake group: Choir"))
+    val otherLog = mutableListOf<String>()
+    override suspend fun otherGroupsOn(groupId: String) = othersOn
+    override suspend fun setOtherGroupsOn(groupId: String, on: Boolean) { othersOn = on; otherLog += "set $on" }
+    override suspend fun otherGroups(groupId: String, from: OffsetDateTime, to: OffsetDateTime) = listOf("Lake group") to otherEvents.filter { it.start.isBefore(to) && it.end.isAfter(from) }
+    var busyList = emptyList<org.famlogic.core.api.models.CalendarMemberBusy>()
+    val busyWindows = mutableListOf<Pair<OffsetDateTime, OffsetDateTime>>()
+    override suspend fun availability(groupId: String, eventId: String, from: OffsetDateTime, to: OffsetDateTime): List<org.famlogic.core.api.models.CalendarMemberBusy> { busyWindows += from to to; return busyList }
+    var marks = emptyList<org.famlogic.core.api.models.CalendarAttendance>()
+    val attendanceLog = mutableListOf<String>()
+    override suspend fun attendance(groupId: String, eventId: String) = marks
+    override suspend fun setAttendance(groupId: String, eventId: String, member: String, status: org.famlogic.core.api.models.SetCalendarAttendanceRequest.Status?, occurrence: String?) {
+        attendanceLog += "$member ${status?.value} $occurrence"
+        marks = marks.filterNot { it.member == member && it.occurrence == occurrence.orEmpty() } + listOfNotNull(status?.let { org.famlogic.core.api.models.CalendarAttendance(member, occurrence.orEmpty(), org.famlogic.core.api.models.CalendarAttendance.Status.entries.first { x -> x.value == it.value }) })
+    }
     var proposalList = emptyList<org.famlogic.core.api.models.CalendarProposal>()
     val proposalLog = mutableListOf<String>()
     override suspend fun proposals(groupId: String, eventId: String) = proposalList

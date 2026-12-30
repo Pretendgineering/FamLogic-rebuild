@@ -81,6 +81,33 @@ class ProposalsTest {
         assertEquals("Choose the new date and time first.", m.state.value.error)
     }
 
+    @Test fun `someone who may edit sees who is free that day, never with what`() {
+        val b = FakeCalendar().apply {
+            busyList = listOf(
+                org.famlogic.core.api.models.CalendarMemberBusy("m-2", listOf(org.famlogic.core.api.models.CalendarBusySpan(OffsetDateTime.parse("2026-12-24T17:00:00Z"), OffsetDateTime.parse("2026-12-24T19:00:00Z")))),
+                org.famlogic.core.api.models.CalendarMemberBusy("m-3", emptyList()),
+            )
+        }
+        val m = model(b, "m-g1", true)
+        show(m)
+        rule.waitForIdle()
+        rule.onNodeWithText("Show who is free that day").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Jonas: busy 5:00 PM to 7:00 PM").assertExists()
+        rule.onNodeWithText("Ada: free all day").assertExists()
+        rule.onNodeWithText("Busy time is anything else they are going to or may be going to, with no details. The event itself is left out.").assertExists()
+        rule.onNodeWithText("Refresh who is free").assertExists()
+        assertEquals(1, b.busyWindows.size)
+    }
+
+    @Test fun `an all-day event offers no free comparison`() {
+        val b = FakeCalendar()
+        val m = ProposalsModel({ b }, CoroutineScope(Dispatchers.Unconfined), "g1", "e1", "m-g1", true, null, true, "2026-12-24", "2026-12-25", 7)
+        show(m)
+        rule.waitForIdle()
+        rule.onNodeWithText("Show who is free that day").assertDoesNotExist()
+    }
+
     @Test fun `an invited person answers and the organiser moves the event`() {
         val b = FakeCalendar().apply {
             inviteList = listOf(invite("m-2")); proposalList = listOf(one())
