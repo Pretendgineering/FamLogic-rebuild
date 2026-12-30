@@ -1,6 +1,7 @@
 package org.famlogic.feature.home
 
 import androidx.compose.foundation.gestures.awaitEachGesture
+import org.famlogic.core.ui.famClickable
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
@@ -187,7 +188,7 @@ private fun ReadyHome(state: HomeState.Ready, editor: HomeEditor, group: GroupMe
                 Box(
                     Modifier.size(maxOf(Fam.sizes.controlMin, 48.dp))
                         .semantics { contentDescription = label; role = Role.Button }
-                        .clickable(role = Role.Button, onClickLabel = "Go to $label") { current = p; toPage.launch { pageTops[p].bringIntoView() } },
+                        .famClickable(role = Role.Button, onClickLabel = "Go to $label") { current = p; toPage.launch { pageTops[p].bringIntoView() } },
                     contentAlignment = Alignment.Center,
                 ) { Box(Modifier.size(11.dp).background(if (p == current) Fam.colors.accent else Fam.colors.line, CircleShape)) }
             }
@@ -196,6 +197,7 @@ private fun ReadyHome(state: HomeState.Ready, editor: HomeEditor, group: GroupMe
     if (state.arranging) {
         FamText(HOLD_HINT, style = FamTextStyle.Hint, color = Fam.colors.muted)
         TileGallery(state, editor)
+        PlaceTilePanel(state, editor)
         PageNames(state, editor)
         PageRulesCard(state, editor)
         LocalLayoutShare.current?.let { LayoutSharePanel(state, editor, it) }
@@ -312,7 +314,7 @@ private fun TileGallery(state: HomeState.Ready, editor: HomeEditor) {
                     val words = size.replace("x", " by ")
                     val shape = RoundedCornerShape(Fam.radius("tile"))
                     Column(
-                        Modifier.clickable(role = Role.Button, onClickLabel = "Add") { open = false; editor.add(t.id, size) }.semantics(mergeDescendants = true) { contentDescription = "Add ${t.label}, $words: $shows" },
+                        Modifier.famClickable(role = Role.Button, onClickLabel = "Add") { open = false; editor.add(t.id, size) }.semantics(mergeDescendants = true) { contentDescription = "Add ${t.label}, $words: $shows" },
                         verticalArrangement = Arrangement.spacedBy(Fam.space(1)),
                     ) {
                         Box(Modifier.width(cell * w).height(cell * h).background(Fam.colors.surface, shape).border(1.dp, Fam.colors.line, shape).padding(Fam.space(1))) {
@@ -662,7 +664,7 @@ internal fun EmptyTile(text: String) {
 private fun BoardTile(item: TileItem, board: BoardState, empty: String, onOpen: () -> Unit) {
     val c = Fam.colors
     Column(
-        Modifier.fillMaxSize().clickable(role = Role.Button, onClickLabel = "Open the Bulletin Board", onClick = onOpen),
+        Modifier.fillMaxSize().famClickable(role = Role.Button, onClickLabel = "Open the Bulletin Board", onClick = onOpen),
         verticalArrangement = Arrangement.spacedBy(Fam.space(1)),
     ) {
         TileHead(item.tile, TileCatalog.find(item.tile)?.label ?: "")
@@ -683,7 +685,7 @@ private fun BoardTile(item: TileItem, board: BoardState, empty: String, onOpen: 
 private fun FeedTile(item: TileItem, feed: FeedState, empty: String, onOpen: () -> Unit) {
     val c = Fam.colors
     Column(
-        Modifier.fillMaxSize().clickable(role = Role.Button, onClickLabel = "Open the Family Feed", onClick = onOpen),
+        Modifier.fillMaxSize().famClickable(role = Role.Button, onClickLabel = "Open the Family Feed", onClick = onOpen),
         verticalArrangement = Arrangement.spacedBy(Fam.space(1)),
     ) {
         TileHead(item.tile, TileCatalog.find(item.tile)?.label ?: "")

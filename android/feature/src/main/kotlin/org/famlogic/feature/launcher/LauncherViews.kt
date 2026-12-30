@@ -1,6 +1,7 @@
 package org.famlogic.feature.launcher
 
 import androidx.compose.foundation.BorderStroke
+import org.famlogic.core.ui.famClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -128,7 +129,7 @@ internal fun AppRow(entry: Entry, favourite: Boolean, onOpen: () -> Unit, onExpl
         if (placed) {
             Box(Modifier.defaultMinSize(Fam.sizes.controlMin, Fam.sizes.controlMin), contentAlignment = Alignment.Center) { FamText("On Home", style = FamTextStyle.Hint, color = c.secondary, weight = FontWeight.SemiBold) }
         } else Box(
-            Modifier.defaultMinSize(Fam.sizes.controlMin, Fam.sizes.controlMin).clickable(onClickLabel = if (favourite) "Take off favourites" else "Add to favourites", onClick = onFavourite),
+            Modifier.defaultMinSize(Fam.sizes.controlMin, Fam.sizes.controlMin).famClickable(onClickLabel = if (favourite) "Take off favourites" else "Add to favourites", onClick = onFavourite),
             contentAlignment = Alignment.Center,
         ) { FamText(if (favourite) "Favourite" else "Pin", style = FamTextStyle.Hint, color = if (favourite) c.secondary else c.muted, weight = FontWeight.SemiBold) }
     }

@@ -1,6 +1,7 @@
 package org.famlogic.feature.launcher
 
 import androidx.compose.foundation.Canvas
+import org.famlogic.core.ui.famClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -139,7 +140,7 @@ fun SetUpDevice(onChoose: (DeviceKind) -> Unit, modifier: Modifier = Modifier, s
 /** A whole card is the button: a big picture, a title and one line. */
 @Composable
 private fun KindCard(k: DeviceKind, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    FamCard(modifier.clickable(role = Role.Button, onClickLabel = k.title, onClick = onClick)) {
+    FamCard(modifier.famClickable(role = Role.Button, onClickLabel = k.title, onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Fam.space(4))) {
             FamIcon(SetupIcons.of(k), size = 56.dp, color = Fam.colors.accent)
             Column(verticalArrangement = Arrangement.spacedBy(Fam.space(1))) {

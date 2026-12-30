@@ -244,3 +244,11 @@ In Settings, Reading, choose Red-green safe, then Black and white. Buttons, SOS 
 ## A server that answers badly (Android)
 
 Point the app at an address whose proxy refuses it (for example a server name behind a proxy that answers 403 to the app), then at one that answers with a web page. Each time the app should open to the page that says the server could not be reached, with Try again and Change server, and never close. Start the server again and Try again should carry on to sign-in.
+
+## Chat offline (Android)
+
+With flight mode on, open a conversation and send a message. It should show Waiting to send under the conversation and the box should clear. Switch flight mode off: within a minute it should appear as a normal message once, and the waiting line should go. Not yet run on a real phone.
+
+## Touch and keyboard (Android)
+
+In Settings, Touch and keyboard, choose Largest, switch on the thick focus ring and ignoring repeat presses. Buttons and fields should be clearly bigger everywhere. With a keyboard or Switch Access, a thick ring should follow the control it is on. Press a button twice quickly: it should act once. Not yet run on a real phone.
