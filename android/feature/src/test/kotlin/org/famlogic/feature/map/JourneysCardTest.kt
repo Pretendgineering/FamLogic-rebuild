@@ -41,6 +41,7 @@ private class FakeJ : JourneysBackend {
     override suspend fun cancel(groupId: String, journeyId: String) { log += "cancel $journeyId" }
     override suspend fun startSaved(groupId: String, savedId: String) {}
     override suspend fun removeSaved(groupId: String, savedId: String) {}
+    override suspend fun usual(groupId: String, destination: String, placeId: String) = org.famlogic.core.api.models.UsualJourneyTime(12, 5)
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -67,5 +68,19 @@ class JourneysCardTest {
         assertEquals("arrive j1", b.log.last())
         val dir = File(System.getenv("FAMLOGIC_SHOTS") ?: "build/screenshots").apply { mkdirs() }
         rule.onRoot().captureRoboImage(File(dir, "journeys-phone.png").path)
+    }
+
+    @Test fun myUsualTimeIsOfferedAndUsedOnlyWhenIPressTheButton() {
+        val b = FakeJ()
+        val model = JourneysModel({ b }, CoroutineScope(Dispatchers.Unconfined), usualDelayMs = 0)
+        model.open("g1", "m1", listOf(Member("m1", "Mira", true, false, "adult", false)))
+        rule.setContent { FamTheme(UiPrefs(), systemDark = false) { JourneysCard(model, emptyList()) } }
+        rule.onNodeWithText("My last 5 trips here usually took", substring = true).assertDoesNotExist()
+        rule.onNodeWithContentDescription("Destination").performTextInput("Gran's")
+        rule.waitForIdle()
+        rule.onNodeWithText("My last 5 trips here usually took about 12 minutes.").assertExists()
+        assertEquals("", model.state.value.minutes)
+        rule.onNodeWithText("Use 12 minutes").performClick()
+        assertEquals("12", model.state.value.minutes)
     }
 }

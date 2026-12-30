@@ -41,6 +41,10 @@ fun JourneysCard(model: JourneysModel, places: List<Place>) {
         FamChoice("Type a name", s.placeId.isEmpty(), { model.placeId("") })
         for (p in places) FamChoice(p.name, s.placeId == p.id, { model.placeId(p.id) })
         if (s.placeId.isEmpty()) FamField("Destination", s.destination, model::destination)
+        if (s.usual.minutes > 0) {
+            FamText("My last ${s.usual.trips} trips here usually took about ${s.usual.minutes} ${if (s.usual.minutes == 1) "minute" else "minutes"}.", style = FamTextStyle.Hint, color = c.muted)
+            FamButton("Use ${s.usual.minutes} minutes", model::useUsual, kind = ButtonKind.Secondary)
+        }
         FamField("My estimate in minutes, if I know", s.minutes, model::minutes, keyboardType = KeyboardType.Number)
         if (model.others.isNotEmpty()) {
             FamText("Who is told", weight = FontWeight.SemiBold)
@@ -53,6 +57,12 @@ fun JourneysCard(model: JourneysModel, places: List<Place>) {
         }
         FamButton("I am leaving now", model::start, busy = s.busy == "start", enabled = model.ready(s) && s.busy.isEmpty())
         FamField("Name this trip to save it", s.tripName, model::tripName)
+        if (places.isNotEmpty()) {
+            FamText("Start this trip by itself when I leave", style = FamTextStyle.Hint, color = c.muted)
+            FamChoice("Only when I start it", s.startsLeaving.isEmpty(), { model.startsLeaving("") })
+            for (p in places) FamChoice("When I leave ${p.name}", s.startsLeaving == p.id, { model.startsLeaving(p.id) })
+            if (s.startsLeaving.isNotEmpty()) FamText("It tells only the people chosen above, the same as starting it by hand, and at most once an hour.", style = FamTextStyle.Hint, color = c.muted)
+        }
         FamButton("Save trip", model::saveTrip, kind = ButtonKind.Secondary, enabled = model.ready(s) && s.tripName.isNotBlank() && s.busy.isEmpty())
 
         FamText("My journeys", weight = FontWeight.SemiBold)
@@ -79,7 +89,7 @@ fun JourneysCard(model: JourneysModel, places: List<Place>) {
         if (s.loaded && s.saved.isEmpty()) FamText("No saved trips yet.", style = FamTextStyle.Hint, color = c.muted)
         for (t in s.saved) {
             FamText(t.name, weight = FontWeight.SemiBold)
-            FamText("to ${t.destination}", style = FamTextStyle.Hint, color = c.muted)
+            FamText("to ${t.destination}" + (t.startsOnLeaving?.takeIf { it.isNotEmpty() }?.let { id -> ", starts when you leave ${places.firstOrNull { it.id == id }?.name ?: "a place"}" } ?: ""), style = FamTextStyle.Hint, color = c.muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
                 FamButton("Start ${t.name}", { model.startSaved(t) }, enabled = s.busy.isEmpty())
                 FamButton("Remove ${t.name}", { model.removeSaved(t) }, kind = ButtonKind.Secondary, enabled = s.busy.isEmpty())

@@ -11,7 +11,7 @@ enum class GroupSection(val label: String) {
  * it. A screen hiding something is never the control; the server still decides every action. The same list, order
  * and words as web/src/shell/features.ts.
  */
-enum class GroupFeature(val label: String, val hint: String, val area: String? = null, val groupAdminOnly: Boolean = false, val section: GroupSection = GroupSection.Account) {
+enum class GroupFeature(val label: String, val hint: String, val area: String? = null, val groupAdminOnly: Boolean = false, val serverAdminOnly: Boolean = false, val section: GroupSection = GroupSection.Account) {
     People("People", "Who is in this group, invitations and roles", section = GroupSection.People),
     Chat("Chat", "Talk with the group or with one person", "chat", section = GroupSection.People),
     Meals("Meal plan", "Plan the week and send shopping to a checklist", "meals", section = GroupSection.Household),
@@ -30,6 +30,7 @@ enum class GroupFeature(val label: String, val hint: String, val area: String? =
     Cameras("Cameras", "Pictures from home cameras, when you are allowed to see them", section = GroupSection.Safety),
     ScreenTime("Screen time", "Devices, app rules and requests for a child's phone", "launcher", section = GroupSection.Safety),
     Vault("Vault", "Sealed family documents", groupAdminOnly = true, section = GroupSection.Account),
+    Server("This server", "Backups and health", serverAdminOnly = true, section = GroupSection.Account),
     Notifications("Notifications", "Mute, quiet hours and what shows", section = GroupSection.Account),
     Export("Export my data", "Download your own records", section = GroupSection.Account),
     Support("Report a problem", "A report you read and share yourself", section = GroupSection.Account),
@@ -38,13 +39,14 @@ enum class GroupFeature(val label: String, val hint: String, val area: String? =
     companion object {
         /** What this person is offered: Group Admins see every part with an area; others only the areas they may view. */
         /** The parts a person may see, under their headings in the web's order, with empty headings left out. */
-        fun grouped(isGroupAdmin: Boolean, viewable: Set<String>): List<Pair<GroupSection, List<GroupFeature>>> {
-            val all = visible(isGroupAdmin, viewable)
+        fun grouped(isGroupAdmin: Boolean, viewable: Set<String>, serverAdmin: Boolean = false): List<Pair<GroupSection, List<GroupFeature>>> {
+            val all = visible(isGroupAdmin, viewable, serverAdmin)
             return GroupSection.values().map { h -> h to all.filter { it.section == h } }.filter { it.second.isNotEmpty() }
         }
 
-        fun visible(isGroupAdmin: Boolean, viewable: Set<String>): List<GroupFeature> = values().filter { f ->
+        fun visible(isGroupAdmin: Boolean, viewable: Set<String>, serverAdmin: Boolean = false): List<GroupFeature> = values().filter { f ->
             when {
+                f.serverAdminOnly -> serverAdmin
                 f.groupAdminOnly -> isGroupAdmin
                 f.area != null -> isGroupAdmin || f.area in viewable
                 else -> true

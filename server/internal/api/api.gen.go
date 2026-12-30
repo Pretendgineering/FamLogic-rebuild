@@ -14551,7 +14551,7 @@ type ServerStatus struct {
 	// OutboundHeld Reminders and notifications are held after a restore.
 	OutboundHeld  bool      `json:"outboundHeld"`
 	Problems      []string  `json:"problems"`
-	SchemaVersion int       `json:"schemaVersion"`
+	SchemaVersion int64     `json:"schemaVersion"`
 	StartedAt     time.Time `json:"startedAt"`
 
 	// Undelivered7d Notifications that expired undelivered in the last week.

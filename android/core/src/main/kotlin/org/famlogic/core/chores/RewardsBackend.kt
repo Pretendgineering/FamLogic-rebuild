@@ -18,6 +18,8 @@ import org.famlogic.core.api.models.RequestRewardRequest
 import org.famlogic.core.api.models.RewardEntry
 import org.famlogic.core.api.models.RewardItem
 import org.famlogic.core.api.models.RewardRequest
+import org.famlogic.core.api.models.SetStarGoalRequest
+import org.famlogic.core.api.models.StarGoal
 import org.famlogic.core.session.ApiProblem
 import org.famlogic.core.session.ShellProblem
 import org.famlogic.core.tasks.newChangeId
@@ -26,7 +28,9 @@ import org.famlogic.core.tasks.newChangeId
 data class RewardPowers(val approve: Boolean = false, val manage: Boolean = false, val adjust: Boolean = false)
 
 data class StarBook(val balance: Int, val entries: List<RewardEntry>, val items: List<RewardItem>, val requests: List<RewardRequest>, val powers: RewardPowers,
-    val habitSettings: HabitSettings = HabitSettings(false, false), val habits: List<Habit> = emptyList())
+    val habitSettings: HabitSettings = HabitSettings(false, false), val habits: List<Habit> = emptyList(),
+    /** What I am saving stars for, or null. A goal moves no stars; with earmark on, a request for another reward that would dip into the saved stars waits for a grown-up. */
+    val goal: StarGoal? = null)
 
 interface RewardsBackend {
     suspend fun book(groupId: String, membershipId: String): StarBook
@@ -41,6 +45,8 @@ interface RewardsBackend {
     suspend fun addHabit(groupId: String, title: String, deduct: Boolean, points: Int)
     suspend fun recordHabit(groupId: String, habitId: String, member: String, reason: String): RewardEntry
     suspend fun retireHabit(groupId: String, habitId: String)
+    suspend fun setGoal(groupId: String, itemId: String, earmark: Boolean): StarGoal = error("no server")
+    suspend fun clearGoal(groupId: String) { error("no server") }
 }
 
 object NoRewardsBackend : RewardsBackend {
@@ -71,7 +77,8 @@ class ApiRewardsBackend(baseUrl: String, client: Call.Factory = Hardened.client)
         fun can(action: String) = perms.any { it.area == "rewards" && it.action == action && it.allowed }
         val settings = runCatching { api.getHabitSettings(groupId) }.getOrDefault(HabitSettings(false, false))
         val habits = if (settings.enabled) runCatching { api.listHabits(groupId).habits.filter { !it.retired } }.getOrDefault(emptyList()) else emptyList()
-        StarBook(ledger.balance, ledger.propertyEntries, items, requests, RewardPowers(can("approve"), can("manage_catalog"), can("adjust")), settings, habits)
+        val goal = runCatching { api.getStarGoal(groupId) }.getOrNull()?.takeIf { it.set }
+        StarBook(ledger.balance, ledger.propertyEntries, items, requests, RewardPowers(can("approve"), can("manage_catalog"), can("adjust")), settings, habits, goal)
     }
     override suspend fun ask(groupId: String, itemId: String) = guarded { api.requestReward(groupId, RequestRewardRequest(itemId, newChangeId())) }
     override suspend fun approve(groupId: String, requestId: String) = guarded { api.approveRewardRequest(groupId, requestId) }
@@ -93,6 +100,8 @@ class ApiRewardsBackend(baseUrl: String, client: Call.Factory = Hardened.client)
         api.recordHabit(groupId, habitId, RecordHabitRequest(member, newChangeId(), reason.ifEmpty { null }))
     }
     override suspend fun retireHabit(groupId: String, habitId: String) = guarded { api.retireHabit(groupId, habitId) }
+    override suspend fun setGoal(groupId: String, itemId: String, earmark: Boolean) = guarded { api.setStarGoal(groupId, SetStarGoalRequest(itemId, earmark)) }
+    override suspend fun clearGoal(groupId: String) = guarded { api.clearStarGoal(groupId) }
 
     private suspend fun <T> guarded(block: suspend () -> T): T = try {
         block()

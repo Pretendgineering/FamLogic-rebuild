@@ -113,6 +113,9 @@ class RewardsModel(
     fun ask(i: RewardItem) = act(i.id) { b, g -> b.ask(g, i.id) }
     fun approve(r: RewardRequest) = act(r.id) { b, g -> b.approve(g, r.id) }
     fun cancel(r: RewardRequest) = act(r.id) { b, g -> b.cancel(g, r.id) }
+    fun saveFor(i: RewardItem) = act("goal${i.id}") { b, g -> b.setGoal(g, i.id, false) }
+    fun keepStarsForGoal(on: Boolean) { val id = _state.value.book.goal?.itemId ?: return; act("earmark") { b, g -> b.setGoal(g, id, on) } }
+    fun stopSaving() = act("goal-clear") { b, g -> b.clearGoal(g) }
     fun remove(i: RewardItem) = act(i.id) { b, g -> b.remove(g, i.id) }
 
     fun startAdd() = _state.update { it.copy(adding = AddingReward()) }

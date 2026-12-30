@@ -1,7 +1,15 @@
 package org.famlogic.feature.tasks
 
 import org.famlogic.core.ui.famClickable
-import androidx.compose.foundation.clickable
+import org.famlogic.core.ui.FamCheckLine
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -54,6 +62,7 @@ fun StarsPanel(model: RewardsModel) {
             return@Column
         }
         FamText("${book.balance} ${if (book.balance == 1) "star" else "stars"} to spend", style = FamTextStyle.Title)
+        book.goal?.let { SavingFor(it, s, model) }
         FamText("Rewards", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         if (book.items.isEmpty()) {
             FamText(if (book.powers.manage) "No rewards yet. Add one for the family to work towards." else "No rewards yet. A grown-up can add some.", color = c.muted)
@@ -118,6 +127,10 @@ private fun RewardRow(i: RewardItem, s: RewardsState, model: RewardsModel) {
         FamButton(
             if (i.approval == RewardItem.Approval.none) "Get it" else "Ask for it", { model.ask(i) }, kind = ButtonKind.Secondary, enabled = why.isEmpty(),
             busy = s.busy == i.id, modifier = Modifier.semantics { contentDescription = "Ask for ${i.title}" },
+        )
+        if (s.book.goal?.itemId != i.id) FamButton(
+            "Save for this", { model.saveFor(i) }, kind = ButtonKind.Secondary, busy = s.busy == "goal${i.id}",
+            modifier = Modifier.semantics { contentDescription = "Save for ${i.title}" },
         )
         if (s.book.powers.manage) FamButton("Remove", { model.remove(i) }, kind = ButtonKind.Secondary, modifier = Modifier.semantics { contentDescription = "Remove ${i.title}" })
     }
@@ -222,5 +235,22 @@ private fun RecordHabitCard(model: RewardsModel, s: RewardsState) {
             FamButton("Save", model::sendRecord, enabled = !deduct || r.reason.isNotBlank())
             FamButton("Cancel", model::cancelRecord, kind = ButtonKind.Secondary)
         }
+    }
+}
+
+/** What I am saving stars for: progress toward it, and whether those stars are kept back from other rewards. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SavingFor(g: org.famlogic.core.api.models.StarGoal, s: RewardsState, model: RewardsModel) {
+    val c = Fam.colors
+    FamCard {
+        FamText("Saving for ${g.title}", weight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxWidth().height(10.dp).background(c.accentSoft, RoundedCornerShape(5.dp))
+                .semantics { contentDescription = "Progress toward ${g.title}"; progressBarRangeInfo = ProgressBarRangeInfo(g.percent.coerceIn(0, 100).toFloat(), 0f..100f) },
+        ) { androidx.compose.foundation.layout.Box(Modifier.fillMaxHeight().fillMaxWidth(g.percent.coerceIn(0, 100) / 100f).background(c.accent, RoundedCornerShape(5.dp))) }
+        FamText(if (g.reached) "You have enough: ${StarLabels.stars(g.cost)}." else "${g.saved} of ${StarLabels.stars(g.cost)}", style = FamTextStyle.Hint, color = c.muted)
+        FamCheckLine(g.earmark, { model.keepStarsForGoal(it) }, "Keep these stars for it", "Keep these stars for it: a grown-up has to say yes before they are spent on something else")
+        FamButton("Stop saving for this", { model.stopSaving() }, kind = ButtonKind.Secondary, busy = s.busy == "goal-clear")
     }
 }

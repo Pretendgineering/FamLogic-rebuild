@@ -19,6 +19,7 @@ import org.famlogic.core.api.models.JourneyRecipientInput
 import org.famlogic.core.api.models.SaveJourneyRequest
 import org.famlogic.core.api.models.SavedJourney
 import org.famlogic.core.api.models.StartJourneyRequest
+import org.famlogic.core.api.models.UsualJourneyTime
 import org.famlogic.core.session.ApiProblem
 import org.famlogic.core.session.ShellProblem
 
@@ -34,6 +35,8 @@ interface JourneysBackend {
     suspend fun cancel(groupId: String, journeyId: String)
     suspend fun startSaved(groupId: String, savedId: String)
     suspend fun removeSaved(groupId: String, savedId: String)
+    /** What my own last arrived trips to this place took (only mine, no routing service); minutes is 0 when there are fewer than three. */
+    suspend fun usual(groupId: String, destination: String, placeId: String): UsualJourneyTime = UsualJourneyTime(0, 0)
 }
 
 object NoJourneysBackend : JourneysBackend {
@@ -61,6 +64,7 @@ class ApiJourneysBackend(baseUrl: String, client: Call.Factory = Hardened.client
     override suspend fun cancel(groupId: String, journeyId: String) { guarded { api.cancelJourney(groupId, journeyId) } }
     override suspend fun startSaved(groupId: String, savedId: String) { guarded { api.startSavedJourney(groupId, savedId) } }
     override suspend fun removeSaved(groupId: String, savedId: String) { guarded { api.removeSavedJourney(groupId, savedId) } }
+    override suspend fun usual(groupId: String, destination: String, placeId: String) = guarded { api.getUsualJourneyTime(groupId, destination.ifEmpty { null }, placeId.ifEmpty { null }) }
 
     private suspend fun <T> guarded(block: suspend () -> T): T = try {
         block()
@@ -102,20 +106,26 @@ data class JourneysState(
     val destination: String = "",
     val minutes: String = "",
     val tripName: String = "",
+    /** A saved place whose leaving starts the trip by itself, or empty to start it by hand only. */
+    val startsLeaving: String = "",
     /** Per person (membership id): none, both, departure or eta. */
     val choices: Map<String, String> = emptyMap(),
     val newEta: Map<String, String> = emptyMap(),
     val busy: String = "",
     val error: String = "",
     val note: String = "",
+    /** What my last trips here usually took: a hint with a Use button, never filled in for me. Minutes 0 means nothing to say. */
+    val usual: UsualJourneyTime = UsualJourneyTime(0, 0),
 )
 
 class JourneysModel(
     private val backend: () -> JourneysBackend?,
     private val scope: CoroutineScope,
     private val onSignedOut: () -> Unit = {},
+    private val usualDelayMs: Long = 400,
 ) {
     private val _state = MutableStateFlow(JourneysState())
+    private var asking: kotlinx.coroutines.Job? = null
     val state: StateFlow<JourneysState> = _state
     private var groupId: String? = null
     private var me: String = ""
@@ -153,10 +163,27 @@ class JourneysModel(
         _state.update { it.copy(busy = "", loaded = true, error = e.message ?: fallback) }
     }
 
-    fun placeId(id: String) = _state.update { it.copy(placeId = id) }
-    fun destination(v: String) = _state.update { it.copy(destination = v.take(120)) }
+    fun placeId(id: String) { _state.update { it.copy(placeId = id) }; askUsual() }
+    fun destination(v: String) { _state.update { it.copy(destination = v.take(120)) }; askUsual() }
+    fun useUsual() = _state.update { s -> if (s.usual.minutes > 0) s.copy(minutes = s.usual.minutes.toString()) else s }
+
+    // Asked a moment after the person stops typing; a failure just means no hint.
+    private fun askUsual() {
+        asking?.cancel()
+        _state.update { it.copy(usual = UsualJourneyTime(0, 0)) }
+        val g = groupId ?: return
+        val s = _state.value
+        if (s.placeId.isEmpty() && s.destination.isBlank()) return
+        asking = scope.launch {
+            kotlinx.coroutines.delay(usualDelayMs)
+            val b = backend() ?: return@launch
+            val u = try { b.usual(g, s.destination.trim(), s.placeId) } catch (e: ShellProblem) { return@launch }
+            _state.update { if (it.placeId == s.placeId && it.destination == s.destination) it.copy(usual = u) else it }
+        }
+    }
     fun minutes(v: String) = _state.update { it.copy(minutes = v.filter(Char::isDigit).take(4)) }
     fun tripName(v: String) = _state.update { it.copy(tripName = v.take(120)) }
+    fun startsLeaving(placeId: String) = _state.update { it.copy(startsLeaving = placeId) }
     fun choose(member: String, choice: String) = _state.update { it.copy(choices = it.choices + (member to choice)) }
     fun newEta(id: String, v: String) = _state.update { it.copy(newEta = it.newEta + (id to v.filter(Char::isDigit).take(4))) }
 
@@ -183,7 +210,7 @@ class JourneysModel(
     fun start() {
         val s = _state.value
         if (!ready(s)) return
-        act("start", "You are on your way.", "Could not start the journey.", { it.copy(destination = "", placeId = "", minutes = "") }) { b, g ->
+        act("start", "You are on your way.", "Could not start the journey.", { it.copy(destination = "", placeId = "", minutes = "", usual = UsualJourneyTime(0, 0)) }) { b, g ->
             b.start(g, StartJourneyRequest(destination = s.destination.trim().takeIf { s.placeId.isEmpty() }, placeId = s.placeId.takeIf { it.isNotEmpty() }, recipients = recipients(s), minutes = s.minutes.toIntOrNull()?.takeIf { it > 0 } ?: 0))
         }
     }
@@ -191,8 +218,8 @@ class JourneysModel(
     fun saveTrip() {
         val s = _state.value
         if (!ready(s) || s.tripName.isBlank()) return
-        act("save", "Trip saved.", "Could not save the trip.", { it.copy(tripName = "") }) { b, g ->
-            b.save(g, SaveJourneyRequest(s.tripName.trim(), destination = s.destination.trim().takeIf { s.placeId.isEmpty() }, placeId = s.placeId.takeIf { it.isNotEmpty() }, recipients = recipients(s), minutes = s.minutes.toIntOrNull()?.takeIf { it > 0 } ?: 0))
+        act("save", "Trip saved.", "Could not save the trip.", { it.copy(tripName = "", startsLeaving = "") }) { b, g ->
+            b.save(g, SaveJourneyRequest(s.tripName.trim(), destination = s.destination.trim().takeIf { s.placeId.isEmpty() }, placeId = s.placeId.takeIf { it.isNotEmpty() }, recipients = recipients(s), minutes = s.minutes.toIntOrNull()?.takeIf { it > 0 } ?: 0, startsOnLeaving = s.startsLeaving.takeIf { it.isNotEmpty() }))
         }
     }
 

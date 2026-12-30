@@ -24,7 +24,7 @@ func serverConsoleRoutes(mux *http.ServeMux, id Identity, c ServerConsole) {
 			return
 		}
 		out := ServerStatus{
-			Version: st.Version, StartedAt: st.StartedAt, UptimeSeconds: st.UptimeSeconds, SchemaVersion: st.SchemaVersion,
+			Version: st.Version, StartedAt: st.StartedAt, UptimeSeconds: st.UptimeSeconds, SchemaVersion: int64(st.SchemaVersion),
 			DiskTotalBytes: int64(st.DiskTotalBytes), DiskFreeBytes: int64(st.DiskFreeBytes), DatabaseBytes: st.DatabaseBytes,
 			BackupsOn: st.BackupsOn, BackupsKept: st.BackupsKept, BackupCount: st.BackupCount,
 			NewestBackupAt: st.NewestBackupAt, NewestBackupBytes: st.NewestBackupBytes,

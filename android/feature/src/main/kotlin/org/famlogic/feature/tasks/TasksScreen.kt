@@ -55,7 +55,12 @@ val taskTabs = listOf(
 /** Tasks, Checklists, Chores and Routines: four views of the same records. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TasksScreen(state: TasksState, model: TasksModel, groupName: String, chores: (@Composable () -> Unit)? = null, routines: (@Composable () -> Unit)? = null, templates: (@Composable () -> Unit)? = null, stores: org.famlogic.core.stores.StoresModel? = null) {
+fun TasksScreen(state: TasksState, model: TasksModel, groupName: String, chores: (@Composable () -> Unit)? = null, routines: (@Composable () -> Unit)? = null, templates: (@Composable () -> Unit)? = null, stores: org.famlogic.core.stores.StoresModel? = null, reset: org.famlogic.core.tasks.ChecklistResetModel? = null, startReset: (Task) -> Unit = {}) {
+    val resetting = reset?.state?.collectAsState()?.value?.task
+    if (reset != null && resetting != null) {
+        ChecklistResetPanel(reset)
+        return
+    }
     val shop = stores?.let { ShopAt(it, it.state.collectAsState().value) }
     val converting = state.converting
     if (converting != null) {
@@ -98,7 +103,7 @@ fun TasksScreen(state: TasksState, model: TasksModel, groupName: String, chores:
                 color = Fam.colors.muted,
             )
             else -> Column(verticalArrangement = Arrangement.spacedBy(Fam.space(3))) {
-                for (t in state.shown) TaskCard(t, state, model, shop)
+                for (t in state.shown) TaskCard(t, state, model, shop, if (reset != null) startReset else null)
             }
         }
         if (state.tab == TaskTab.Checklists && templates != null) templates()
@@ -145,7 +150,7 @@ private fun DeleteConfirm(task: Task, model: TasksModel) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TaskCard(t: Task, state: TasksState, model: TasksModel, shop: ShopAt? = null) {
+private fun TaskCard(t: Task, state: TasksState, model: TasksModel, shop: ShopAt? = null, startReset: ((Task) -> Unit)? = null) {
     val c = Fam.colors
     val shape = RoundedCornerShape(Fam.radius("card"))
     val done = t.status == Task.Status.done
@@ -208,6 +213,7 @@ private fun TaskCard(t: Task, state: TasksState, model: TasksModel, shop: ShopAt
             } else for (it in t.items) itemRow(it)
         }
         if (!done && t.kind == Task.Kind.single) FamButton("Snooze", { model.startSnooze(t) }, kind = ButtonKind.Secondary, modifier = Modifier.semantics { contentDescription = "Snooze ${t.title}" })
+        if (startReset != null && t.kind == Task.Kind.checklist) FamButton("Starts again", { startReset(t) }, kind = ButtonKind.Secondary, modifier = Modifier.semantics { contentDescription = "Starts again: ${t.title}" })
         FamButton("Change", { model.edit(Editing.Existing(t)) }, kind = ButtonKind.Secondary, modifier = Modifier.semantics { contentDescription = "Change ${t.title}" })
     }
 }

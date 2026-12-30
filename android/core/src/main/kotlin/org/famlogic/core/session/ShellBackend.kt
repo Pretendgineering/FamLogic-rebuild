@@ -51,6 +51,10 @@ interface ShellBackend {
     suspend fun dayKindsToday(groupId: String, today: String): DayKindsToday = DayKindsToday()
     val map: org.famlogic.core.map.MapBackend get() = org.famlogic.core.map.NoMapBackend
     val journeys: org.famlogic.core.map.JourneysBackend get() = org.famlogic.core.map.NoJourneysBackend
+    val batteryPlan: org.famlogic.core.map.BatteryPlanBackend get() = org.famlogic.core.map.NoBatteryPlanBackend
+    val privacyCheckup: org.famlogic.core.map.PrivacyCheckupBackend get() = org.famlogic.core.map.NoPrivacyCheckupBackend
+    val checklistReset: org.famlogic.core.tasks.ChecklistResetBackend get() = org.famlogic.core.tasks.NoChecklistResetBackend
+    val serverAdmin: org.famlogic.core.server.ServerAdminBackend get() = org.famlogic.core.server.NoServerAdminBackend
     val export: org.famlogic.core.export.ExportBackend get() = org.famlogic.core.export.NoExportBackend
     val vaccines: org.famlogic.core.vaccines.VaccinesBackend get() = org.famlogic.core.vaccines.NoVaccinesBackend
     val cameras: org.famlogic.core.cameras.CamerasBackend get() = org.famlogic.core.cameras.NoCamerasBackend
@@ -176,6 +180,10 @@ class ApiBackend(
     override suspend fun homeBadges(groupId: String) = try { homeApi.homeBadges(groupId).action } catch (e: ClientException) { false } catch (e: java.io.IOException) { false }
     override val map = org.famlogic.core.map.ApiMapBackend(baseUrl, client)
     override val journeys = org.famlogic.core.map.ApiJourneysBackend(baseUrl, client)
+    override val batteryPlan = org.famlogic.core.map.ApiBatteryPlanBackend(baseUrl, client)
+    override val privacyCheckup = org.famlogic.core.map.ApiPrivacyCheckupBackend(baseUrl, client)
+    override val checklistReset = org.famlogic.core.tasks.ApiChecklistResetBackend(baseUrl, client)
+    override val serverAdmin = org.famlogic.core.server.ApiServerAdminBackend(baseUrl, client)
     override val export = org.famlogic.core.export.ApiExportBackend(baseUrl, client)
     override val vaccines = org.famlogic.core.vaccines.ApiVaccinesBackend(baseUrl, client)
     override val cameras = org.famlogic.core.cameras.ApiCamerasBackend(baseUrl, client)

@@ -256,3 +256,15 @@ With flight mode on, open a conversation and send a message. It should show Wait
 ## Touch and keyboard (Android)
 
 In Settings, Touch and keyboard, choose Largest, switch on the thick focus ring and ignoring repeat presses. Buttons and fields should be clearly bigger everywhere. With a keyboard or Switch Access, a thick ring should follow the control it is on. Press a button twice quickly: it should act once. Not yet run on a real phone.
+
+## Battery plan, usual trip time and saving stars (Android)
+
+Set My battery plan to Report rarely with a low point just under the phone's charge, then share a position for ten minutes: reports should not slow down yet, because the sharing service does not follow the plan. Check the plan is still Report rarely after closing and reopening the app. Make three trips to one place with Journeys and start a fourth: the usual time should appear and Use should fill the minutes. Save for a reward, then ask for a cheaper one as a child: it should wait for a grown-up when the stars are kept back.
+
+## A checklist that starts again, and a trip that starts on leaving (Android)
+
+On a checklist choose Starts again, every day at a time two minutes ahead, tick two steps and wait: the ticks should clear at that time and the round should appear under Finished rounds. Save a trip that starts when I leave a saved place, then walk out of that place's circle: the trip should start by itself once, tell only the people chosen, and not start again within the hour.
+
+## This server (Android)
+
+As a server admin, open Groups, This server, enter the password and open it: version, uptime, disk, backups and the audit log should read like the web. Leave the page and come back: it should ask for the password again. A person who is not a server admin should not see This server at all.
