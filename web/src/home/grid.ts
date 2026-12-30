@@ -125,11 +125,29 @@ export function move(layout: Layout, id: string, col: number, row: number, polic
   return finishPush(layout, undo, id, target);
 }
 
+/** Put a tile at a chosen page, column and row with a chosen size (position entry, an alternative to dragging).
+ * The tile is kept inside the grid and on one page; tiles in the way are pushed down, as when dragging. */
+export function place(layout: Layout, id: string, col: number, row: number, size?: { w: number; h: number }): Result {
+  const undo = clone(layout);
+  const next = clone(layout);
+  const me = next.items.find((i) => i.id === id);
+  if (!me) return { layout: undo, undo, mode: 'refused', moved: [] };
+  const w = Math.max(1, Math.min(size?.w ?? me.w, next.columns));
+  const h = Math.max(1, Math.min(size?.h ?? me.h, next.pageRows));
+  const target = clampItem({ ...me, w, h, col, row }, next);
+  if (target.col === me.col && target.row === me.row && w === me.w && h === me.h) return { layout: undo, undo, mode: 'unchanged', moved: [] };
+  me.w = w;
+  me.h = h;
+  return finishPush(next, undo, id, target);
+}
+
 function finishPush(layout: Layout, undo: Layout, id: string, target: Item): Result {
   const next = clone(layout);
   const me = next.items.find((i) => i.id === id)!;
   me.col = target.col;
   me.row = target.row;
+  me.w = target.w;
+  me.h = target.h;
   const moved = new Set<string>([id]);
   pushClear(next, id, moved);
   return { layout: next, undo, mode: 'push', moved: [...moved] };
