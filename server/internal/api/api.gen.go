@@ -11849,6 +11849,13 @@ type MealCookableList struct {
 	Recipes []MealCookable `json:"recipes"`
 }
 
+// MealDinnerPoll defines model for MealDinnerPoll.
+type MealDinnerPoll struct {
+	AskHour   int  `json:"askHour"`
+	CloseHour int  `json:"closeHour"`
+	Enabled   bool `json:"enabled"`
+}
+
 // MealList defines model for MealList.
 type MealList struct {
 	Meals []Meal `json:"meals"`
@@ -16344,6 +16351,9 @@ type SetMealCookChoreJSONRequestBody = MealCookChore
 
 // FillMealCooksJSONRequestBody defines body for FillMealCooks for application/json ContentType.
 type FillMealCooksJSONRequestBody = FillMealCooksRequest
+
+// SetMealDinnerPollJSONRequestBody defines body for SetMealDinnerPoll for application/json ContentType.
+type SetMealDinnerPollJSONRequestBody = MealDinnerPoll
 
 // SendMealsToChecklistJSONRequestBody defines body for SendMealsToChecklist for application/json ContentType.
 type SendMealsToChecklistJSONRequestBody = SendToChecklistRequest

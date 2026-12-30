@@ -58,6 +58,8 @@ await page.route('**/v1/**', (route) => {
   if (u.pathname === '/v1/groups/g1/tasks' && u.searchParams.get('tab') === 'chores') return json({ tasks: [{ id: 'ch1', title: 'Cooking' }] });
   if (u.pathname === '/v1/groups/g1/meals/cooks' && req.method() === 'GET') return json({ choreId: linked });
   if (u.pathname === '/v1/groups/g1/meals/cooks' && req.method() === 'PUT') { linked = req.postDataJSON().choreId; calls.push(`LINK ${linked}`); return json({ choreId: linked }); }
+  if (u.pathname === '/v1/groups/g1/meals/dinner-poll' && req.method() === 'GET') return json({ enabled: false, askHour: 8, closeHour: 15 });
+  if (u.pathname === '/v1/groups/g1/meals/dinner-poll' && req.method() === 'PUT') { const b = req.postDataJSON(); calls.push(`DINNERPOLL ${b.enabled}|${b.askHour}|${b.closeHour}`); return json(b); }
   if (u.pathname === '/v1/groups/g1/meals/cooks/fill') { calls.push('FILL'); return json({ set: 1 }); }
   if (u.pathname === '/v1/groups/g1/meals' && req.method() === 'POST') { const b = req.postDataJSON(); calls.push(`PLAN ${b.day}|${b.slot}|${b.title}|${b.leftoverOf ?? ''}`); return json({ id: 'ml9', ...b, servings: b.servings ?? 4 }, 201); }
   const sw = u.pathname.match(/^\/v1\/groups\/g1\/meals\/(ml\d)\/swaps$/);
@@ -150,6 +152,14 @@ check(calls.includes('LINK ch1'), 'choosing a chore links its rotation');
 await page.click('.meals button:has-text("Choose cooks for this week")');
 await page.waitForSelector('.meals [role=status] >> text=Chose a cook for 1 meal');
 check(calls.includes('FILL'), 'filling cooks was sent');
+// the daily dinner poll is off until a planner turns it on
+check(await page.isVisible('.meals :text("Ask each day who is home for dinner")') && !(await page.isVisible('.meals :text("Answers close at")')), 'the daily dinner poll starts off');
+await page.check('.meals label:has-text("Ask each day who is home for dinner") input');
+await page.waitForSelector('.meals :text("Answers close at")');
+check(calls.includes('DINNERPOLL true|8|15'), 'turning it on keeps the default hours: ' + calls.join(','));
+await page.selectOption('.meals label:has-text("Ask from") select', '10');
+await page.waitForTimeout(200);
+check(calls.includes('DINNERPOLL true|10|15'), 'the ask hour is sent');
 // ideas from past weeks fill the description
 await page.locator('.meals button:has-text("Plan Lunch on")').first().click();
 await page.waitForSelector('dialog[open] [aria-label="Meals you have had before"] button.idea');
