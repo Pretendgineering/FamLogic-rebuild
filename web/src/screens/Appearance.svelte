@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import type { Api, GroupMembership } from '../api/client';
   import GroupDefaults from './GroupDefaults.svelte';
+  import ReadingSettings from './ReadingSettings.svelte';
   import { readClockStyle, type ClockStyle } from '../lib/clockStyle';
   import { setClockPref } from '../lib/clockPref.svelte';
   import { applyPrefs, readPrefs, savePrefs, themeIds, type Prefs } from '../ui/mode';
@@ -159,6 +160,8 @@
   {/each}
 </div>
 
+<ReadingSettings />
+
 <p class="section-label bar-title">The bar on the left</p>
 <p class="hint">Press, hold and drag a place to put the bar in your order, or focus one and hold Alt with the up and down arrows. This browser only.</p>
 <ul class="railist" bind:this={listEl} aria-label="Places in the bar on the left, in order">
@@ -186,14 +189,14 @@
   .section-label { margin: var(--s4) 0 var(--s2); }
   .bar-title { margin-top: var(--s5); }
   .hint { margin: 0 0 var(--s2); color: var(--c-muted); font-size: var(--font-hint); }
-  .railist { list-style: none; margin: 0 0 var(--s2); padding: 0; display: grid; gap: var(--s1); max-width: 28rem; }
+  .railist { list-style: none; margin: 0 0 var(--s2); padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); max-width: min(28rem, 100%); }
   .railrow.held { opacity: 0.7; }
   .railhandle { display: flex; align-items: center; gap: var(--s3); min-height: var(--control-min); padding: 0 var(--s3); background: var(--c-surface-2); border-radius: var(--r-field); cursor: grab; touch-action: pan-y; user-select: none; }
   .railhandle:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
   .railhandle svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
   .grip { color: var(--c-muted); display: inline-flex; }
   .rico { color: var(--c-secondary); }
-  .rname { font-weight: 600; }
+  .rname { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
   .reset { font: inherit; font-weight: 600; min-height: var(--control-min); padding: 0 var(--s3); border: 2px solid var(--c-line); border-radius: 999px; background: none; color: var(--c-text); cursor: pointer; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: var(--s2); }
@@ -212,6 +215,7 @@
   }
   label {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s1);
   }
   select {
