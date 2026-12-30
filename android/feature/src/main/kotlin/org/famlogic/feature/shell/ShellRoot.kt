@@ -499,7 +499,7 @@ private fun GroupPart(feature: GroupFeature, active: GroupMembership, state: She
             org.famlogic.feature.trips.TripsCard(model.trips, model.tripPolls)
         }
         GroupFeature.Health -> {
-            LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.health.open(active.groupId) }
+            LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.health.open(active.groupId, active.membershipId) }
             org.famlogic.feature.health.HealthCard(model.health)
         }
         GroupFeature.Cameras -> {
