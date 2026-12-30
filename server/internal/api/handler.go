@@ -145,6 +145,8 @@ type Deps struct {
 	Places PlacesService
 	// Location serves location sharing. Nil leaves it off.
 	Location LocationService
+	// PrivacyCheckup serves the yearly privacy check-up. Nil leaves it off.
+	PrivacyCheckup PrivacyCheckupService
 	// PrivacyZones serves private location zones. Nil leaves them off.
 	PrivacyZones PrivacyZoneService
 	// Settings serves a person's own settings in a group. Nil leaves it off.
@@ -373,6 +375,9 @@ func Handler(d Deps) http.Handler {
 		}
 		if d.Location != nil && d.Groups != nil {
 			locationRoutes(mux, d.Identity, d.Groups, d.Location)
+		}
+		if d.PrivacyCheckup != nil && d.Groups != nil {
+			privacyCheckupRoutes(mux, d.Identity, d.Groups, d.PrivacyCheckup)
 		}
 		if d.PrivacyZones != nil && d.Groups != nil {
 			privacyZoneRoutes(mux, d.Identity, d.Groups, d.PrivacyZones)

@@ -12846,6 +12846,31 @@ type PresetImpactList struct {
 	Impacts []PresetImpact `json:"impacts"`
 }
 
+// PrivacyCheckup defines model for PrivacyCheckup.
+type PrivacyCheckup struct {
+	// Due True when none was finished in the last year.
+	Due bool `json:"due"`
+
+	// LastDoneAt When I last finished one, or empty.
+	LastDoneAt string                  `json:"lastDoneAt"`
+	Sections   []PrivacyCheckupSection `json:"sections"`
+}
+
+// PrivacyCheckupItem defines model for PrivacyCheckupItem.
+type PrivacyCheckupItem struct {
+	Text string `json:"text"`
+
+	// Where The screen that changes it, for example map:sharing, map:zones, map:history, map:journeys or safety:contacts.
+	Where *string `json:"where,omitempty"`
+}
+
+// PrivacyCheckupSection defines model for PrivacyCheckupSection.
+type PrivacyCheckupSection struct {
+	Id    string               `json:"id"`
+	Items []PrivacyCheckupItem `json:"items"`
+	Title string               `json:"title"`
+}
+
 // PrivacyZone defines model for PrivacyZone.
 type PrivacyZone struct {
 	Id      string          `json:"id"`
