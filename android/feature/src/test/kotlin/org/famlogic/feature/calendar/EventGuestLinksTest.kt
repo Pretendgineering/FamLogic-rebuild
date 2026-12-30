@@ -55,6 +55,23 @@ class EventGuestLinksTest {
         assertEquals("stop gl1", b.guestLog.last())
     }
 
+    @Test fun `a guest's answer can become a food note tied to the event`() {
+        val at = java.time.OffsetDateTime.parse("2026-12-30T10:00:00Z")
+        val b = FakeCalendar().apply {
+            guestList = listOf(org.famlogic.core.api.models.GuestLink("gl1", "Aunt Rosa", at, at.plusDays(30), false, false, false, 0, "Any dietary needs?", "attending", 0, "No nuts please"))
+        }
+        show(model(b))
+        rule.waitForIdle()
+        rule.onNodeWithText("No nuts please").assertExists()
+        rule.onNodeWithContentDescription("Note a food need for Aunt Rosa").performClick()
+        rule.onNodeWithText("A food note for Aunt Rosa, only until this event ends. Meal planning uses it; it is not shown on any screen.").assertExists()
+        rule.onNodeWithContentDescription("What to avoid").performTextInput("Peanuts")
+        rule.onNodeWithText("Save the note").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("food Aunt Rosa allergy Peanuts required"), b.guestLog)
+        rule.onNodeWithText("Note another").assertExists()
+    }
+
     @Test fun `a link cannot be made without saying who it is for`() {
         val b = FakeCalendar()
         val m = model(b)

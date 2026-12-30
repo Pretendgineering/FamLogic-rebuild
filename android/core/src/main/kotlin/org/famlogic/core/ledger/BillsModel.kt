@@ -55,6 +55,8 @@ interface BillsBackend {
     suspend fun occurrences(groupId: String): List<LedgerBillOccurrence>
     suspend fun bills(groupId: String): List<LedgerBill>
     suspend fun create(groupId: String, request: LedgerBillRequest)
+    /** Changes a bill; the new amount or schedule starts on the request's effectiveFrom and earlier months keep what they had. */
+    suspend fun update(groupId: String, billId: String, request: LedgerBillRequest): Unit = error("no server")
     suspend fun delete(groupId: String, billId: String)
     suspend fun pay(groupId: String, billId: String, request: LedgerBillPaymentRequest)
     suspend fun unpay(groupId: String, billId: String, paymentId: String)
@@ -79,6 +81,7 @@ class ApiBillsBackend(baseUrl: String, client: Call.Factory = Hardened.client) :
     override suspend fun occurrences(groupId: String) = guardedLedger { api.listLedgerBillOccurrences(groupId).occurrences }
     override suspend fun bills(groupId: String) = guardedLedger { api.listLedgerBills(groupId).bills }
     override suspend fun create(groupId: String, request: LedgerBillRequest) { guardedLedger { api.createLedgerBill(groupId, request) } }
+    override suspend fun update(groupId: String, billId: String, request: LedgerBillRequest) { guardedLedger { api.updateLedgerBill(groupId, billId, request) } }
     override suspend fun delete(groupId: String, billId: String) { guardedLedger { api.deleteLedgerBill(groupId, billId) } }
     override suspend fun pay(groupId: String, billId: String, request: LedgerBillPaymentRequest) { guardedLedger { api.addLedgerBillPayment(groupId, billId, request) } }
     override suspend fun unpay(groupId: String, billId: String, paymentId: String) { guardedLedger { api.deleteLedgerBillPayment(groupId, billId, paymentId) } }
@@ -91,6 +94,7 @@ class ApiHouseholdBillsBackend(baseUrl: String, client: Call.Factory = Hardened.
     override suspend fun occurrences(groupId: String) = guardedLedger { api.listHouseholdBillOccurrences(groupId).occurrences }
     override suspend fun bills(groupId: String) = guardedLedger { api.listHouseholdBills(groupId).bills }
     override suspend fun create(groupId: String, request: LedgerBillRequest) { guardedLedger { api.createHouseholdBill(groupId, request) } }
+    override suspend fun update(groupId: String, billId: String, request: LedgerBillRequest) { guardedLedger { api.updateHouseholdBill(groupId, billId, request) } }
     override suspend fun delete(groupId: String, billId: String) { guardedLedger { api.deleteHouseholdBill(groupId, billId) } }
     override suspend fun pay(groupId: String, billId: String, request: LedgerBillPaymentRequest) { guardedLedger { api.addHouseholdBillPayment(groupId, billId, request) } }
     override suspend fun unpay(groupId: String, billId: String, paymentId: String) { guardedLedger { api.deleteHouseholdBillPayment(groupId, billId, paymentId) } }
@@ -112,6 +116,10 @@ sealed interface BillForm {
         /** Days ahead of each due date to make a chore (0 for none), and for the family's bills who it is for. */
         val choreLead: Int = 0,
         val choreWho: Set<String> = emptySet(),
+        /** Set while changing a bill: its id, the day a new amount or schedule starts, and the paid-automatically note. */
+        val editId: String = "",
+        val from: String = "",
+        val autopay: Boolean = false,
     ) : BillForm
 
     /** Money paid toward one due date. [accountId] adds an expense to that account as well (my own bills only). */
@@ -186,6 +194,24 @@ class BillsModel(
         }
     }
 
+    /** Opens the form with what the bill has now (its latest terms); saving changes it from [from] on. */
+    fun startEdit(b: LedgerBill) {
+        val t = b.terms.lastOrNull()
+        val d = digits(b.currency)
+        _state.update {
+            it.copy(form = BillForm.Add(
+                name = b.name, payee = b.payee.orEmpty(), currency = b.currency, amount = Money.editable(t?.amount ?: 0, d), variable = t?.variable ?: false,
+                start = t?.start ?: today().toString(), rule = t?.rule.orEmpty(), changeId = UUID.randomUUID().toString(),
+                choreLead = b.choreLead ?: 0, choreWho = b.choreAssignees.orEmpty().toSet(), editId = b.id, from = today().toString(), autopay = b.autopay,
+            ))
+        }
+        val g = groupId ?: return
+        if (_state.value.people.isEmpty()) scope.launch {
+            val p = try { backend()?.people(g).orEmpty() } catch (e: ShellProblem) { if (e.signedOut) onSignedOut(); emptyList() }
+            _state.update { it.copy(people = p) }
+        }
+    }
+
     fun startPay(o: LedgerBillOccurrence) {
         val d = digits(o.currency)
         _state.update { it.copy(form = BillForm.Pay(o, Money.editable(if (o.outstanding > 0) o.outstanding else o.expected, d), today().toString())) }
@@ -209,8 +235,11 @@ class BillsModel(
                 val d = digits(f.currency)
                 val n = if (f.variable && f.amount.isBlank()) 0L else Money.parse(f.amount, d)
                 if (n == null || n < 0 || (!f.variable && n == 0L)) { _state.update { it.copy(error = "Enter the amount as a plain number with up to $d decimals, such as 1200 or 1200.00.") }; return }
-                run(true) { it.create(g, LedgerBillRequest(name = f.name.trim(), amount = n, start = f.start, changeId = f.changeId, payee = f.payee.trim().ifEmpty { null }, currency = f.currency, variable = f.variable, rule = f.rule,
-                    choreLead = f.choreLead.takeIf { l -> l > 0 }, choreAssignees = if (f.choreLead > 0 && _state.value.people.isNotEmpty()) f.choreWho.toList() else null)) }
+                val request = LedgerBillRequest(name = f.name.trim(), amount = n, start = f.start, changeId = f.changeId, payee = f.payee.trim().ifEmpty { null }, currency = f.currency, variable = f.variable, rule = f.rule,
+                    choreLead = f.choreLead, choreAssignees = if (f.choreLead > 0 && _state.value.people.isNotEmpty()) f.choreWho.toList() else emptyList(),
+                    autopay = f.autopay, effectiveFrom = f.from.ifEmpty { null })
+                if (f.editId.isEmpty()) run(true) { it.create(g, request.copy(currency = f.currency, effectiveFrom = null, autopay = null, choreLead = f.choreLead.takeIf { l -> l > 0 }, choreAssignees = request.choreAssignees?.takeIf { w -> w.isNotEmpty() })) }
+                else run(true) { it.update(g, f.editId, request.copy(currency = null)) }
             }
             is BillForm.Pay -> {
                 val d = digits(f.occurrence.currency)
