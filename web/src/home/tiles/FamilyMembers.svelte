@@ -17,7 +17,7 @@
     const results = await Promise.allSettled(
       sources.map(async (g) => {
         // A person with an account but no card yet still belongs here, shown by the name they signed up with.
-        const [cards, who] = await Promise.all([api.profiles(g.groupId).then((r) => r.profiles), api.members(g.groupId).then((r) => r.members, () => [])]);
+        const [cards, who] = await Promise.all([api.profiles(g.groupId).then((r) => r.profiles), (readOnly ? Promise.resolve([]) : api.members(g.groupId).then((r) => r.members, () => []))]);
         const linked = new Set(cards.map((c) => c.member).filter(Boolean));
         const shownCards = people(cards).map((p): Shown => ({ key: g.groupId + p.id, name: shownName(p), badge: badgeOf(p), ring: ringOf(p) }));
         const bare = who
