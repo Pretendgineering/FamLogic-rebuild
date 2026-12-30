@@ -195,3 +195,8 @@ Use a phone with an installed FamLogic test build (`org.famlogic.app.dev`) signe
 
 
 - Launcher App updates (S25-T18): on a real phone with the launcher installed from an older release, open Settings, App updates, and check the same steps as the main app's updates check above (an offered newer build, Update with progress, the unknown-sources prompt, Obtainium step-aside), then that "Install updates automatically" starts off, and when turned on the idle job updates the launcher with the phone plugged in and idle, and the launcher is still the Home app afterwards. Not passed: never run on a phone.
+
+## Report a problem and the clock (Android)
+
+1. Groups, Report a problem. Type a sentence, make the report, then tap Copy and paste it into any app: it should be the whole text. Tap Save as a file and choose a place: the file should open as plain text with the same words, and no names, messages or family records in it.
+2. Appearance, Clock: choose 24-hour, then open Home. The clock tile should show 24 hours. Choose This device's choice, switch the phone's own clock between 12 and 24 hours, and check the tile follows it. A tile set to 24 hours by itself keeps it whatever is chosen.
