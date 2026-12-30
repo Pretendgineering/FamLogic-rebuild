@@ -31,6 +31,7 @@ const page = await (await browser.newContext({ viewport: { width: 1280, height: 
 const lines = [];
 page.on('console', (m) => lines.push(m.text()));
 let approved = false;
+let popupAsked = 0;
 let locked = false;
 const sent = [];
 const items = (n) => [{ id: n + 'a', tile: 'clock', w: 2, h: 2, col: 0, row: 0 }, { id: n + 'b', tile: n === 'x' ? 'calendar' : 'meals', w: 2, h: 2, col: 2, row: 0 }];
@@ -76,6 +77,13 @@ await page.route('**/v1/**', (route) => {
   if (u.pathname === '/v1/display/me') return json(identified ? me() : { identified: false, tasks: [] });
   if (u.pathname === '/v1/display/notices') return json({ notices: [{ id: 'sn1', kind: 'message', text: 'Dinner in five minutes', endsAt: new Date(Date.now() + 600000).toISOString() }] });
   if (u.pathname === '/v1/display/join-code') return joinCodeOn ? json({ token: 'fli_test', expiresAt: new Date(Date.now() + 600000).toISOString() }) : route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'this screen is not showing a code' }) });
+  if (u.pathname === '/v1/display/camera-events') {
+    const after = u.searchParams.get('after');
+    if (after === null) return json({ cursor: 4, events: [] });
+    if (popupAsked++ === 0) return json({ cursor: 5, events: [{ id: 5, cameraId: 'cam_1', cameraName: 'Front door', label: 'person', at: new Date().toISOString() }] });
+    return json({ cursor: 5, events: [] });
+  }
+  if (u.pathname === '/v1/display/camera-events/cam_1/snapshot') return route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') });
   if (u.pathname === '/v1/display/announcements') return json({ notices: [{ id: 'n9', revision: 1, boardId: 'b1', author: '', title: 'Back door', text: 'The back door is stuck, use the front', priority: 'urgent', pinned: false, posted: new Date().toISOString(), canRemove: false, required: true, acknowledged: false, acknowledgedBy: [] }], canInteract: false });
   if (u.pathname === '/v1/display/screen') {
     if (locked) return json({ error: 'this screen is not paired' }, 401);
@@ -129,6 +137,11 @@ if (shots) await page.screenshot({ path: path.join(shots, 'screen-join-code.png'
 joinCodeOn = false;
 await page.waitForSelector('.join', { state: 'detached', timeout: 15000 });
 check(true, 'the code comes down when it is used, expires or is cancelled');
+// A camera event an admin allowed pops up over the page, says what happened in plain words, and closes.
+await page.waitForSelector('.popup >> text=Someone is at Front door', { timeout: 20000 });
+check(await page.locator('.popup img').count() === 1, 'the pop-up shows the picture');
+await page.click('.popup button:has-text("Close")');
+await page.waitForSelector('.popup', { state: 'detached' });
 await page.waitForSelector('img[alt="Beach day"]');
 check(sent.some((x) => x.includes('/v1/display/photos/blob_a/file Bearer dsp_abc')), 'the picture frame fetches pictures with the screen token');
 check((await page.locator('img[alt="Beach day"]').getAttribute('src')).startsWith('blob:'), 'a picture is held in memory, not on a public address');

@@ -122,6 +122,8 @@ Short and calm: the tokens' 120 ms feedback and 200 ms panel changes, ease out. 
 - Every signed-in screen starts with a "Skip to the page" button, the first keyboard stop, drawn only while it has focus. It moves focus to the page so nobody tabs through the whole bar each time. Times in text follow the person's Clock choice and local time zone, never a raw timestamp.
 - Easy Viewing scales type and controls one step up, uses large picture icons and keeps everything in the same place.
 
+- **Dates, times and numbers come from the person's region.** Pass `appLocale()` (from `lib/locale.svelte`) to `toLocale...String` and `Intl`; never `[]`, `undefined` or a fixed language tag. The first day of the week comes from `appFirstDay()`. Settings, Appearance, Region and formats changes both. Words stay English until the interface languages land.
+
 ## 10. Other surfaces
 
 - **Pebble:** colour watches use the person's colour; black-and-white the initial with rings. 6 px from the edges. Time and date in the serif, the rest in Gothic, SOS bold sans.

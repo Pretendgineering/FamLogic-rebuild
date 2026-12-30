@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { appLocale } from '../lib/locale.svelte';
   import { clockHour12 } from '../lib/clockPref.svelte';
   // Safe Journey: a watched walk or trip with a duration, chosen watchers, optional check-ins, extensions
   // and a manual safe arrival. Nobody is shown as watching until they say so. A position is shared only when
@@ -30,7 +31,7 @@
 
   const others = $derived(members.filter((m) => m.membershipId !== group.membershipId));
   const hasActive = $derived(journeys.some((j) => j.mine && j.state === 'active'));
-  const hhmm = (iso: string) => (iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: clockHour12() }) : '');
+  const hhmm = (iso: string) => (iso ? new Date(iso).toLocaleTimeString(appLocale(), { hour: '2-digit', minute: '2-digit', hour12: clockHour12() }) : '');
 
   async function load() {
     try {
