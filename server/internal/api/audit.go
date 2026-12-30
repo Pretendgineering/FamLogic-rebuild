@@ -162,6 +162,8 @@ var auditedRoutes = map[string]string{
 	"GET /v1/groups/{groupId}/chat/reports":                                                  "chat.reports.listed",
 	"GET /v1/groups/{groupId}/chat/reports/{reportId}":                                       "chat.report.opened",
 	"POST /v1/groups/{groupId}/chat/reports/{reportId}/resolve":                              "chat.report.resolved",
+	"PUT /v1/groups/{groupId}/settings/defaults/{key}":                                       "settings.default.set",
+	"DELETE /v1/groups/{groupId}/settings/defaults/{key}":                                    "settings.default.clear",
 	"PUT /v1/groups/{groupId}/chat/supervision/{membershipId}":                               "chat.supervision.set",
 	"GET /v1/groups/{groupId}/safety/emergency/{membershipId}":                               "emergency.card.opened",
 	"GET /v1/groups/{groupId}/safety/emergency/shared":                                       "emergency.cards.listed",

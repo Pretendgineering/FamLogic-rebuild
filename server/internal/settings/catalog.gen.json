@@ -28,6 +28,7 @@
       "readableBy": "self",
       "changeableBy": "self",
       "adminLockable": false,
+      "groupDefault": true,
       "storage": "server",
       "sync": "eligible clients",
       "reset": "the 12-hour clock, as the clock has always been; choose Phone to follow the device"

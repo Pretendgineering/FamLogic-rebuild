@@ -19,16 +19,18 @@ var catalogJSON []byte
 
 // Def is one catalog entry.
 type Def struct {
-	Key           string   `json:"key"`
-	Label         string   `json:"label"`
-	Type          string   `json:"type"`
-	Allowed       []any    `json:"allowed"`
-	Default       any      `json:"default"`
-	Scope         string   `json:"scope"`
-	AdminLockable bool     `json:"adminLockable"`
-	DependsOn     []string `json:"dependsOn"`
-	ReadableBy    string   `json:"readableBy"`
-	ChangeableBy  string   `json:"changeableBy"`
+	Key           string `json:"key"`
+	Label         string `json:"label"`
+	Type          string `json:"type"`
+	Allowed       []any  `json:"allowed"`
+	Default       any    `json:"default"`
+	Scope         string `json:"scope"`
+	AdminLockable bool   `json:"adminLockable"`
+	// GroupDefault says a Group Admin may set a default for the whole group, used for every member who has not chosen.
+	GroupDefault bool     `json:"groupDefault"`
+	DependsOn    []string `json:"dependsOn"`
+	ReadableBy   string   `json:"readableBy"`
+	ChangeableBy string   `json:"changeableBy"`
 }
 
 // Catalog is the loaded contracts/settings.yaml.
@@ -68,6 +70,7 @@ const (
 	FromDefault Source = "default"
 	FromChoice  Source = "choice"
 	FromLock    Source = "lock"
+	FromGroup   Source = "group" // a Group Admin's default for the group
 )
 
 // Resolved is a setting's effective value. IsSet is false when the value is the
@@ -167,7 +170,56 @@ func (s *Service) Get(ctx context.Context, key, groupID, membershipID string) (R
 	if !errors.Is(err, sql.ErrNoRows) {
 		return Resolved{}, err
 	}
+	err = s.DB.QueryRowContext(ctx, `SELECT value FROM setting_defaults WHERE group_id = ? AND key = ?`, groupID, key).Scan(&raw)
+	if err == nil {
+		v, err := decode(raw)
+		return Resolved{Value: v, IsSet: true, Source: FromGroup}, err
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return Resolved{}, err
+	}
 	return Resolved{Value: d.Default, Source: FromDefault}, nil
+}
+
+// GroupDefault is a group's own default for a setting, and whether it has one.
+func (s *Service) GroupDefault(ctx context.Context, key, groupID string) (any, bool, error) {
+	var raw string
+	err := s.DB.QueryRowContext(ctx, `SELECT value FROM setting_defaults WHERE group_id = ? AND key = ?`, groupID, key).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	v, err := decode(raw)
+	return v, err == nil, err
+}
+
+// SetGroupDefault sets a Group Admin's default for the whole group. Only settings marked groupDefault take one. A
+// member's own choice and a lock still come first, so nothing already chosen changes.
+func (s *Service) SetGroupDefault(ctx context.Context, key, groupID, byAccount string, value any) error {
+	d, err := s.def(key, "membership")
+	if err != nil {
+		return err
+	}
+	if !d.GroupDefault {
+		return ErrScope
+	}
+	v, err := d.Validate(value)
+	if err != nil {
+		return err
+	}
+	b, _ := json.Marshal(v)
+	_, err = s.DB.ExecContext(ctx, `INSERT INTO setting_defaults (group_id, key, value, changed_by, changed_at) VALUES (?, ?, ?, ?, ?)
+		ON CONFLICT (group_id, key) DO UPDATE SET value = excluded.value, changed_by = excluded.changed_by, changed_at = excluded.changed_at`,
+		groupID, key, string(b), byAccount, s.now().UTC().Format(time.RFC3339Nano))
+	return err
+}
+
+// ClearGroupDefault takes a group's default away; members who had not chosen go back to the catalog default.
+func (s *Service) ClearGroupDefault(ctx context.Context, key, groupID string) error {
+	_, err := s.DB.ExecContext(ctx, `DELETE FROM setting_defaults WHERE group_id = ? AND key = ?`, groupID, key)
+	return err
 }
 
 func decode(raw string) (any, error) {
