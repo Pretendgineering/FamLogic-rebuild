@@ -744,9 +744,16 @@ class ServerRoundTripTest {
     /** The change feed catches up from nothing, a new record moves it on, and the live stream sends a hint for it. */
     private suspend fun syncRoundTrip(b: ApiBackend, gid: String) {
         val sync = b.sync
-        val first = sync.changes(gid, 0L)
+        var first = sync.changes(gid, 0L)
         assertTrue("a group with records has changes", first.changes.isNotEmpty())
         assertEquals(first.changes.last().seq, first.next)
+        // A catch-up comes in pages of up to 100 entries, so read on until nothing is left; how many records the
+        // group holds by now must not matter.
+        while (true) {
+            val more = sync.changes(gid, first.next)
+            if (more.next == first.next) break
+            first = more
+        }
         assertTrue(sync.changes(gid, first.next).changes.isEmpty())
         val hints = java.util.concurrent.LinkedBlockingQueue<org.famlogic.core.sync.Hint>()
         val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
