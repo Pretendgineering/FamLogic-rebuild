@@ -14607,6 +14607,12 @@ type SetShopStoreItemRequest struct {
 	Name  string `json:"name"`
 }
 
+// SetStarGoalRequest defines model for SetStarGoalRequest.
+type SetStarGoalRequest struct {
+	Earmark *bool  `json:"earmark,omitempty"`
+	ItemId  string `json:"itemId"`
+}
+
 // SetSuspensionRequest defines model for SetSuspensionRequest.
 type SetSuspensionRequest struct {
 	Confirmed bool    `json:"confirmed"`
@@ -14730,6 +14736,22 @@ type SnoozeReminderRequest struct {
 
 	// Until When it comes back; with a placeId, the latest it waits for the person to arrive.
 	Until time.Time `json:"until"`
+}
+
+// StarGoal defines model for StarGoal.
+type StarGoal struct {
+	Cost    int    `json:"cost"`
+	Earmark bool   `json:"earmark"`
+	ItemId  string `json:"itemId"`
+	Percent int    `json:"percent"`
+	Reached bool   `json:"reached"`
+
+	// Saved My balance counted toward it, never more than the cost.
+	Saved int `json:"saved"`
+
+	// Set False when I have no goal; the other fields are then empty.
+	Set   bool   `json:"set"`
+	Title string `json:"title"`
 }
 
 // StartJourneyRequest defines model for StartJourneyRequest.
@@ -16858,6 +16880,9 @@ type AdjustStarsJSONRequestBody = AdjustStarsRequest
 
 // AddRewardJSONRequestBody defines body for AddReward for application/json ContentType.
 type AddRewardJSONRequestBody = AddRewardRequest
+
+// SetStarGoalJSONRequestBody defines body for SetStarGoal for application/json ContentType.
+type SetStarGoalJSONRequestBody = SetStarGoalRequest
 
 // AddHabitJSONRequestBody defines body for AddHabit for application/json ContentType.
 type AddHabitJSONRequestBody = AddHabitRequest

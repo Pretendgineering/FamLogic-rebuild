@@ -16127,6 +16127,104 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/rewards/goal:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getStarGoal
+      summary: The reward I am saving toward
+      description: Only mine. Progress is my own balance against the reward's cost; a goal moves no stars.
+      tags: [rewards]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StarGoal'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: setStarGoal
+      summary: Choose the reward I am saving toward
+      description: Replaces any earlier goal. With earmark on, spending those stars on something else needs an adult to approve it.
+      tags: [rewards]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetStarGoalRequest'
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StarGoal'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: clearStarGoal
+      summary: Stop saving toward a reward
+      tags: [rewards]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Done.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/rewards/balance:
     parameters:
       - name: groupId
@@ -42788,6 +42886,24 @@ components:
         cost: {type: integer, minimum: 1}
         approval: {type: string, enum: [required, none]}
         retired: {type: boolean}
+    StarGoal:
+      type: object
+      required: [set, itemId, title, cost, saved, percent, reached, earmark]
+      properties:
+        set: {type: boolean, description: "False when I have no goal; the other fields are then empty."}
+        itemId: {type: string}
+        title: {type: string}
+        cost: {type: integer}
+        saved: {type: integer, description: "My balance counted toward it, never more than the cost."}
+        percent: {type: integer}
+        reached: {type: boolean}
+        earmark: {type: boolean}
+    SetStarGoalRequest:
+      type: object
+      required: [itemId]
+      properties:
+        itemId: {type: string}
+        earmark: {type: boolean}
     RewardCatalog:
       type: object
       required: [items]
