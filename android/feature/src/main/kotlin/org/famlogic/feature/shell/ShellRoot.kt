@@ -212,7 +212,8 @@ private fun MainScreen(state: ShellState, home: HomeState, model: ShellModel, su
         Section.Tasks -> {
             if (active == null) NoGroupYet() else {
                 val tasks by model.tasks.state.collectAsState()
-                TasksScreen(tasks, model.tasks, active.groupName, chores = { org.famlogic.feature.tasks.ChoresPanel(model.chores, model.rewards, model.fairness) }, routines = { org.famlogic.feature.tasks.RoutinesPanel(model.routines) }, templates = { org.famlogic.feature.tasks.TemplatesPanel(model.templates, tasks.members) })
+                LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.stores.open(active.groupId) }
+                TasksScreen(tasks, model.tasks, active.groupName, chores = { org.famlogic.feature.tasks.ChoresPanel(model.chores, model.rewards, model.fairness) }, routines = { org.famlogic.feature.tasks.RoutinesPanel(model.routines) }, templates = { org.famlogic.feature.tasks.TemplatesPanel(model.templates, tasks.members) }, stores = model.stores)
             }
         }
         Section.Chat -> {
