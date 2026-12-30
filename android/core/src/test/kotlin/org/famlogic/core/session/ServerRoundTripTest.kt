@@ -920,6 +920,24 @@ class ServerRoundTripTest {
         assertEquals(monday.plusDays(1).toString(), moved.day)
         assertEquals(mine, m.meals(gid, monday, 7).single().cookId)
         assertTrue(m.shopping(gid, monday, 7).isEmpty())
+        // A food swap list for the group, and one swap on one meal only.
+        val d = b.dietary
+        assertTrue(d.swaps(gid).first.isEmpty())
+        d.addSwap(gid, "peanut butter", "sunflower seed butter", "Check the label for nuts.")
+        val swap = d.swaps(gid).first.single()
+        assertEquals("sunflower seed butter", swap.use)
+        // A swap needs a meal made from a recipe.
+        b.recipes.save(gid, null, org.famlogic.core.api.models.SaveRecipeRequest("Nut butter toast", 2, listOf(org.famlogic.core.api.models.RecipeIngredient("peanut butter", quantity = 1.0, unit = "jar")), listOf("Spread."), true))
+        val toast = b.recipes.list(gid).single { it.title == "Nut butter toast" }
+        val onToast = m.plan(gid, org.famlogic.core.api.models.PlanMealRequest(monday.toString(), slot, recipeId = toast.id, servings = 2))
+        val swapped = m.setSwap(gid, onToast.id, "peanut butter", "sunflower seed butter")
+        assertEquals(listOf("peanut butter"), swapped.swaps.orEmpty().map { it.insteadOf })
+        assertTrue(m.shopping(gid, monday, 7).any { it.swappedFor == "peanut butter" })
+        assertTrue(m.clearSwap(gid, onToast.id, "peanut butter").swaps.orEmpty().isEmpty())
+        m.remove(gid, onToast.id)
+        b.recipes.retire(gid, toast.id)
+        d.removeSwap(gid, swap.id)
+        assertTrue(d.swaps(gid).first.isEmpty())
         m.remove(gid, soup.id)
         assertTrue(m.meals(gid, monday, 7).isEmpty())
     }
@@ -1038,6 +1056,15 @@ class ServerRoundTripTest {
         p.adjust(gid, pasta.id, org.famlogic.core.api.models.AdjustPantryRequest(-100.0, org.famlogic.core.api.models.AdjustPantryRequest.Reason.used))
         assertEquals(400.0, p.items(gid).single().quantity, 0.0)
         assertTrue(p.history(gid, pasta.id).size >= 2)
+        // A batch with a date, a reminder, and saying what happened to the batch.
+        p.addLot(gid, pasta.id, org.famlogic.core.api.models.AddPantryLotRequest(quantity = 100.0, bestBefore = "2030-01-05"))
+        val lot = p.lots(gid).single()
+        assertEquals(pasta.id, lot.itemId)
+        assertEquals("2030-01-05", lot.due)
+        p.setReminder(gid, 3)
+        assertEquals(3, p.reminder(gid))
+        p.closeLot(gid, lot.id, org.famlogic.core.api.models.ClosePantryLotRequest.How.discarded)
+        assertTrue(p.lots(gid).isEmpty())
         p.retire(gid, pasta.id)
         assertTrue(p.items(gid).isEmpty())
     }
