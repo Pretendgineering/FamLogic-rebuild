@@ -62,6 +62,23 @@ fun EventGuestLinksSection(model: EventGuestLinksModel) {
         FamText(l.label, weight = FontWeight.Medium)
         FamText(GuestWords.summary(l), style = FamTextStyle.Hint, color = Fam.colors.muted)
         if (l.answer.isNotEmpty()) FamText(l.answer, style = FamTextStyle.Hint, color = Fam.colors.muted)
+        if (l.answer.isNotEmpty() && s.noting != l.id) {
+            FamButton(if (l.id in s.noted) "Note another" else "Note a food need", { model.startNote(l) }, kind = ButtonKind.Secondary, enabled = !s.busy, modifier = Modifier.semantics { contentDescription = "Note a food need for ${l.label}" })
+        }
+        if (s.noting == l.id) {
+            FamText(GuestWords.foodNote(l.label), style = FamTextStyle.Hint, color = Fam.colors.muted)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
+                for ((k, label) in GuestWords.FOOD_KINDS) FamChoice(label, s.foodKind == k, { model.foodKind(k) })
+            }
+            FamField("What to avoid", s.foodLabel, model::foodLabel)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
+                for ((lv, label) in GuestWords.FOOD_LEVELS) FamChoice(label, s.foodLevel == lv, { model.foodLevel(lv) })
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
+                FamButton("Save the note", { model.saveNote(l) }, enabled = !s.busy && s.foodLabel.isNotBlank())
+                FamButton("Cancel", model::cancelNote, kind = ButtonKind.Secondary)
+            }
+        }
         FamButton("Stop", { model.stop(l) }, kind = ButtonKind.Secondary, enabled = !s.busy, modifier = Modifier.semantics { contentDescription = "Stop the link for ${l.label}" })
     }
 }

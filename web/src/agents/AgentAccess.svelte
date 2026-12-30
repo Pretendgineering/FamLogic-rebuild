@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { appLocale } from '../lib/locale.svelte';
   // AI and API access: credentials a person makes for a script or an agent. A credential can
   // never do more than its maker, always expires and stops the moment it is paused or revoked.
   // Nothing exists until a person makes one, and a new one can only read until more is chosen.
@@ -36,7 +37,7 @@
     { days: '365', label: '1 year' },
   ];
   const key = (area: string, action: string) => `${area}|${action}`;
-  const when = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const when = (iso: string) => new Date(iso).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
   const statusText: Record<string, string> = { active: 'Active', suspended: 'Paused', expired: 'Expired', revoked: 'Revoked' };
 
   async function load() {

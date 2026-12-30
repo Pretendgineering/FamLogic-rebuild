@@ -5,6 +5,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -59,6 +62,11 @@ class FakeMeetings(var can: List<String> = listOf("run", "volunteer")) : Meeting
         )
         this.meeting = next
         return next
+    }
+    override suspend fun awardStars(groupId: String, meetingId: String, member: String, amount: Int, reason: String): Meeting {
+        log += "stars $member $amount $reason"
+        val m = meeting!!
+        return m.copy(stars = m.stars.orEmpty() + org.famlogic.core.api.models.MeetingStarAward(member, amount, reason)).also { meeting = it }
     }
     override suspend fun volunteer(groupId: String, meetingId: String, jobId: String, take: Boolean): Meeting {
         log += "volunteer $jobId $take"
@@ -119,6 +127,27 @@ class MeetingsTest {
         assertTrue(fake.log.last().startsWith("end [j0"))
         rule.onNodeWithText("Finished").assertExists()
         rule.onNodeWithText("No minutes were written.").assertExists()
+    }
+
+    @Test fun starsAreGivenOnPurposeOnePerPersonAndNotBeforeTheMeetingStarts() {
+        val fake = FakeMeetings()
+        val model = MeetingsModel({ fake }, CoroutineScope(Dispatchers.Unconfined))
+        model.open("g1")
+        rule.setContent { FamTheme(UiPrefs(), systemDark = false) { androidx.compose.foundation.layout.Column { org.famlogic.feature.meetings.MeetingsPanel(model, "m1", listOf("m1" to "Mira Cedar", "m2" to "Joss Cedar")) } } }
+        rule.onNodeWithText("Plan a meeting").performClick()
+        rule.onNodeWithContentDescription("Title").performTextReplacement("Weekend plans")
+        rule.onNodeWithContentDescription("Topics, one on each line").performTextReplacement("Chores")
+        rule.onNodeWithText("Plan it").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Give stars").assertDoesNotExist()
+        rule.onNodeWithText("Start the meeting").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Voting or taking a job never gives stars.", substring = true).assertExists()
+        rule.onNodeWithText("Give stars").assertIsNotEnabled()
+        rule.onAllNodesWithText("Joss Cedar").onLast().performClick()
+        rule.onNodeWithText("3").performClick()
+        rule.onNodeWithContentDescription("What for").performTextReplacement("Washing up all week")
+        rule.onNodeWithText("Give stars").performClick(); rule.waitForIdle()
+        assertEquals("stars m2 3 Washing up all week", fake.log.last())
+        rule.onNodeWithText("Joss Cedar: 3 stars for Washing up all week").assertExists()
     }
 
     @Test fun someoneWhoCannotRunOnlySeesJobsAndTakesOne() {

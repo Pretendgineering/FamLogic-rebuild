@@ -4396,6 +4396,8 @@ Provide authorized on-demand household camera viewing without turning a shared s
 
 Acceptance example: a doorbell event briefly shows a snapshot over the kitchen display’s active FamLogic screen, then restores it. An otherwise camera-authorized TV without automatic preview permission never opens the image. A lock or revocation clears it immediately. When FUT-01 integrated playback arrives, test this during a film without relying on system-wide overlays.
 
+**Built in S33 task 10 (Proposed): the first slice of camera pop-ups on shared screens.** A Group Admin turns a pop-up on for one camera on one screen, a switch separate from showing the camera in a tile and off until turned on. When Frigate sees something, that screen shows the camera's name, plain words for the kind of object and the latest picture over whatever page it is showing, for 20 seconds, then returns to it. A close button ends it sooner. Nothing pops up while the screen is asleep or in quiet time, and taking the screen's grant back or turning the switch off ends it at the next picture. The server keeps each alert two minutes so a screen can ask what it missed, and never a picture. The TV app shows it because it shows the same screen page. Not built yet: per kind of event and per screen choices, size, position, schedules, a live preview, a full-screen view, a spoken announcement and a Pebble alert.
+
 [Decision finder](#decisions)
 
 #### What the prototype does

@@ -543,9 +543,6 @@ func (s *Service) frigateFailed(ctx context.Context, group, at string) error {
 // alert tells the people who may see a camera and want this kind of object, unless this camera already alerted
 // for it within the window.
 func (s *Service) alert(ctx context.Context, group, cameraID, label string) error {
-	if s.Notify == nil {
-		return nil
-	}
 	now := s.now().UTC()
 	var last string
 	err := s.DB.QueryRowContext(ctx, `SELECT last_alert_at FROM camera_alert_seen WHERE camera_id = ? AND label = ?`, cameraID, label).Scan(&last)
@@ -559,6 +556,17 @@ func (s *Service) alert(ctx context.Context, group, cameraID, label string) erro
 	if _, err := s.DB.ExecContext(ctx, `INSERT INTO camera_alert_seen (camera_id, label, last_alert_at) VALUES (?, ?, ?)
 		ON CONFLICT (camera_id, label) DO UPDATE SET last_alert_at = excluded.last_alert_at`, cameraID, label, now.Format(time.RFC3339Nano)); err != nil {
 		return err
+	}
+	// Screens that may pop this up are told by asking, so the alert is kept a few minutes. Nothing
+	// else is kept: no picture, no footage.
+	if _, err := s.DB.ExecContext(ctx, `INSERT INTO camera_screen_events (camera_id, label, at) VALUES (?, ?, ?)`, cameraID, label, now.Format(time.RFC3339Nano)); err != nil {
+		return err
+	}
+	if _, err := s.DB.ExecContext(ctx, `DELETE FROM camera_screen_events WHERE at < ?`, now.Add(-StaleAfter).Format(time.RFC3339Nano)); err != nil {
+		return err
+	}
+	if s.Notify == nil {
+		return nil
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT m.account_id, COALESCE(p.enabled, 1), COALESCE(p.labels, ?)
 		FROM camera_grants g JOIN memberships m ON m.id = g.membership_id

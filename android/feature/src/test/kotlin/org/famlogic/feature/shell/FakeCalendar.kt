@@ -116,6 +116,9 @@ class FakeCalendar(
         return org.famlogic.core.calendar.NewGuestLink(request.label, "https://home.example/#/guest/gl9")
     }
     override suspend fun stopGuestLink(groupId: String, eventId: String, linkId: String) { guestLog += "stop $linkId"; guestList = guestList.filter { it.id != linkId } }
+    override suspend fun noteGuestFood(groupId: String, eventId: String, guest: String, kind: org.famlogic.core.api.models.CreateDietaryTagRequest.Kind, label: String, level: org.famlogic.core.api.models.CreateDietaryTagRequest.Level) {
+        guestLog += "food $guest ${kind.value} $label ${level.value}"
+    }
     var jobList = emptyList<org.famlogic.core.api.models.CalendarJob>()
     val jobLog = mutableListOf<String>()
     override suspend fun jobs(groupId: String, eventId: String) = jobList

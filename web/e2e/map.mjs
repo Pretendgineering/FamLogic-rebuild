@@ -116,6 +116,7 @@ await page.route('**/v1/**', (route) => {
     }
     if (a === 'incoming') return json({ journeys: [{ id: 'j9', traveller: 'Sam', travellerId: 'm3', destination: 'School', startedAt: '2026-12-23T10:00:00Z', expiresAt: '2026-12-23T13:00:00Z', etaAt: new Date(Date.now() + 12 * 60000).toISOString(), etaState: 'ok', nearAt: '2026-12-23T10:30:00Z' }] });
     if (a === 'saved' && req.method() === 'POST') { const b = req.postDataJSON(); calls.push(`SAVED ${b.name} leaving ${b.startsOnLeaving}`); saved = [{ id: 'sj1', name: b.name, destination: b.destination ?? 'School', placeId: b.placeId ?? '', recipients: b.recipients ?? [], minutes: b.minutes ?? 0, startsOnLeaving: b.startsOnLeaving ?? '' }]; return json(saved[0], 201); }
+    if (a === 'past') return json({ journeys: [{ id: 'p1', destination: 'School', startedAt: '2026-12-22T08:00:00Z', endedAt: '2026-12-22T08:30:00Z', status: 'arrived' }] });
     if (a === 'usual') { calls.push('USUAL ' + u.searchParams.get('destination')); return json(u.searchParams.get('destination') === 'Soccer practice' ? { minutes: 18, trips: 4 } : { minutes: 0, trips: 0 }); }
     if (a === 'saved') return json({ journeys: saved });
     if (b === 'arrive') { journeys[0].status = 'arrived'; calls.push('ARRIVE'); return json(journeys[0]); }
@@ -258,6 +259,9 @@ await hist.getByRole('button', { name: /^Tue, Dec 22/ }).click();
 await page.waitForSelector(`text=08:15 UTC, ${(10.5).toFixed(5)}, ${(20.25).toFixed(5)} (exact)`);
 check(calls.includes('HISTORY m1 2026-12-22'), 'my own day was replayed');
 check(await hist.locator('figure[aria-label="Map picture"] polyline').count() === 1, 'the day is drawn as a route on the map picture');
+await hist.getByLabel('Show only a trip').selectOption({ label: '08:00 UTC, to School' });
+check(await hist.locator('ul.plain li', { hasText: '08:15 UTC' }).count() === 1 && await hist.locator('ul.plain li', { hasText: '08:45 UTC' }).count() === 0, 'a trip limits the day to its own time');
+await hist.getByLabel('Show only a trip').selectOption({ label: 'The whole day' });
 await hist.getByLabel(/Move along the day/).fill('1');
 check((await hist.locator('figure[aria-label="Map picture"] .tag').innerText()) === '08:45 UTC', 'moving the slider moves the marker to that time');
 await hist.getByLabel('Whose day').selectOption({ label: 'Sam' });

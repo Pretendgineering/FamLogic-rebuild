@@ -6,6 +6,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import org.famlogic.core.api.models.HealthEntry
+import org.famlogic.core.api.models.HealthGoal
 
 /** One point on a chart: a place on the time line, a height, the figure as typed, and when in words. */
 data class TrendPoint(val t: Long, val v: Double, val shown: String, val whenText: String)
@@ -123,4 +124,18 @@ object Trends {
     /** How a point is said aloud and in the table: series name when there are several, the figure as typed, the unit, and when. */
     fun say(c: TrendChart, s: TrendSeries, p: TrendPoint): String =
         (if (c.series.size > 1) "${s.name}, " else "") + p.shown + (if (c.unit.isNotEmpty() && c.unit != "hours" && !p.shown.contains(c.unit)) " ${c.unit}" else "") + ", ${p.whenText}"
+
+    /** How many of the days in a bar chart reached the goal. A goal in another unit than the chart is not compared. */
+    fun goalDays(chart: TrendChart, goal: HealthGoal): Pair<Int, Int>? {
+        val target = num(goal.target) ?: return null
+        if (!chart.bars || chart.days <= 0 || goal.unit != chart.unit) return null
+        return chart.series[0].points.count { it.v >= target } to chart.days
+    }
+
+    /** "Your goal: 2000 ml a day. Reached on 5 of the last 14 days." The same words as the web screen. */
+    fun goalLine(chart: TrendChart, goal: HealthGoal): String {
+        val what = if (goal.kind == HealthGoal.Kind.sleep) "a night" else "a day"
+        val d = goalDays(chart, goal)
+        return "Your goal: ${goal.target} ${goal.unit} $what." + (if (d != null) " Reached on ${d.first} of the last ${d.second} days." else "")
+    }
 }

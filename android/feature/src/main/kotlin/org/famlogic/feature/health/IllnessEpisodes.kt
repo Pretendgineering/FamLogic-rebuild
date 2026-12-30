@@ -21,6 +21,7 @@ import org.famlogic.core.ui.FamBanner
 import org.famlogic.core.ui.FamButton
 import org.famlogic.core.ui.FamCard
 import org.famlogic.core.ui.FamDateTimeField
+import org.famlogic.core.ui.FamChoice
 import org.famlogic.core.ui.FamField
 import org.famlogic.core.ui.FamSkeleton
 import org.famlogic.core.ui.FamText
@@ -52,6 +53,7 @@ private fun Episode(model: IllnessModel, s: IllnessState, i: HealthIllness) {
     FamText(i.title, weight = FontWeight.Bold)
     FamText(i.started + if (i.ended.isEmpty()) ", still going" else " to ${i.ended}", style = FamTextStyle.Hint, color = c.muted)
     for (l in i.log) FamText("${l.day}: ${l.text}")
+    for (l in i.linked.orEmpty()) FamText("${l.day}: ${l.text}", style = FamTextStyle.Hint, color = c.muted)
     if (i.by != null) FamText("Added by a carer", style = FamTextStyle.Hint, color = c.muted)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
         if (i.by == null) FamButton("Change", { model.startEdit(i) }, kind = ButtonKind.Secondary, modifier = Modifier.semantics { contentDescription = "Change ${i.title}" })
@@ -75,6 +77,10 @@ private fun EpisodeForm(model: IllnessModel, s: IllnessState) {
             FamButton("Remove", { model.removeNote(k) }, kind = ButtonKind.Secondary, modifier = Modifier.semantics { contentDescription = "Remove note ${k + 1}" })
         }
         FamButton("Add a note", model::addNote, kind = ButtonKind.Secondary)
+        if (s.options.isNotEmpty()) {
+            FamText("Tie readings and doses to this episode", weight = FontWeight.SemiBold)
+            for (o in s.options) FamChoice("${o.day}: ${o.text}", o.id in f.links, { model.toggleLink(o.id) })
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
             FamButton("Save", model::save, busy = s.busy == "save", enabled = s.busy != "save" && f.title.isNotBlank() && f.started.isNotBlank())
             FamButton("Cancel", model::close, kind = ButtonKind.Secondary)

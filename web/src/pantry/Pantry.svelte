@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { appLocale } from '../lib/locale.svelte';
   // The pantry: what is on hand. Stock changes only as dated events with a
   // reason, and only a confirmed purchase adds what was bought.
   import { onMount } from 'svelte';
@@ -30,7 +31,7 @@
   let remind = $state(0);
   // A batch is due soon when its date is within a week or already past. A date passing removes nothing.
   const soon = $derived(lots.filter((l) => l.due && l.days <= 7));
-  const dateWords = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const dateWords = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(appLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
   const lotWords = (l: PantryLot) => {
     if (!l.due) return '';
     const label = l.dueKind === 'use_by' ? 'Use by' : 'Best before';

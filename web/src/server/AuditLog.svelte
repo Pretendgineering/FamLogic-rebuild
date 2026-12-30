@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { appLocale } from '../lib/locale.svelte';
   import { clockHour12 } from '../lib/clockPref.svelte';
   // The audit log, for a Server Admin in Server Admin Mode. Reading it is itself recorded.
   import { onMount } from 'svelte';
@@ -13,7 +14,7 @@
   let error = $state('');
   let show = $state<'all' | 'deletions' | 'other'>('all');
   const shown = $derived((log?.entries ?? []).filter((e) => show === 'all' || (show === 'deletions') === isDeletion(e.action)));
-  const when = (iso: string) => new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: clockHour12() });
+  const when = (iso: string) => new Date(iso).toLocaleString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: clockHour12() });
 
   onMount(() => {
     void api

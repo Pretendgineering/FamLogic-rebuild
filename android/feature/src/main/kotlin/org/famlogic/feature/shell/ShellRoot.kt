@@ -537,6 +537,8 @@ private fun GroupPart(feature: GroupFeature, active: GroupMembership, state: She
             org.famlogic.feature.map.JourneysCard(model.journeys, mapState.places)
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.history.open(active.groupId, active.membershipId) }
             org.famlogic.feature.map.HistoryCard(model.history, active.membershipId, mapState.members.associate { it.membershipId to it.displayName })
+            LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.placeReminders.open(active.groupId) }
+            org.famlogic.feature.map.PlaceRemindersCard(model.placeReminders, mapState.places)
         }
         GroupFeature.Safety -> {
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.safety.open(active.groupId, active.membershipId) }
@@ -554,8 +556,9 @@ private fun GroupPart(feature: GroupFeature, active: GroupMembership, state: She
             org.famlogic.feature.dayprofiles.DayProfilesCard(model.dayProfiles)
         }
         GroupFeature.Notifications -> {
-            LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.notices.open(active.groupId) }
+            LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.notices.open(active.groupId); model.wrapUp.open(active.groupId) }
             org.famlogic.feature.notices.NoticesCard(model.notices, active.groupName)
+            org.famlogic.feature.notices.WrapUpBlock(model.wrapUp)
         }
         GroupFeature.Support -> org.famlogic.feature.support.SupportCard(model.support)
         GroupFeature.Export -> {

@@ -10,3 +10,4 @@
 | S35 import on another server: reading and checking an export archive (no writing, no route yet) | In progress | 27 |
 | S35 behind a reverse proxy: guide, example settings and a CI drill with nginx, Caddy and Traefik | In progress | 28 |
 | S35 behind a reverse proxy: NPMplus section in the guide (from its README and templates; not run in CI) | In progress | 29 |
+| S35 behind a reverse proxy: running at home only (LAN-only access list, VPN, local DNS) | In progress | 30 |
