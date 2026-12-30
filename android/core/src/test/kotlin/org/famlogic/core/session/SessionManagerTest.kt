@@ -88,7 +88,7 @@ class SessionManagerTest {
     fun aRefusalFromAProxyIsReportedNotACrash() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(403))
         val s = manager.start()
-        assertTrue(s is StartState.Unreachable && "403" in s.message)
+        assertTrue(s is StartState.Unreachable && "home Wi-Fi" in s.message)
     }
 
     @Test
