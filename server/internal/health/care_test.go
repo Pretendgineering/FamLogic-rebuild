@@ -241,6 +241,17 @@ func TestACarerAllowedToLogDosesRecordsThemInThePersonsHistory(t *testing.T) {
 	if err := f.h.RemoveDose(ctx, f.casey, d.ID); err != nil {
 		t.Fatalf("the person took back a carer's dose: %v", err)
 	}
+	// Removing a medicine also removes the doses carers gave for it.
+	if _, _, err := f.h.CareDose(ctx, f.robin, f.caseyMem, med.ID, DoseInput{At: when, ChangeID: "c5"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.h.RemoveMedicine(ctx, f.casey, med.ID); err != nil {
+		t.Fatalf("removing a medicine a carer gave doses of: %v", err)
+	}
+	var left int
+	if err := f.h.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM health_care_doses WHERE medicine_id = ?`, med.ID).Scan(&left); err != nil || left != 0 {
+		t.Fatalf("carer doses left behind: %d %v", left, err)
+	}
 	// Ending the grant stops logging at once.
 	if err := f.h.EndCare(ctx, f.jules, g.ID); err != nil {
 		t.Fatal(err)
@@ -254,7 +265,7 @@ func TestACarerAllowedToLogDosesRecordsThemInThePersonsHistory(t *testing.T) {
 			logged++
 		}
 	}
-	if logged != 2 {
+	if logged != 3 {
 		t.Fatalf("audit: %v", au.actions)
 	}
 }

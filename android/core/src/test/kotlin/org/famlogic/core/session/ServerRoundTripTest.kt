@@ -689,6 +689,7 @@ class ServerRoundTripTest {
         kudosRoundTrip(b, gid)
         historyRoundTrip(b, gid)
         healthRoundTrip(b, gid)
+        healthCareRoundTrip(b, gid)
         queuedTaskRoundTrip(b, gid)
         choreCompletionRoundTrip(b, gid)
         screenTimeRoundTrip(b, gid, mine)
@@ -1173,6 +1174,105 @@ class ServerRoundTripTest {
         assertEquals("80.9", h.entries(gid).first { it.id == weight.id }.value)
         kept.forEach { h.deleteEntry(gid, it.id) }
         assertEquals(true, h.entries(gid).isEmpty())
+    }
+
+    /**
+     * A carer reads only the sections they were given, records a dose that shows up under their name, cannot add what
+     * they were not allowed to add, and loses access the moment it is ended. Medicine and access mistakes matter most here.
+     * The generated client keeps one sign-in for the whole process, so each person signs in again before they act.
+     */
+    private suspend fun healthCareRoundTrip(b: ApiBackend, gid: String) {
+        val h = b.health
+        val noorPhone = ApiBackend(url!!, InMemorySessionStore(), deviceName = "Noor health phone")
+        val noor = noorPhone.health
+        suspend fun asMira() { b.signIn("mira", "a long enough password") }
+        suspend fun asNoor() { noorPhone.signIn("noor", "yet another long password") }
+        asMira()
+        val mira = b.people.members(gid).first { it.displayName != "Noor" && it.isGroupAdmin }
+        val noorMember = b.people.members(gid).first { it.displayName == "Noor" }
+        fun text(t: java.time.LocalDateTime) = org.famlogic.core.calendar.WallTime.format(t, false)
+        val now = java.time.LocalDateTime.now()
+        h.addEntry(gid, org.famlogic.core.health.EntryForm(value = "70.5", unit = "kg", at = text(now.minusMinutes(5))))
+        h.addEntry(gid, org.famlogic.core.health.EntryForm(kind = org.famlogic.core.api.models.HealthEntry.Kind.water, value = "500", unit = "ml", at = text(now.minusMinutes(4))))
+        h.addMedicine(gid, org.famlogic.core.health.MedicineForm(name = "Ibuprofen", dose = "200 mg"), 360)
+        h.addCondition(gid, org.famlogic.core.health.ConditionForm(allergy = true, name = "Peanuts"))
+        h.addVisit(gid, org.famlogic.core.health.VisitForm(title = "Dentist"))
+        h.addIllness(gid, org.famlogic.core.health.IllnessForm(title = "Cold", started = now.toLocalDate().toString()))
+        val med = h.medicines(gid).single { it.name == "Ibuprofen" }
+        assertEquals(360, med.minGapMinutes)
+
+        // Nobody has been named: only the person reads their records, and the server says so for everyone else.
+        asNoor()
+        assertTrue(runCatching { noor.careRecords(gid, mira.membershipId) }.isFailure)
+        assertEquals(emptyList<String>(), noor.care(gid).map { it.id })
+
+        // Name Noor for measurements and medicines only, who may record doses, with no visit or illness access.
+        asMira()
+        h.nameCarer(gid, org.famlogic.core.health.CareForm(carer = noorMember.membershipId, sections = setOf("measure", "medicines"), logDoses = true), own = true)
+        val grant = h.care(gid).single { it.carer == noorMember.membershipId }
+        assertEquals(listOf("measure", "medicines"), grant.sections.map { it.value }.sorted())
+        assertEquals(true, grant.mine)
+        assertEquals(true, grant.logDoses)
+
+        // Noor sees exactly those sections: no water, no conditions, no visit notes or illness episodes.
+        asNoor()
+        assertEquals(1, noor.care(gid).count { it.subject == mira.membershipId })
+        val seen = noor.careRecords(gid, mira.membershipId)
+        assertEquals(listOf("measure", "medicines"), seen.sections.map { it.value }.sorted())
+        assertEquals(listOf("70.5"), seen.propertyEntries.map { it.value })
+        assertEquals(listOf("Ibuprofen"), seen.medicines.map { it.name })
+        assertEquals(emptyList<String>(), seen.conditions.map { it.name })
+        assertTrue(seen.readEpisodes != true)
+        assertTrue(seen.appointments.isNullOrEmpty() && seen.illnesses.isNullOrEmpty())
+        assertEquals(true, seen.canLog)
+        // Noor cannot add a visit note or an illness episode.
+        assertTrue(runCatching { noor.careVisit(gid, mira.membershipId, "Hacked", "", "") }.isFailure)
+        assertTrue(runCatching { noor.careIllness(gid, mira.membershipId, "Hacked", now.toLocalDate().toString(), "") }.isFailure)
+
+        // A dose Noor records is kept under Noor's name, and Mira sees it. A second one inside the gap still goes on record but warns.
+        assertEquals(null, noor.careDose(gid, mira.membershipId, med.id, false, "With breakfast"))
+        val warning = noor.careDose(gid, mira.membershipId, med.id, false, "")
+        assertTrue(!warning.isNullOrEmpty())
+        assertEquals(2, noor.careRecords(gid, mira.membershipId).doses.orEmpty().size)
+        asMira()
+        val doses = h.doses(gid, med.id)
+        assertEquals(2, doses.size)
+        assertEquals(setOf(noorMember.membershipId), doses.mapNotNull { it.by }.toSet())
+        assertEquals(true, doses.any { it.note == "With breakfast" && it.outcome == org.famlogic.core.api.models.HealthDose.Outcome.taken })
+
+        // Change what Noor may see: conditions, visit notes and illness episodes (and adding them), no longer medicines.
+        h.endCare(gid, grant.id)
+        asNoor()
+        assertTrue(runCatching { noor.careRecords(gid, mira.membershipId) }.isFailure)
+        asMira()
+        h.nameCarer(gid, org.famlogic.core.health.CareForm(carer = noorMember.membershipId, sections = setOf("conditions"), readEpisodes = true, addEpisodes = true), own = true)
+        asNoor()
+        val wide = noor.careRecords(gid, mira.membershipId)
+        assertEquals(listOf("Peanuts"), wide.conditions.map { it.name })
+        assertEquals(emptyList<String>(), wide.medicines.map { it.name })
+        assertEquals(emptyList<String>(), wide.propertyEntries.map { it.value })
+        assertEquals(true, wide.readEpisodes)
+        assertEquals(listOf("Dentist"), wide.appointments.orEmpty().map { it.title })
+        noor.careVisit(gid, mira.membershipId, "Eye test", "", "Bring glasses")
+        val added = noor.careRecords(gid, mira.membershipId).appointments.orEmpty().single { it.title == "Eye test" }
+        assertEquals(noorMember.membershipId, added.by)
+        // Mira sees it too, marked as added by a carer; Noor can take back only their own.
+        asMira()
+        assertEquals(noorMember.membershipId, h.visits(gid).single { it.title == "Eye test" }.by)
+        val dentist = h.visits(gid).single { it.title == "Dentist" }
+        asNoor()
+        assertTrue(runCatching { noor.careTakeBackVisit(gid, dentist.id) }.isFailure)
+        noor.careTakeBackVisit(gid, added.id)
+        asMira()
+        assertTrue(h.visits(gid).none { it.title == "Eye test" })
+
+        // Ending the access closes the door at once.
+        h.care(gid).filter { it.mine }.forEach { h.endCare(gid, it.id) }
+        asNoor()
+        assertTrue(runCatching { noor.careRecords(gid, mira.membershipId) }.isFailure)
+        assertEquals(emptyList<String>(), noor.care(gid).map { it.id })
+
+        asMira()
     }
 
     private suspend fun chatRoundTrip(b: ApiBackend, gid: String) {
