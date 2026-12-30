@@ -292,6 +292,25 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 	if !cfg.Demo { // the demo sends no notification to anyone
 		go push.Loop(ctx, outbox, pushSvc, 5*time.Second, func(err error) { fmt.Fprintf(errOut, "web push: %s\n", err) })
 	}
+	if !cfg.Demo { // digests go out when they fall due, and wait while outbound channels are held after a restore
+		go func() {
+			t := time.NewTicker(time.Minute)
+			defer t.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
+					if held, err := backup.OutboundHeld(ctx, db); err != nil || held {
+						continue
+					}
+					if _, err := outbox.RunDigests(ctx); err != nil && ctx.Err() == nil {
+						fmt.Fprintf(errOut, "digests: %s\n", err)
+					}
+				}
+			}
+		}()
+	}
 	// The jobs engine runs recurring work (S13). Modules register their handlers
 	// and add sources; nothing is registered yet. After a restore it stays paused
 	// with the outbound channels until a Server Admin has reviewed the data.
