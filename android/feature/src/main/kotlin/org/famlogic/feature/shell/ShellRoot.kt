@@ -344,7 +344,10 @@ private fun HomeSection(state: ShellState, home: HomeState, model: ShellModel, u
             LaunchedEffect(active.groupId) { model.quickAdd.open(active.groupId) }
             org.famlogic.feature.quickadd.QuickAddCard(model.quickAdd, onClose = { quickOpen = false })
         }
-        HomeView(home, model.home, active, state.unread[active.groupId] ?: 0, mine = mine, feed = feed, onOpenFeed = { feedOpen = true }, board = board, onOpenBoard = { boardOpen = true }, tiles = tiles, onSearch = { searchWords = it; searchOpen = true }, pictures = model.pictures, cameraTile = model.cameraTile, showArrange = false)
+        androidx.compose.runtime.CompositionLocalProvider(org.famlogic.feature.home.LocalLayoutShare provides model.layoutShare) {
+            HomeView(home, model.home, active, state.unread[active.groupId] ?: 0, mine = mine, feed = feed, onOpenFeed = { feedOpen = true }, board = board, onOpenBoard = { boardOpen = true }, tiles = tiles, onSearch = { searchWords = it; searchOpen = true }, pictures = model.pictures, cameraTile = model.cameraTile, showArrange = false)
+        }
+        LaunchedEffect(active.groupId, active.membershipId) { model.layoutShare.open(active.groupId, active.membershipId) }
         // A Group Admin can arrange and lock another member's Home (the server checks who may).
         if (active.isGroupAdmin) {
             var managing by rememberSaveable { mutableStateOf(false) }

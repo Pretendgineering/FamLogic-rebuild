@@ -81,6 +81,7 @@ interface ShellBackend {
     val householdForecast: org.famlogic.core.ledger.ForecastBackend get() = org.famlogic.core.ledger.NoForecastBackend
     val stores: org.famlogic.core.stores.StoresBackend get() = org.famlogic.core.stores.NoStoresBackend
     val progress: org.famlogic.core.progress.ProgressBackend get() = org.famlogic.core.progress.NoProgressBackend
+    val layoutShare: org.famlogic.core.home.LayoutShareBackend get() = org.famlogic.core.home.NoLayoutShareBackend
     val clock: org.famlogic.core.clock.ClockBackend get() = org.famlogic.core.clock.NoClockBackend
     val groupDefaults: org.famlogic.core.groupdefaults.GroupDefaultsBackend get() = org.famlogic.core.groupdefaults.NoGroupDefaultsBackend
     val support: org.famlogic.core.support.SupportBackend get() = org.famlogic.core.support.NoSupportBackend
@@ -204,6 +205,7 @@ class ApiBackend(
     override val householdForecast = org.famlogic.core.ledger.ApiHouseholdForecastBackend(baseUrl, client)
     override val stores = org.famlogic.core.stores.ApiStoresBackend(baseUrl, client)
     override val progress = org.famlogic.core.progress.ApiProgressBackend(baseUrl, client)
+    override val layoutShare = org.famlogic.core.home.ApiLayoutShareBackend(baseUrl, client)
     override val clock = org.famlogic.core.clock.ApiClockBackend(baseUrl, client)
     override val groupDefaults = org.famlogic.core.groupdefaults.ApiGroupDefaultsBackend(baseUrl, client)
     override val support = org.famlogic.core.support.ApiSupportBackend(baseUrl, client)
