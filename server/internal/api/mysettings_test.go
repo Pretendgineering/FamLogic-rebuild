@@ -106,6 +106,31 @@ func TestMySettingsAPI(t *testing.T) {
 		t.Fatalf("a group I am not in: %d", rec.Code)
 	}
 
+	// The clock style: unset is the 12-hour clock as before, a person may choose 24 or the phone's way, and nothing else.
+	rec = do(h, "GET", base, rt.Token, nil)
+	_ = json.Unmarshal(rec.Body.Bytes(), &list)
+	seen := false
+	for _, s := range list.Settings {
+		if s.Key == "display.clock_style" {
+			seen = true
+			if s.Value != "12" || s.Source != Default {
+				t.Fatalf("clock style by default: %+v", s)
+			}
+		}
+	}
+	if !seen {
+		t.Fatal("the clock style is not offered")
+	}
+	if rec := do(h, "PUT", base+"/display.clock_style", rt.Token, map[string]any{"value": "24"}); rec.Code != 200 {
+		t.Fatalf("choose 24: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := do(h, "PUT", base+"/display.clock_style", rt.Token, map[string]any{"value": "13"}); rec.Code != 400 {
+		t.Fatalf("an unknown clock style: %d", rec.Code)
+	}
+	if rec := do(h, "DELETE", base+"/display.clock_style", rt.Token, nil); rec.Code != 200 {
+		t.Fatalf("back to the 12-hour clock: %d", rec.Code)
+	}
+
 	// Back to the default.
 	rec = do(h, "DELETE", base+"/profiles.vaccine_reminders", rt.Token, nil)
 	_ = json.Unmarshal(rec.Body.Bytes(), &one)
