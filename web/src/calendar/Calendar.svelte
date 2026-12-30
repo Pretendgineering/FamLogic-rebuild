@@ -49,6 +49,17 @@
   let otherGroups = $state(false);
   let otherNames = $state<string[]>([]);
   let otherList = $state<{ groupId: string; groupName: string; membershipId: string }[]>([]);
+  // Which other groups the person has switched off here; kept on this device, like the view.
+  const HIDDEN_GROUPS = 'famlogic.calendar.hiddenGroups';
+  function readHiddenGroups(): string[] {
+    try {
+      const v = JSON.parse(localStorage.getItem(HIDDEN_GROUPS) ?? '[]');
+      return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+  let hiddenGroups = $state<string[]>(readHiddenGroups());
   // Adding an event while other groups show: the person chooses the destination first (03K). `dest` is the chosen
   // group's own calendars and membership when it is not the active group.
   let choosing = $state<{ day: string } | null>(null);
@@ -112,7 +123,7 @@
     try {
       const mine = (await api.groups()).groups.filter((g) => g.groupId !== group.groupId && !g.suspended && !g.archived && !g.deletionState);
       const lists = await Promise.all(
-        mine.map((g) =>
+        mine.filter((g) => !hiddenGroups.includes(g.groupId)).map((g) =>
           api.calendarOccurrences(g.groupId, localMidnight(r.first), localMidnight(r.after))
             .then((x) => x.occurrences.filter((o) => !o.derived).map((o) => ({ ...o, title: `${g.groupName}: ${o.title}`, calendarId: `${OTHER}${g.groupId}`, otherGroup: g.groupName }) as CalendarOccurrence))
             .catch(() => [] as CalendarOccurrence[]),
@@ -124,6 +135,15 @@
     } catch {
       return [];
     }
+  }
+  async function toggleGroup(groupId: string) {
+    hiddenGroups = hiddenGroups.includes(groupId) ? hiddenGroups.filter((x) => x !== groupId) : [...hiddenGroups, groupId];
+    try {
+      localStorage.setItem(HIDDEN_GROUPS, JSON.stringify(hiddenGroups));
+    } catch {
+      // Not kept this time; the choice still holds until the page is left.
+    }
+    await load();
   }
   async function chooseOthers(on: boolean) {
     otherGroups = on;
@@ -343,6 +363,13 @@
 
   <label class="check"><input type="checkbox" checked={otherGroups} onchange={(e) => void chooseOthers(e.currentTarget.checked)} /> Also show my other groups{otherGroups && otherNames.length > 0 ? ` (${otherNames.join(', ')})` : ''}</label>
   {#if otherGroups}<p class="quiet">Their events are marked with the group's name. Change them in that group. Only you see them here.</p>{/if}
+  {#if otherGroups && otherList.length > 0}
+    <div class="row" role="group" aria-label="Groups shown">
+      {#each otherList as g (g.groupId)}
+        <button type="button" class={['group-toggle', !hiddenGroups.includes(g.groupId) && 'on']} aria-pressed={!hiddenGroups.includes(g.groupId)} onclick={() => void toggleGroup(g.groupId)}>{hiddenGroups.includes(g.groupId) ? 'Hidden' : 'Shown'}: {g.groupName}</button>
+      {/each}
+    </div>
+  {/if}
   {#if calendars.length > 0 || occurrences.some((o) => o.derived) || hidden.includes(BIRTHDAYS) || hidden.includes(DAYS)}
     <ul class="layers" aria-label="Calendars">
       {#each calendars as c (c.id)}
@@ -545,6 +572,21 @@
   }
   .row {
     margin: var(--s3) 0;
+  }
+  .group-toggle {
+    border: 2px solid var(--c-line);
+    border-radius: var(--r-field);
+    background: transparent;
+    color: var(--c-text);
+    font: inherit;
+    padding: var(--s2) var(--s3);
+    min-height: var(--control-min);
+    cursor: pointer;
+  }
+  .group-toggle.on {
+    background: var(--c-accent-soft);
+    border-color: var(--c-accent);
+    font-weight: 700;
   }
   .when {
     margin: 0;
