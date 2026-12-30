@@ -7375,7 +7375,7 @@ type ChatScheduled struct {
 	RepeatUntil *string `json:"repeatUntil,omitempty"`
 	SendAt      string  `json:"sendAt"`
 
-	// State pending, held (waiting for the sender to look at it) or failed.
+	// State pending, held (waiting for the sender to look at it) or failed. A repeat of a send that has already gone out answers sent.
 	State string `json:"state"`
 	Text  string `json:"text"`
 }

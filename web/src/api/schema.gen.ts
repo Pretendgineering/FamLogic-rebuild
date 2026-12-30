@@ -20665,7 +20665,7 @@ export interface components {
             conversationId: string;
             text: string;
             sendAt: string;
-            /** @description pending, held (waiting for the sender to look at it) or failed. */
+            /** @description pending, held (waiting for the sender to look at it) or failed. A repeat of a send that has already gone out answers sent. */
             state: string;
             /** @description Why it is held or failed, in plain words. */
             reason?: string;
