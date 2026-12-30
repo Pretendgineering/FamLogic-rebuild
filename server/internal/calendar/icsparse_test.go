@@ -1,6 +1,7 @@
 package calendar
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -85,5 +86,31 @@ func TestChangedAndCancelledDatesAndUTCKeys(t *testing.T) {
 	}
 	if o := e.Overrides["2027-01-19T18:00:00"]; o.Title != "Practice (early)" || o.Start != "2027-01-19T17:00:00" || o.End != "2027-01-19T18:30:00" {
 		t.Fatalf("%+v", o)
+	}
+}
+
+// One event with a rule that is too dense (or repeats values to make it so) is skipped on its own: the rest of a
+// followed feed or an import still arrives, and nothing hangs.
+func TestOneOverlyDenseRuleSkipsOnlyThatEvent(t *testing.T) {
+	var hours, minutes []string
+	for i := 0; i < 24; i++ {
+		hours = append(hours, strconv.Itoa(i))
+	}
+	for i := 0; i < 60; i++ {
+		minutes = append(minutes, strconv.Itoa(i))
+	}
+	feed := "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\n" +
+		"BEGIN:VEVENT\r\nUID:ok1@lake\r\nSUMMARY:Choir\r\nDTSTART:20261229T190000Z\r\nRRULE:FREQ=WEEKLY;COUNT=4\r\nEND:VEVENT\r\n" +
+		"BEGIN:VEVENT\r\nUID:bad1@lake\r\nSUMMARY:Every minute\r\nDTSTART:20261229T190000Z\r\nRRULE:FREQ=DAILY;BYHOUR=" + strings.Join(hours, ",") + ";BYMINUTE=" + strings.Join(minutes, ",") + "\r\nEND:VEVENT\r\n" +
+		"BEGIN:VEVENT\r\nUID:bad2@lake\r\nSUMMARY:Hourly\r\nDTSTART:20261229T190000Z\r\nRRULE:FREQ=HOURLY\r\nEND:VEVENT\r\n" +
+		"BEGIN:VEVENT\r\nUID:bad3@lake\r\nSUMMARY:Long\r\nDTSTART:20261229T190000Z\r\nRRULE:FREQ=DAILY;BYHOUR=" + strings.Repeat("1,", 600) + "1\r\nEND:VEVENT\r\n" +
+		"BEGIN:VEVENT\r\nUID:ok2@lake\r\nSUMMARY:Call\r\nDTSTART:20261230T100000Z\r\nEND:VEVENT\r\n" +
+		"END:VCALENDAR\r\n"
+	r, err := ParseICS([]byte(feed), "UTC")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Events) != 2 || r.Skipped != 3 || r.Events[0].Title != "Choir" || r.Events[1].Title != "Call" {
+		t.Fatalf("events %+v skipped %d", r.Events, r.Skipped)
 	}
 }

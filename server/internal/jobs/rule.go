@@ -50,6 +50,16 @@ type Rule struct {
 var dayCodes = map[string]time.Weekday{"SU": time.Sunday, "MO": time.Monday, "TU": time.Tuesday, "WE": time.Wednesday, "TH": time.Thursday, "FR": time.Friday, "SA": time.Saturday}
 var dayNames = [...]string{"SU", "MO", "TU", "WE", "TH", "FR", "SA"}
 
+// Limits that keep a rule from a feed, a file or a request from costing the server more than it should. A rule is
+// expanded one period at a time into every time of day it names (BYHOUR x BYMINUTE x BYSECOND), so a long list of
+// repeated values, or all of them at once, used to make a single rule allocate without end (Proposed limits).
+const (
+	// MaxRuleLength is the longest rule text accepted.
+	MaxRuleLength = 1024
+	// MaxTimesPerDay is the most times a rule may name in one day: every five minutes. Anything denser is refused.
+	MaxTimesPerDay = 288
+)
+
 // ParseRule reads an RRULE value such as "FREQ=WEEKLY;BYDAY=MO,WE". A leading
 // "RRULE:" is accepted. Parts are case-insensitive and may not repeat.
 func ParseRule(s string) (*Rule, error) {
@@ -59,6 +69,9 @@ func ParseRule(s string) (*Rule, error) {
 	}
 	if s == "" {
 		return nil, errors.New("jobs: empty recurrence rule")
+	}
+	if len(s) > MaxRuleLength {
+		return nil, fmt.Errorf("jobs: a recurrence rule is at most %d characters", MaxRuleLength)
 	}
 	r := &Rule{Interval: 1, Wkst: time.Monday}
 	seen := map[string]bool{}
@@ -121,6 +134,12 @@ func ParseRule(s string) (*Rule, error) {
 		if err != nil {
 			return nil, err
 		}
+	}
+	r.ByMonth, r.ByMonthDay, r.ByYearDay = uniqueInts(r.ByMonth), uniqueInts(r.ByMonthDay), uniqueInts(r.ByYearDay)
+	r.ByHour, r.ByMinute, r.BySecond, r.BySetPos = uniqueInts(r.ByHour), uniqueInts(r.ByMinute), uniqueInts(r.BySecond), uniqueInts(r.BySetPos)
+	r.ByDay = uniqueDays(r.ByDay)
+	if n := max(len(r.ByHour), 1) * max(len(r.ByMinute), 1) * max(len(r.BySecond), 1); n > MaxTimesPerDay {
+		return nil, fmt.Errorf("jobs: that rule names %d times a day; at most %d (every five minutes) are allowed", n, MaxTimesPerDay)
 	}
 	if r.Freq == "" {
 		return nil, errors.New("jobs: recurrence rule has no FREQ")
@@ -519,4 +538,35 @@ func (r *Rule) ICalString(zone *time.Location) string {
 	cp := *r
 	cp.Until = &Until{c: fromT(resolve(r.Until.c, zone).UTC()), UTC: true}
 	return cp.String()
+}
+
+// uniqueInts drops repeated values and keeps the order of the rest.
+func uniqueInts(l []int) []int {
+	if len(l) < 2 {
+		return l
+	}
+	seen := make(map[int]bool, len(l))
+	out := l[:0:0]
+	for _, v := range l {
+		if !seen[v] {
+			seen[v] = true
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+func uniqueDays(l []DayRef) []DayRef {
+	if len(l) < 2 {
+		return l
+	}
+	seen := make(map[DayRef]bool, len(l))
+	out := l[:0:0]
+	for _, v := range l {
+		if !seen[v] {
+			seen[v] = true
+			out = append(out, v)
+		}
+	}
+	return out
 }
