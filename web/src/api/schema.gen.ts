@@ -19807,8 +19807,8 @@ export interface components {
             cooldownMin?: number;
         };
         ExportRequest: {
-            /** @description What to export. Tasks include checklists, chores and routines. */
-            modules: ("tasks" | "calendars" | "contacts" | "albums" | "meetings" | "recipes" | "trips" | "preferences")[];
+            /** @description What to export. Tasks include checklists, chores and routines. Budget and health are only exported with a password: asking for either without one is refused with 400. */
+            modules: ("tasks" | "calendars" | "contacts" | "albums" | "meetings" | "recipes" | "trips" | "preferences" | "budget" | "health")[];
             /** @description A day such as 2026-12-01. Limits tasks to those made on or after it. Calendars and contacts are always whole. */
             from?: string;
             /** @description A day such as 2026-12-31. Limits tasks to those made on or before it. */
