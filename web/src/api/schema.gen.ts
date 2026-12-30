@@ -5085,6 +5085,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/events/{eventId}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * When the people on an event are busy
+         * @description Compare when the people on an event are free, to pick another time. Only someone who may edit the event can ask. For each person on the invitation list and the owner it returns busy stretches that merge the timed events they are going to or may be going to, with no titles, places or calendars, so a private appointment shows only as time that is taken. The event itself, events they declined, all-day events and birthdays do not count. Up to 14 days at a time.
+         */
+        get: operations["getCalendarEventAvailability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups/{groupId}/events/{eventId}/proposals": {
         parameters: {
             query?: never;
@@ -16191,6 +16214,19 @@ export interface components {
             /** @description Who answered what. Only for those who may edit the event or organise it. */
             votes?: components["schemas"]["CalendarProposalVote"][];
         };
+        CalendarAvailability: {
+            members: components["schemas"]["CalendarMemberBusy"][];
+        };
+        CalendarMemberBusy: {
+            memberId: string;
+            busy: components["schemas"]["CalendarBusySpan"][];
+        };
+        CalendarBusySpan: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+        };
         CalendarProposalList: {
             proposals: components["schemas"]["CalendarProposal"][];
         };
@@ -16408,6 +16444,13 @@ export interface components {
             reactions: components["schemas"]["FeedReaction"][];
             /** @description The post's pictures in the order the author chose, up to 5. Open one with the post's photo route. A shared screen is never told of them. */
             photos?: components["schemas"]["FeedPhoto"][];
+            /**
+             * Format: date-time
+             * @description When a scheduled post goes out. Posted is this time while it is ahead.
+             */
+            publishAt?: string;
+            /** @description True while the publish time is still ahead. Only the author is shown such a post. */
+            scheduled?: boolean;
         };
         FeedPhoto: {
             id: string;
@@ -16477,6 +16520,11 @@ export interface components {
             changeId: string;
             /** @description Pictures uploaded first with purpose feed_photo (JPEG, PNG, GIF or WebP). Location and camera details are removed when they are uploaded. They are removed with the post. */
             photoIds?: string[];
+            /**
+             * Format: date-time
+             * @description Hold the post back until this time, which must be in the future and within a year. Until then only the author sees it, and nobody can comment or react. Empty publishes it now.
+             */
+            publishAt?: string;
         };
         Board: {
             id: string;
@@ -36579,6 +36627,68 @@ export interface operations {
                 };
             };
             /** @description No such group, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getCalendarEventAvailability: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                groupId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarAvailability"];
+                };
+            };
+            /** @description A window that is backwards or longer than 14 days. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

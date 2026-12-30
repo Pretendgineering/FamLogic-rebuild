@@ -315,7 +315,7 @@ private fun Message(model: ChatModel, s: ChatState, cur: org.famlogic.core.api.m
                 }
             }
             is ChatAction.Pin -> if (a.messageId == m.id) {
-                FamText("Pin this message", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                FamText("Pin this message", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
                 FamField("Keep it pinned for how many days (leave empty for no end)", a.days, model::pinDays)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
                     FamButton("Pin for me", { model.pin(m, false) }, busy = s.busy == "pin${m.id}false")
@@ -324,7 +324,7 @@ private fun Message(model: ChatModel, s: ChatState, cur: org.famlogic.core.api.m
                 }
             }
             is ChatAction.Report -> if (a.messageId == m.id) {
-                FamText("Report this message", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                FamText("Report this message", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
                 FamText(ChatWords.REPORT_EXPLAINER)
                 FamField("Why are you reporting it", a.reason, model::reason, singleLine = false)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
@@ -334,7 +334,7 @@ private fun Message(model: ChatModel, s: ChatState, cur: org.famlogic.core.api.m
             }
             is ChatAction.Delete -> if (a.messageId == m.id) {
                 val everyone = ChatWords.canDeleteForEveryoneNow(m, model.now)
-                FamText("Delete this message", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                FamText("Delete this message", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
                 FamText(ChatWords.DELETE_FOR_ME)
                 if (everyone) FamText(ChatWords.DELETE_FOR_EVERYONE)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
@@ -362,7 +362,7 @@ private fun Reports(model: ChatModel, s: ChatState) {
         }
         val rv = s.review
         if (rv != null) {
-            FamText("Reviewing a report", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            FamText("Reviewing a report", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             FamText("${rv.sender} wrote, ${ChatWords.sentAt(rv.sentAt)}:")
             if (rv.held) FamText((if (rv.deleted) "(deleted) " else "") + rv.text) else FamText("The content is no longer held.", color = c.muted)
             for (v in rv.versions) FamText("${v.text} \u00B7 replaced ${ChatWords.sentAt(v.replacedAt)}", style = FamTextStyle.Hint, color = c.muted)
@@ -404,7 +404,7 @@ private fun Supervision(model: ChatModel, s: ChatState) {
             FamText(m.displayName)
             FamButton((if (on) "Turn off for " else "Turn on for ") + m.displayName, { model.setSupervision(m.membershipId, !on) }, kind = ButtonKind.Secondary, busy = s.busy == "s${m.membershipId}")
         }
-        FamText("Approved contacts", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Approved contacts", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         FamText(ChatWords.CONTACTS_ABOUT, style = FamTextStyle.Hint, color = c.muted)
         FamText("Child", weight = FontWeight.SemiBold)
         for (m in others) FamChoice(m.displayName, s.contactWho == m.membershipId, { model.pickChild(m.membershipId) })
@@ -452,7 +452,7 @@ private fun People(model: ChatModel, s: ChatState, cur: org.famlogic.core.api.mo
         }
     }
     if (s.adding) {
-        FamText("Add to this conversation", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Add to this conversation", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         FamText(ChatWords.ADD_PEOPLE, style = FamTextStyle.Hint, color = c.muted)
         for (m in s.members.filter { it.membershipId != model.myId && cur.participants.none { p -> p.membershipId == it.membershipId } }) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Fam.space(2))) {
@@ -470,7 +470,7 @@ private fun People(model: ChatModel, s: ChatState, cur: org.famlogic.core.api.mo
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AskPoll(model: ChatModel, s: ChatState, f: org.famlogic.core.polls.PollForm) {
-    FamText("Ask a poll", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText("Ask a poll", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     FamText("Only the people in this conversation now can see it.", style = FamTextStyle.Hint, color = Fam.colors.muted)
     FamField("Question", f.question, { model.editPoll(f.copy(question = it.take(200))) })
     f.options.forEachIndexed { i, o -> FamField("Option ${i + 1}", o, { v -> model.editPoll(f.copy(options = f.options.mapIndexed { j, x -> if (j == i) v.take(100) else x })) }) }

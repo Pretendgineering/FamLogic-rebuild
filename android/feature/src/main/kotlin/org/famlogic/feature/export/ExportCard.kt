@@ -42,7 +42,7 @@ fun ExportCard(model: ExportModel) {
     // The zip is made first, so a failure never leaves an empty file in the person's downloads.
     LaunchedEffect(s.ready) { if (s.ready != null) create.launch(ExportWords.FILE_NAME) }
     Column(verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
-        FamText("Export my data", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Export my data", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         FamText(ExportWords.INTRO, style = FamTextStyle.Hint, color = c.muted)
         FamText("What to include", weight = FontWeight.SemiBold)
         for ((id, label, hint) in ExportWords.choices) {
@@ -53,9 +53,9 @@ fun ExportCard(model: ExportModel) {
         FamDateTimeField("Tasks made up to (optional)", s.to, model::typeTo, dateOnly = true)
         if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
         s.preview?.let { p ->
-            FamText("What the export holds", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            FamText("What the export holds", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             for (l in p.included) FamText(ExportWords.line(l))
-            FamText("What it leaves out", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            FamText("What it leaves out", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             for (x in p.excluded) FamText(x)
         }
         if (s.saved) FamBanner(BannerKind.Info, "The export was saved to your downloads.")

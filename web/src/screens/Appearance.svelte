@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { Api, GroupMembership } from '../api/client';
+  import GroupDefaults from './GroupDefaults.svelte';
   import { readClockStyle, type ClockStyle } from '../lib/clockStyle';
   import { setClockPref } from '../lib/clockPref.svelte';
   import { applyPrefs, readPrefs, savePrefs, themeIds, type Prefs } from '../ui/mode';
@@ -165,6 +166,10 @@
 </ul>
 <div><button type="button" class="reset" onclick={railReset}>Back to the usual order</button></div>
 <p class="sr" role="status">{said}</p>
+
+{#if api && group && group.isGroupAdmin}
+  <GroupDefaults {api} {group} />
+{/if}
 
 <style>
   .section-label { margin: var(--s4) 0 var(--s2); }

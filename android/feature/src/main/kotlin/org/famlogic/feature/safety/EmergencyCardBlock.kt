@@ -39,7 +39,7 @@ fun EmergencyCardBlock(model: EmergencyCardModel, others: List<Member>) {
     val c = Fam.colors
     DisposableEffect(model) { onDispose { model.close() } }
     Column(verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
-        FamText("Emergency card", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Emergency card", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         FamText(EmergencyWords.ABOUT, style = FamTextStyle.Hint, color = c.muted)
         if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
         if (s.note.isNotEmpty()) FamBanner(BannerKind.Info, s.note)

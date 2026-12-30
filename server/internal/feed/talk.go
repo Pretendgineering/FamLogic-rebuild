@@ -62,6 +62,9 @@ func (s *Service) post(ctx context.Context, a Actor, id string) (records.Record,
 	if r.Family != Family || str(r.Payload, "kind") != "post" {
 		return records.Record{}, ErrNotFound
 	}
+	if at := str(r.Payload, "publishAt"); at != "" && s.publishedAfter(at) {
+		return records.Record{}, ErrNotFound // not out yet: nobody can answer it
+	}
 	return r, nil
 }
 

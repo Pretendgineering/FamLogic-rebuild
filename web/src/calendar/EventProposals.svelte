@@ -8,7 +8,7 @@
   import Banner from '../ui/Banner.svelte';
   import Button from '../ui/Button.svelte';
   import { fromInput } from './rules';
-  import { everyDateStart, sameLength, standing, timeText } from './proposals';
+  import { busyText, dayWindow, everyDateStart, sameLength, standing, timeText } from './proposals';
 
   let { api, groupId, eventId, me, canEdit, occurrence, allDay, start, end, revision, onapplied }: {
     api: Api;
@@ -33,6 +33,7 @@
   let newTime = $state('');
   let busy = $state(false);
   let error = $state('');
+  let free = $state<{ memberId: string; busy: { start: string; end: string }[] }[] | null>(null);
 
   const nameOf = (id: string) => members.find((m) => m.membershipId === id)?.displayName ?? 'Someone';
 
@@ -89,6 +90,18 @@
       when = '';
     }, 'Could not propose that time.');
   };
+  async function showFree() {
+    const w = dayWindow(occurrence && occurrence.length >= 10 ? occurrence : start);
+    busy = true;
+    error = '';
+    try {
+      free = (await api.eventAvailability(groupId, eventId, w.from, w.to)).members;
+    } catch (e) {
+      error = e instanceof ApiError ? e.message : 'Could not compare who is free.';
+    } finally {
+      busy = false;
+    }
+  }
   const vote = (id: string, v: 'yes' | 'no') => run(() => api.voteOnProposal(groupId, id, v), 'Could not save your answer.');
   const withdraw = (id: string) => run(() => api.withdrawProposal(groupId, id), 'Could not withdraw that time.');
   async function apply(id: string) {
@@ -145,6 +158,15 @@
         </label>
       {/if}
       <div class="row"><Button variant="secondary" {busy} onclick={propose}>Propose this time</Button></div>
+      {#if !allDay}
+        <div class="row"><Button variant="secondary" {busy} onclick={showFree}>{free ? 'Refresh who is free' : 'Show who is free that day'}</Button></div>
+        {#if free}
+          <ul aria-label="Who is free that day">
+            {#each free as m (m.memberId)}<li>{nameOf(m.memberId)}: {busyText(m.busy)}</li>{/each}
+          </ul>
+          <p class="quiet">Busy time is anything else they are going to or may be going to, with no details. The event itself is left out.</p>
+        {/if}
+      {/if}
     {/if}
     {#if error}<Banner kind="error">{error}</Banner>{/if}
   </fieldset>

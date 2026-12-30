@@ -374,3 +374,46 @@ func TestCalendarProposalsAPI(t *testing.T) {
 		t.Fatalf("a closed proposal: %d", rec.Code)
 	}
 }
+
+func TestCalendarAvailabilityAPI(t *testing.T) {
+	fx := newCalFx(t)
+	h, g := fx.h, fx.g
+	var cal, mine Calendar
+	_ = json.Unmarshal(do(h, "POST", g+"/calendars", fx.rt.Token, map[string]any{"name": "Robin", "changeId": "c1"}).Body.Bytes(), &cal)
+	_ = json.Unmarshal(do(h, "POST", g+"/calendars", fx.jt.Token, map[string]any{"name": "Jules", "changeId": "c2"}).Body.Bytes(), &mine)
+	var e CalendarEvent
+	_ = json.Unmarshal(do(h, "POST", g+"/events", fx.rt.Token, map[string]any{"calendarId": cal.Id, "title": "Party", "start": "2099-12-28T15:00:00", "end": "2099-12-28T16:00:00", "zone": "UTC", "changeId": "e1"}).Body.Bytes(), &e)
+	do(h, "PUT", g+"/events/"+e.Id+"/invites", fx.rt.Token, map[string]any{"invites": []map[string]any{{"member": fx.mem["Jules"]}}})
+	do(h, "POST", g+"/events", fx.jt.Token, map[string]any{"calendarId": mine.Id, "title": "Private appointment", "start": "2099-12-28T17:00:00", "end": "2099-12-28T18:00:00", "zone": "UTC", "changeId": "e2"})
+	q := g + "/events/" + e.Id + "/availability?from=2099-12-28T00:00:00Z&to=2099-12-29T00:00:00Z"
+	if rec := do(h, "GET", q, "", nil); rec.Code != 401 {
+		t.Fatalf("%d", rec.Code)
+	}
+	if rec := do(h, "GET", q, fx.jt.Token, nil); rec.Code != 403 {
+		t.Fatalf("an invitee compared: %d", rec.Code)
+	}
+	if rec := do(h, "GET", g+"/events/"+e.Id+"/availability?from=soon&to=later", fx.rt.Token, nil); rec.Code != 400 {
+		t.Fatalf("%d", rec.Code)
+	}
+	if rec := do(h, "GET", g+"/events/"+e.Id+"/availability?from=2099-12-28T00:00:00Z&to=2100-02-28T00:00:00Z", fx.rt.Token, nil); rec.Code != 400 {
+		t.Fatalf("too wide: %d", rec.Code)
+	}
+	rec := do(h, "GET", q, fx.rt.Token, nil)
+	var out CalendarAvailability
+	_ = json.Unmarshal(rec.Body.Bytes(), &out)
+	if rec.Code != 200 || len(out.Members) != 2 {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	if strings.Contains(rec.Body.String(), "Private") {
+		t.Fatalf("a title leaked: %s", rec.Body.String())
+	}
+	var found bool
+	for _, m := range out.Members {
+		if m.MemberId == fx.mem["Jules"] && len(m.Busy) == 1 && m.Busy[0].Start.Hour() == 17 && m.Busy[0].End.Hour() == 18 {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("%s", rec.Body.String())
+	}
+}

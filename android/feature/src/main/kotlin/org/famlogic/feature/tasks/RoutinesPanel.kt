@@ -57,15 +57,15 @@ fun RoutinesPanel(model: RoutinesModel) {
             FamSkeleton(lines = 3)
             return@Column
         }
-        FamText("Going on now", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Going on now", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         if (book.runs.isEmpty()) FamText("Nothing is running. Start a routine below, or wait for its time.", color = c.muted)
         for (r in book.runs) RunCard(r, model, s)
         if (book.help.isNotEmpty()) {
-            FamText("Waiting for a grown-up", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            FamText("Waiting for a grown-up", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             for (h in book.help) HelpRow(h, model, s.busy)
         }
         s.editing?.let { RoutineEditor(it, s, model); return@Column }
-        FamText("Routines", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Routines", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         if (book.bank.isEmpty()) FamText(if (book.canManage) "No routines yet. Make one for mornings, after school or bedtime." else "No routines yet. A grown-up can make some.", color = c.muted)
         for (r in book.bank) BankRow(r, model, s.busy, book.canManage, s.names)
         if (book.canManage) FamButton("New routine", { model.startNew(tonightAtSeven()) }, modifier = Modifier.semantics { contentDescription = "New routine" })
@@ -186,7 +186,7 @@ private fun RoutineEditor(e: org.famlogic.core.routines.RoutineEditing, s: org.f
             Tick("Guided: one step at a time with times", e.guided) { model.edit(e.copy(guided = it)) }
             Tick("Essential: keeps starting for someone who is away (medication, animals, a safety check)", e.essential) { model.edit(e.copy(essential = it)) }
         }
-        FamText("Steps", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Steps", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         e.steps.forEachIndexed { i, r ->
             Column(
                 verticalArrangement = Arrangement.spacedBy(Fam.space(2)),

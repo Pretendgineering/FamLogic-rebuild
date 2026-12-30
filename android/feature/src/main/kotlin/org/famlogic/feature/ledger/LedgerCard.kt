@@ -76,7 +76,7 @@ private fun AccountsPanel(model: LedgerModel) {
             s.open != null -> Entries(model, s)
             else -> {
                 FamButton("Add an account", { model.startAccount() }, kind = ButtonKind.Secondary)
-                if (s.accounts.isEmpty()) FamText("No accounts yet", color = c.muted)
+                if (s.accounts.isEmpty()) FamText("No accounts yet. Add one to start keeping track.", color = c.muted)
                 for (a in s.accounts) {
                     FamChoice(a.name, selected = false, onSelect = { model.show(a.id) }, hint = LedgerWords.accountHint(a) + ", " + s.money(a.balance, a.currency))
                 }

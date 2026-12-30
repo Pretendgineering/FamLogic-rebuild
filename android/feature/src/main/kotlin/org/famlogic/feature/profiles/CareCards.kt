@@ -42,7 +42,7 @@ internal fun CareCardsBlock(model: CareCardsModel, groupId: String?, p: Profile,
     LaunchedEffect(p.id, sections, groupId) { if (groupId != null) model.open(groupId, p.id, sections) }
     val s by model.state.collectAsState()
     val c = Fam.colors
-    FamText("Care Cards", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText("Care Cards", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     FamText("Give a sitter or relative a link to only the details you choose. It expires and can be stopped at any time.", style = FamTextStyle.Hint, color = c.muted)
     if (s.error.isNotEmpty() && s.making == null) FamBanner(BannerKind.Error, s.error)
     val now = model.now()
@@ -82,7 +82,7 @@ internal fun CareCardsScreen(model: CareCardsModel): Boolean {
             }
             if (v.sections.isEmpty()) FamText("Nothing is shared on this card right now.", color = Fam.colors.muted)
             for (sec in v.sections) {
-                FamText(sec.title.ifEmpty { ProfileKinds.info(sec.kind).label }, weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                FamText(sec.title.ifEmpty { ProfileKinds.info(sec.kind).label }, style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
                 for (f in sec.fields) {
                     FamText(f.label, style = FamTextStyle.Hint, color = Fam.colors.muted)
                     FamText(f.value.ifEmpty { "\u2014" })
@@ -120,7 +120,7 @@ private fun Making(model: CareCardsModel, s: CareCardsState) {
         val offered = model.offered()
         if (offered.isEmpty()) FamText("Add details to this profile first, then choose which to share.", color = Fam.colors.muted)
         for (sec in offered) {
-            FamText(ProfileKinds.title(sec), weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            FamText(ProfileKinds.title(sec), style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             for (f in sec.fields) {
                 val label = f.label + ": " + f.value
                 Row(Modifier.clickable { model.toggle(f.id) }, verticalAlignment = Alignment.CenterVertically) {

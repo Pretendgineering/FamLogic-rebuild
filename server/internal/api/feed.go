@@ -47,6 +47,13 @@ func apiFeedPost(p feed.Post) FeedPost {
 			out.Expires = &t
 		}
 	}
+	if p.PublishAt != "" {
+		if t, err := time.Parse(time.RFC3339, p.PublishAt); err == nil {
+			out.PublishAt = &t
+			sc := p.Scheduled
+			out.Scheduled = &sc
+		}
+	}
 	if len(p.Photos) > 0 {
 		ph := make([]FeedPhoto, 0, len(p.Photos))
 		for _, f := range p.Photos {
@@ -184,6 +191,9 @@ func feedRoutes(mux *http.ServeMux, id Identity, gs Groups, fs FeedService) {
 			return
 		}
 		pi := feed.PostInput{Text: in.Text, ChangeID: in.ChangeId}
+		if in.PublishAt != nil {
+			pi.PublishAt = in.PublishAt.UTC().Format(time.RFC3339)
+		}
 		if in.PhotoIds != nil {
 			pi.PhotoIDs = *in.PhotoIds
 		}

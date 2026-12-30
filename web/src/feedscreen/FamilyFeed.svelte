@@ -12,7 +12,7 @@
   import PostTalk from './PostTalk.svelte';
   import PostPhotos from './PostPhotos.svelte';
   import Memories from './Memories.svelte';
-  import { activityHref, activityText, combined, oldestDay, filterActivity, filterPosts, filtering, grouped, pageBefore, photoExplainer, photoLimit, type ActivityKind } from './feedscreen';
+  import { activityHref, activityText, combined, oldestDay, filterActivity, filterPosts, filtering, grouped, pageBefore, photoExplainer, photoLimit, scheduledLine, type ActivityKind } from './feedscreen';
 
   let { api, group, refresh = 0 }: { api: Api; group: GroupMembership; refresh?: number } = $props();
 
@@ -31,6 +31,7 @@
   let error = $state('');
   let text = $state('');
   let pinned = $state(false);
+  let later = $state('');
   let picked = $state<File[]>([]);
   let pickerKey = $state(0);
   let busy = $state(false);
@@ -129,9 +130,10 @@
     try {
       const photoIds: string[] = [];
       for (const f of picked) photoIds.push((await api.uploadBlob(group.groupId, 'feed_photo', f)).id);
-      await api.createFeedPost(group.groupId, { text: text.trim(), pinned: pinned || undefined, photoIds: photoIds.length > 0 ? photoIds : undefined, changeId });
+      await api.createFeedPost(group.groupId, { text: text.trim(), pinned: pinned || undefined, photoIds: photoIds.length > 0 ? photoIds : undefined, publishAt: later ? new Date(later).toISOString() : undefined, changeId });
       text = '';
       pinned = false;
+      later = '';
       picked = [];
       pickerKey += 1;
       changeId = newChangeId();
@@ -198,6 +200,7 @@
     {/key}
     <p class="quiet">{photoExplainer}{picked.length > 0 ? ` ${picked.length} chosen.` : ''}</p>
     <label class="check"><input type="checkbox" bind:checked={pinned} /> Pin to the top</label>
+    <label class="f">Publish later (leave empty to post now) <input type="datetime-local" bind:value={later} /></label>
     <Button type="submit" disabled={busy || (!text.trim() && picked.length === 0)}>Post</Button>
   </form>{/if}
   {#if loaded && view !== 'activity' && !filtering(filter)}<Memories {api} groupId={group.groupId} {nameOf} refresh={refresh} />{/if}
@@ -241,10 +244,10 @@
       <ul>
         {#each d.posts as p (p.id)}
           <li>
-            <div class="meta"><strong>{nameOf(p.author)}</strong> <span class="quiet">{when(p.posted)}</span></div>
+            <div class="meta"><strong>{nameOf(p.author)}</strong> <span class="quiet">{p.scheduled ? scheduledLine(p.posted) : when(p.posted)}</span></div>
             {#if p.text}<p class="body">{p.text}</p>{/if}
             <PostPhotos {api} groupId={group.groupId} post={p} who={nameOf(p.author)} />
-            <PostTalk {api} {group} post={p} {canInteract} {nameOf} {members} onchange={changed} />
+            {#if !p.scheduled}<PostTalk {api} {group} post={p} {canInteract} {nameOf} {members} onchange={changed} />{/if}
             {#if p.canRemove}<button class="link" type="button" onclick={() => remove(p)} aria-label={`Remove post by ${nameOf(p.author)}`}>Remove</button>{/if}
           </li>
         {/each}
@@ -257,10 +260,10 @@
         {#each d.rows as r (r.post?.id ?? `a${r.activity?.seq}`)}
           <li>
             {#if r.post}
-              <div class="meta"><strong>{nameOf(r.post.author)}</strong> <span class="quiet">{when(r.post.posted)}</span></div>
+              <div class="meta"><strong>{nameOf(r.post.author)}</strong> <span class="quiet">{r.post.scheduled ? scheduledLine(r.post.posted) : when(r.post.posted)}</span></div>
               {#if r.post.text}<p class="body">{r.post.text}</p>{/if}
               <PostPhotos {api} groupId={group.groupId} post={r.post} who={nameOf(r.post.author)} />
-              <PostTalk {api} {group} post={r.post} {canInteract} {nameOf} {members} onchange={changed} />
+              {#if !r.post.scheduled}<PostTalk {api} {group} post={r.post} {canInteract} {nameOf} {members} onchange={changed} />{/if}
               {#if r.post.canRemove}<button class="link" type="button" onclick={() => remove(r.post!)} aria-label={`Remove post by ${nameOf(r.post.author)}`}>Remove</button>{/if}
             {:else if r.activity}
               <div class="meta"><span class="quiet">{when(r.activity.at)}</span></div>

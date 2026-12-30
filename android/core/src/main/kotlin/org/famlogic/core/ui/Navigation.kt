@@ -1,5 +1,7 @@
 package org.famlogic.core.ui
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,18 +59,42 @@ fun FamIcon(paths: List<String>, modifier: Modifier = Modifier, size: Dp = 24.dp
 
 data class NavItem(val id: String, val label: String, val icon: List<String>)
 
-/** Tabs: a pill track in the quiet fill with the chosen tab raised on the surface. They switch views of one thing; in Easy Viewing two per row so a label is never squeezed. */
+/** More tabs than this do not fit one phone row with their full names, so the track scrolls sideways. */
+const val TABS_BEFORE_SCROLLING = 4
+
+/**
+ * Tabs: a pill track in the quiet fill with the chosen tab raised on the surface. They switch views of one thing. In Easy Viewing
+ * they are two per row so a label is never squeezed. Past [TABS_BEFORE_SCROLLING] the track scrolls sideways with every name whole,
+ * and a small still arrow at the end says there is more; the chosen tab is brought into view.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FamTabs(items: List<NavItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
     val c = Fam.colors
     val easy = Fam.sizes.controlMin >= 56.dp
+    val track = modifier
+        .fillMaxWidth()
+        .background(c.surface2, RoundedCornerShape(Fam.radius("button")))
+        .padding(Fam.space(1))
+        .semantics { contentDescription = "Tabs" }
+    if (!easy && items.size > TABS_BEFORE_SCROLLING) {
+        val scroll = androidx.compose.foundation.rememberScrollState()
+        val index = items.indexOfFirst { it.id == selected }.coerceAtLeast(0)
+        // Bring the chosen tab into view: tabs are about the same width, so its share of the track is a good guide.
+        androidx.compose.runtime.LaunchedEffect(selected, scroll.maxValue) {
+            if (items.size > 1) scroll.scrollTo(scroll.maxValue * index / (items.size - 1))
+        }
+        Row(track, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(Fam.space(1))) {
+                for (it in items) Tab(it, it.id == selected, { onSelect(it.id) }, Modifier)
+            }
+            // The arrow's room is always kept, so showing and hiding it never changes the track's width.
+            FamText("\u203A", color = if (scroll.canScrollForward) c.muted else androidx.compose.ui.graphics.Color.Transparent, weight = FontWeight.Bold, modifier = Modifier.padding(horizontal = Fam.space(2)).clearAndSetSemantics {})
+        }
+        return
+    }
     FlowRow(
-        modifier
-            .fillMaxWidth()
-            .background(c.surface2, RoundedCornerShape(Fam.radius("button")))
-            .padding(Fam.space(1))
-            .semantics { contentDescription = "Tabs" },
+        track,
         horizontalArrangement = Arrangement.spacedBy(Fam.space(1)),
         verticalArrangement = Arrangement.spacedBy(Fam.space(1)),
         maxItemsInEachRow = if (easy) 2 else items.size,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FeedActivity, FeedPost } from '../api/client';
-import { activityHref, activityText, combined, dayHeading, oldestDay, filterActivity, filterPosts, filtering, grouped, pageBefore, withReaction } from './feedscreen';
+import { activityHref, activityText, combined, dayHeading, oldestDay, filterActivity, filterPosts, filtering, grouped, pageBefore, scheduledLine, withReaction } from './feedscreen';
 
 const post = (id: string, posted: string, pinned = false): FeedPost => ({ id, revision: 1, author: 'm1', text: id, pinned, posted, canRemove: false, comments: 0, reactions: [] });
 const now = new Date('2026-12-22T12:00:00');
@@ -71,5 +71,13 @@ describe('feed filter', () => {
   it('limits posts to the day onward', () => {
     const ps = [post('a', '2026-12-22T09:00:00'), post('b', '2026-12-01T09:00:00')];
     expect(filterPosts(ps, { kinds: [], from: '2026-12-15', by: '' }).map((p) => p.id)).toEqual(['a']);
+  });
+});
+
+describe('scheduled posts', () => {
+  it('say when they go out and that only the author sees them', () => {
+    const t = scheduledLine('2026-12-28T15:00:00Z');
+    expect(t.startsWith('Scheduled for ')).toBe(true);
+    expect(t.endsWith('Only you can see it until then')).toBe(true);
   });
 });

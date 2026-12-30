@@ -50,15 +50,15 @@ fun ManagedHomeCard(model: ManagedHomeModel) {
     FamCard(title = "Manage member Homes") {
         if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
         if (s.notice.isNotEmpty()) FamBanner(BannerKind.Info, s.notice)
-        FamText("Member", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Member", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         org.famlogic.core.ui.FamChoiceRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
             for ((id, name) in s.members) FamChoice(name, id == s.who, { model.chooseMember(id) })
         }
-        FamText("Screen", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Screen", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         org.famlogic.core.ui.FamChoiceRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
             for (sf in Surface.entries) FamChoice(sf.name, sf == s.surface, { model.chooseSurface(sf) })
         }
-        FamText("Viewing", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Viewing", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         org.famlogic.core.ui.FamChoiceRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
             FamChoice("Standard", s.mode == UiMode.Standard, { model.chooseMode(UiMode.Standard) })
             FamChoice("Easy Viewing", s.mode == UiMode.Easy, { model.chooseMode(UiMode.Easy) })
@@ -66,7 +66,7 @@ fun ManagedHomeCard(model: ManagedHomeModel) {
         if (s.loading) { FamSkeleton(lines = 3); return@FamCard }
         if (s.who.isEmpty()) { FamText("No members to manage.", color = c.muted); return@FamCard }
         if (!s.saved) FamText("${s.name} has not arranged this Home yet. You are looking at the default.", style = FamTextStyle.Hint, color = c.muted)
-        FamText("Tiles", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Tiles", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         if (s.grid.items.isEmpty()) FamText("No tiles.", color = c.muted)
         for (i in s.grid.items.sortedWith(compareBy({ it.row }, { it.col }))) {
             val label = TileCatalog.find(i.tile)?.label ?: i.tile
@@ -75,7 +75,7 @@ fun ManagedHomeCard(model: ManagedHomeModel) {
                 FamButton("Remove", { model.remove(i.id) }, kind = ButtonKind.Secondary, modifier = Modifier.semantics { contentDescription = "Remove $label" })
             }
         }
-        FamText("Add a tile", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Add a tile", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         org.famlogic.core.ui.FamChoiceRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
             for (t in addable) FamChoice(TileCatalog.find(t)?.label ?: t, t == addTile, { addTile = t })
         }

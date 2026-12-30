@@ -12,6 +12,7 @@ export type RecoveryKitStatus = components['schemas']['RecoveryKitStatus'];
 export type Elevation = components['schemas']['Elevation'];
 export type ServerStatus = components['schemas']['ServerStatus'];
 export type ServerHealth = components['schemas']['ServerHealth'];
+export type SupportReport = components['schemas']['SupportReport'];
 export type ExportRequest = components['schemas']['ExportRequest'];
 export type ExportPreview = components['schemas']['ExportPreview'];
 export type BackupDestination = components['schemas']['BackupDestination'];
@@ -59,6 +60,7 @@ export type AgentCredential = components['schemas']['AgentCredential'];
 export type AgentScope = components['schemas']['AgentScope'];
 export type Webhook = components['schemas']['Webhook'];
 export type MySetting = components['schemas']['MySetting'];
+export type GroupSettingDefault = components['schemas']['GroupSettingDefault'];
 export type ProfileSection = components['schemas']['ProfileSection'];
 export type ProfileField = components['schemas']['ProfileField'];
 export type Trip = components['schemas']['Trip'];
@@ -361,6 +363,8 @@ export class Api {
   exportRecoveryKit = (passphrase: string) => this.call<{ file: string }>('POST', '/v1/recovery-kit', { passphrase });
   confirmRecoveryKit = (file: string, passphrase: string) => this.call<RecoveryKitStatus>('POST', '/v1/recovery-kit/confirm', { file, passphrase });
   serverHealth = () => this.call<ServerHealth>('GET', '/v1/server/health');
+  /** A redacted report the person reads, copies or saves. Nothing is sent or stored. */
+  supportReport = (words: string) => this.call<SupportReport>('POST', '/v1/support/report', words ? { words } : {});
   serverStatus = () => this.call<ServerStatus>('GET', '/v1/server/status');
   checkNewestBackup = () => this.call<ServerStatus>('POST', '/v1/server/backups/check');
   releaseOutbound = () => this.call<ServerStatus>('POST', '/v1/server/outbound/release');
@@ -408,6 +412,8 @@ export class Api {
   changeRide = (groupId: string, eventId: string, body: { leg: 'dropoff' | 'pickup'; action: 'offer' | 'ask' | 'swap' | 'accept' | 'decline' | 'step_down'; occurrence?: string; member?: string }) =>
     this.call<CalendarRide>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/rides`, body);
   eventProposals = (groupId: string, eventId: string) => this.call<components['schemas']['CalendarProposalList']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/proposals`);
+  eventAvailability = (groupId: string, eventId: string, from: string, to: string) =>
+    this.call<components['schemas']['CalendarAvailability']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/availability?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
   proposeEventTime = (groupId: string, eventId: string, body: components['schemas']['CreateCalendarProposalRequest']) =>
     this.call<components['schemas']['CalendarProposal']>('POST', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/proposals`, body);
   voteOnProposal = (groupId: string, proposalId: string, vote: 'yes' | 'no') =>
@@ -593,6 +599,9 @@ export class Api {
   webhookHosts = () => this.call<{ hosts: string[] }>('GET', '/v1/server/webhook-hosts');
   allowWebhookHost = (host: string) => this.call<{ hosts: string[] }>('POST', '/v1/server/webhook-hosts', { host });
   removeWebhookHost = (host: string) => this.call<{ hosts: string[] }>('DELETE', `/v1/server/webhook-hosts/${encodeURIComponent(host)}`);
+  groupSettingDefaults = (groupId: string) => this.call<{ settings: GroupSettingDefault[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/settings/defaults`);
+  setGroupSettingDefault = (groupId: string, key: string, value: boolean | string | number) => this.call<GroupSettingDefault>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/settings/defaults/${encodeURIComponent(key)}`, { value });
+  clearGroupSettingDefault = (groupId: string, key: string) => this.call<GroupSettingDefault>('DELETE', `/v1/groups/${encodeURIComponent(groupId)}/settings/defaults/${encodeURIComponent(key)}`);
   mySettings = (groupId: string) => this.call<{ settings: MySetting[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/me/settings`);
   pushKey = () => this.call<components['schemas']['PushKey']>('GET', '/v1/push/key');
   subscribePush = (body: components['schemas']['PushSubscription']) => this.call<void>('PUT', '/v1/push/subscription', body);

@@ -34,3 +34,18 @@ export function everyDateStart(occurrence: string, time: string): string {
   if (!occurrence || occurrence.length < 10 || !/^\d\d:\d\d$/.test(time)) return '';
   return `${occurrence.slice(0, 10)}T${time}:00`;
 }
+
+/** One person's day in plain words from their busy stretches: "busy 5:00 PM to 7:00 PM, 9:00 PM to 10:00 PM" or "free all day". Never says with what. */
+export function busyText(busy: { start: string; end: string }[]): string {
+  if (busy.length === 0) return 'free all day';
+  const t = (v: string) => new Date(v).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return 'busy ' + busy.map((b) => `${t(b.start)} to ${t(b.end)}`).join(', ');
+}
+
+/** The whole local day of a wall-clock start, as the two instants to ask about. */
+export function dayWindow(start: string): { from: string; to: string } {
+  const d = new Date(start.length === 10 ? `${start}T00:00:00` : start);
+  const from = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const to = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+  return { from: from.toISOString(), to: to.toISOString() };
+}

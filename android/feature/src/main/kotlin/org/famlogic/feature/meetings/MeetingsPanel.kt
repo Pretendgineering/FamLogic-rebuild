@@ -124,7 +124,7 @@ private fun Meeting(model: MeetingsModel, s: org.famlogic.core.meetings.Meetings
             FamField("Notes", s.notes, model::typeNotes, singleLine = false)
             if (run && !ended && s.notes != item.notes) FamButton("Save notes", model::saveNotes, kind = ButtonKind.Secondary, enabled = !s.busy)
         }
-        FamText("Jobs", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Jobs", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         if (item.jobs.isEmpty()) FamText("No jobs for this topic.", style = FamTextStyle.Hint, color = c.muted)
         for (j in item.jobs) {
             FamText(j.text + ": " + (if (j.assignee.isNotEmpty()) s.nameOf(j.assignee) else "open") + if (j.task) " (task made)" else "")
@@ -146,7 +146,7 @@ private fun Meeting(model: MeetingsModel, s: org.famlogic.core.meetings.Meetings
         }
     }
     if (ended) {
-        FamText("Minutes", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Minutes", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         FamText(m.minutes.ifEmpty { "No minutes were written." })
     } else if (run && m.state == Meeting.State.running) {
         FamField("Minutes", s.minutes, model::typeMinutes, singleLine = false)

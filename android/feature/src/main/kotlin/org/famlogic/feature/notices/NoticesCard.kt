@@ -34,13 +34,13 @@ fun NoticesCard(model: NoticesModel, groupName: String) {
     val s by model.state.collectAsState()
     val c = Fam.colors
     Column(verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
-        FamText("Notifications in $groupName", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Notifications in $groupName", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
         if (s.loading) { FamSkeleton(4); return@Column }
         if (s.settings["notice.mode"] == null) return@Column
         val busy = s.busy
         FamText(NoticeWords.own(groupName), style = FamTextStyle.Hint, color = c.muted)
-        FamText(NoticeWords.URGENT)
+        FamBanner(BannerKind.Info, NoticeWords.URGENT)
         LocalDeviceAlerts.current?.let { DeviceAlertsBlock(it) }
         LocalDeviceLocation.current?.let { DeviceLocationBlock(it) }
 

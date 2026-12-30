@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.io.File
@@ -86,7 +87,7 @@ class BillsSubscriptionsTest {
     @Test fun billsShowWhatIsDueWhatWasPaidAndWhatIsLate() {
         val s = suite()
         rule.setContent { FamTheme(UiPrefs()) { LedgerCard(s) } }
-        rule.onNodeWithText("Bills").performClick()
+        rule.onNodeWithText("Bills").performScrollTo().performClick()
         rule.onNodeWithText("Rent, Part paid").assertExists()
         rule.onNodeWithText("2026-12-28, Cedar Lane Homes: 1,200.00 USD, 400.00 USD paid, 800.00 USD to go").assertExists()
         rule.onNodeWithText("Paid 400.00 USD on 2026-12-20: First half").assertExists()
@@ -99,7 +100,7 @@ class BillsSubscriptionsTest {
         val b = FakeBills()
         val s = suite(bills = b)
         rule.setContent { FamTheme(UiPrefs()) { LedgerCard(s) } }
-        rule.onNodeWithText("Bills").performClick()
+        rule.onNodeWithText("Bills").performScrollTo().performClick()
         rule.onNodeWithText("Pay Rent, 2026-12-28").performClick()
         rule.onNodeWithContentDescription("Amount in USD").performTextReplacement("800.00")
         rule.onNodeWithText("In Cedar checking").performClick()
@@ -112,7 +113,7 @@ class BillsSubscriptionsTest {
         val b = FakeBills()
         val s = suite(bills = b)
         rule.setContent { FamTheme(UiPrefs()) { LedgerCard(s) } }
-        rule.onNodeWithText("Bills").performClick()
+        rule.onNodeWithText("Bills").performScrollTo().performClick()
         rule.onNodeWithText("Skip Water, 2026-12-15").performClick()
         rule.onNodeWithText("Dispute Rent, 2026-12-28").performClick()
         rule.onNodeWithText("Remove the 400.00 USD payment on 2026-12-20").performClick()
@@ -123,7 +124,7 @@ class BillsSubscriptionsTest {
         val b = FakeBills()
         val s = suite(bills = b)
         rule.setContent { FamTheme(UiPrefs()) { LedgerCard(s) } }
-        rule.onNodeWithText("Bills").performClick()
+        rule.onNodeWithText("Bills").performScrollTo().performClick()
         rule.onNodeWithText("Add a bill").performClick()
         rule.onNodeWithContentDescription("Bill name").performTextReplacement("Internet")
         rule.onNodeWithContentDescription("Amount in USD").performTextReplacement("59.9")
@@ -139,7 +140,7 @@ class BillsSubscriptionsTest {
     @Test fun theFamilysBillsSayPlainlyWhenThePersonMayNotSeeThem() {
         val s = suite(family = FakeBills(refuse = true))
         rule.setContent { FamTheme(UiPrefs()) { LedgerCard(s) } }
-        rule.onNodeWithText("Bills").performClick()
+        rule.onNodeWithText("Bills").performScrollTo().performClick()
         rule.onNodeWithText("The family's").performClick()
         rule.onNodeWithText("The family's bills are not available to you. A Group Admin can change who sees them.").assertExists()
         shot("family-bills-refused-phone")
@@ -148,7 +149,7 @@ class BillsSubscriptionsTest {
     @Test fun subscriptionsShowTheYearlyCostPerCurrencyAndFlags() {
         val s = suite()
         rule.setContent { FamTheme(UiPrefs()) { LedgerCard(s) } }
-        rule.onNodeWithText("Subscriptions").performClick()
+        rule.onNodeWithText("Subscriptions").performScrollTo().performClick()
         rule.onNodeWithText("Lake Music, Keep").assertExists()
         rule.onNodeWithText("Every month, 9.99 USD, next renewal 2027-01-05").assertExists()
         rule.onNodeWithText("119.88 USD a year").assertExists()
@@ -161,7 +162,7 @@ class BillsSubscriptionsTest {
         val sub = FakeSubs()
         val s = suite(subs = sub)
         rule.setContent { FamTheme(UiPrefs()) { LedgerCard(s) } }
-        rule.onNodeWithText("Subscriptions").performClick()
+        rule.onNodeWithText("Subscriptions").performScrollTo().performClick()
         rule.onNodeWithText("Add a subscription").performClick()
         rule.onNodeWithContentDescription("Subscription name").performTextReplacement("Cedar Video")
         rule.onNodeWithContentDescription("Price in USD").performTextReplacement("12.99")

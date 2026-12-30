@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.io.File
@@ -44,7 +45,7 @@ class HealthPicturesTest {
         val prefs = UiPrefs(scheme = if (dark) SchemePref.Dark else SchemePref.Light)
         rule.setContent { FamTheme(prefs) { Column(Modifier.background(Fam.colors.bg).padding(16.dp)) { HealthCard(m) } } }
         rule.waitForIdle()
-        if (tab != null) { rule.onNodeWithText(tab).performClick(); rule.waitForIdle() }
+        if (tab != null) { rule.onNodeWithText(tab).performScrollTo().performClick(); rule.waitForIdle() }
         more()
         rule.onRoot().captureRoboImage(File(dir, "health-$name-${if (dark) "dark" else "phone"}.png").path)
     }

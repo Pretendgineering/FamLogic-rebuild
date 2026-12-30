@@ -47,7 +47,7 @@ fun SafetyCard(model: SafetyModel, location: org.famlogic.feature.map.PhoneLocat
     val c = Fam.colors
     val others = model.others(s)
     Column(verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
-        FamText("Safety", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Safety", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
         if (s.note.isNotEmpty()) FamBanner(BannerKind.Info, s.note)
         if (!s.loaded) { FamSkeleton(lines = 3); return@Column }
@@ -120,7 +120,7 @@ fun SafetyCard(model: SafetyModel, location: org.famlogic.feature.map.PhoneLocat
             FamText(SafetyWords.planLine(p), style = FamTextStyle.Hint, color = c.muted)
             if (p.setById == model.me) FamButton("Remove ${p.label}", { model.removePlan(p.id) }, kind = ButtonKind.Secondary, busy = s.busy == "rm${p.id}", enabled = s.busy.isEmpty() || s.busy == "rm${p.id}")
         }
-        FamText("Add an arrival window", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Add an arrival window", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         FamField("Name", s.label, model::label)
         FamText("For", style = FamTextStyle.Hint, color = c.muted)
         org.famlogic.core.ui.FamChoiceRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {

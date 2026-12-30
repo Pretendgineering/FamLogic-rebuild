@@ -49,7 +49,7 @@ fun BudgetsPanel(budgets: BudgetsModel, ledger: LedgerModel) {
             val currencies = l.accounts.map { it.currency }.distinct()
             if (currencies.isEmpty()) FamText("Add an account first; a budget is in the currency of your accounts.", color = c.muted)
             else FamButton("Add a budget", { budgets.start(currencies.first()) }, kind = ButtonKind.Secondary)
-            if (s.budgets.isEmpty()) FamText("No budgets yet", color = c.muted)
+            if (s.budgets.isEmpty()) FamText("No budgets yet.", color = c.muted)
             FamChoiceRow { for (b in s.budgets) FamChoice(b.name + if (b.archived) " (archived)" else "", s.selectedId == b.id, { budgets.select(b.id) }) }
             val b = s.selected
             val r = s.report

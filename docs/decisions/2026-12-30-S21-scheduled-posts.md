@@ -1,0 +1,1 @@
+| 2026-12-30 | A Feed post can be scheduled for a future time within a year; until then only its author sees it and it takes no comments or reactions, and it must expire after it goes out. Visibility is worked out when it is read, so nothing runs at publish time and no one is notified yet. Proposed; Taylor has not confirmed. | [S21 task 24](status/S21-feed-board.md) |
