@@ -47,6 +47,17 @@ fi
 if [ -s "$tmp/added" ]; then
   top="$(tail -1 "$tmp/main" | sed 's/_.*//')"
   echo "main's highest migration is $top; this pull request adds: $(tr '\n' ' ' <"$tmp/added")"
+  # A database that already has main's newest migration refuses an older, unapplied number ("numbered out of
+  # order"), so every migration this pull request adds must sort after main's newest.
+  early=""
+  while read -r f; do
+    [ "${f%%_*}" \> "$top" ] || early="$early\n  $f"
+  done <"$tmp/added"
+  if [ -n "$early" ]; then
+    printf "migration numbered before main's newest ($top):$early\n"
+    echo "Rename it with a newer stamp (tools/ops/new-migration.sh), push, and let checks run again."
+    exit 1
+  fi
 fi
 # Main's own numbers must be unique too (someone else's merge can have broken it). A pull request that fixes
 # it, by renaming or removing one of the clashing files, is let through.
