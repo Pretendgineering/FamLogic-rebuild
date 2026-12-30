@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import org.famlogic.core.pantry.PantryForm
@@ -31,9 +32,14 @@ import org.famlogic.core.ui.FamTextStyle
 /** The pantry, as on the web: what is on hand, with dated changes and a reason; only a confirmed purchase adds what was bought. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PantryCard(model: PantryModel) {
+fun PantryCard(model: PantryModel, stores: org.famlogic.core.stores.StoresModel? = null) {
     val s by model.state.collectAsState()
     val c = Fam.colors
+    var storing by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (storing && stores != null) {
+        org.famlogic.feature.stores.StoresCard(stores, onClose = { storing = false })
+        return
+    }
     FamCard(title = "Pantry") {
         if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
         val f = s.form
@@ -86,6 +92,7 @@ fun PantryCard(model: PantryModel) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
                     FamButton("Record a purchase", { model.startBuy() }, kind = ButtonKind.Secondary)
                     FamButton("Add a stock item", { model.startAdd() }, kind = ButtonKind.Secondary)
+                    if (stores != null) FamButton("Stores and aisles", { storing = true }, kind = ButtonKind.Secondary)
                 }
                 FamText("Remind me when food is due", weight = FontWeight.SemiBold)
                 org.famlogic.core.ui.FamChoiceRow {

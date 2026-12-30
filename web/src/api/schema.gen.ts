@@ -13490,6 +13490,8 @@ export interface components {
              * @enum {string}
              */
             deletionState: "" | "requested" | "recovering";
+            /** @description The role preset I am in (such as younger_child). Clients use it only to choose a starting look, such as picture icons for a younger child; it grants nothing. */
+            preset?: string;
         };
         HomeItem: {
             /** @description The tile instance, stable across moves. The same tile may appear more than once. */

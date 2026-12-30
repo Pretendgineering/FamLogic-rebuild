@@ -5394,6 +5394,8 @@ How famlogic-prototype 0.99.19 behaves here, in plain words, and what v1.0 does 
 | Where each app sits (home row, drawer, hidden) is kept on the server and set by a grown-up, or on the device with the parent PIN. | **Keep** |  |
 | Picture icons for people who can't read yet, on by default for younger children; an easier-to-use option for grandparents. | **Keep** | Easy Viewing. |
 
+**Built in S25 task 17 (Proposed engineering choice):** a member's role preset comes with their membership (`preset` on the group list). A younger child starts with Easy Viewing (picture icons, bigger type) on the web and on Android, until they choose a view of their own; their choice is kept separately and always wins, and a change of preset moves a look that was never chosen. A grandparent keeps the easier-to-use view as an option, not a default. It changes only the look, never what anyone may do.
+
 #### Features
 
 - [ ] Separate Standard and Easy Viewing personal layouts from the shared Display surface. Both personal navbars have Apps. Offer an Apps tile and approved individual app or folder tiles.

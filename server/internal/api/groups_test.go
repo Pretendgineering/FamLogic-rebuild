@@ -68,6 +68,10 @@ func TestGroupsCreateListSwitch(t *testing.T) {
 	if len(l.Groups) != 1 {
 		t.Fatalf("Jules should see 1 group, got %d", len(l.Groups))
 	}
+	// The role preset comes with the membership so a client can choose a starting look.
+	if l.Groups[0].Preset == nil || *l.Groups[0].Preset != "adult" {
+		t.Fatalf("the creator is an adult preset: %+v", l.Groups[0].Preset)
+	}
 	_ = json.Unmarshal(do(h, "GET", "/v1/groups", tok["Robin"], nil).Body.Bytes(), &l)
 	if len(l.Groups) != 0 {
 		t.Fatal("Robin must not see Cedar")

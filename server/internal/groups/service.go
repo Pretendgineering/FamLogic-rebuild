@@ -40,6 +40,8 @@ type Summary struct {
 	DeletionState string
 	// Suspended is true while an admin has suspended this membership.
 	Suspended bool
+	// Preset is the member's role preset id. It only picks a starting look.
+	Preset string
 }
 
 // Create makes a group for an account that holds "create groups", and makes
@@ -77,7 +79,8 @@ func (s *Service) Create(ctx context.Context, accountID, groupName, displayName 
 
 const summarySQL = `SELECT g.id, g.name, m.id, m.display_name, m.is_group_admin, g.archived_at IS NOT NULL,
 	CASE WHEN g.deleted_at IS NOT NULL THEN 'recovering' WHEN g.deletion_requested_at IS NOT NULL THEN 'requested' ELSE '' END,
-	(m.suspended_at IS NOT NULL AND (m.suspended_until IS NULL OR m.suspended_until > ?))
+	(m.suspended_at IS NOT NULL AND (m.suspended_until IS NULL OR m.suspended_until > ?)),
+	COALESCE(m.preset, '')
 	FROM memberships m JOIN groups g ON g.id = m.group_id
 	WHERE m.account_id = ? AND m.removed_at IS NULL`
 
@@ -91,7 +94,7 @@ func (s *Service) List(ctx context.Context, accountID string) ([]Summary, error)
 	out := []Summary{}
 	for rows.Next() {
 		var x Summary
-		if err := rows.Scan(&x.GroupID, &x.GroupName, &x.MembershipID, &x.DisplayName, &x.IsGroupAdmin, &x.Archived, &x.DeletionState, &x.Suspended); err != nil {
+		if err := rows.Scan(&x.GroupID, &x.GroupName, &x.MembershipID, &x.DisplayName, &x.IsGroupAdmin, &x.Archived, &x.DeletionState, &x.Suspended, &x.Preset); err != nil {
 			return nil, err
 		}
 		out = append(out, x)
@@ -105,7 +108,7 @@ func (s *Service) List(ctx context.Context, accountID string) ([]Summary, error)
 func (s *Service) Switch(ctx context.Context, accountID, groupID string) (Summary, error) {
 	var x Summary
 	err := s.DB.QueryRowContext(ctx, summarySQL+` AND g.id = ?`, stamp(s.Now()), accountID, groupID).
-		Scan(&x.GroupID, &x.GroupName, &x.MembershipID, &x.DisplayName, &x.IsGroupAdmin, &x.Archived, &x.DeletionState, &x.Suspended)
+		Scan(&x.GroupID, &x.GroupName, &x.MembershipID, &x.DisplayName, &x.IsGroupAdmin, &x.Archived, &x.DeletionState, &x.Suspended, &x.Preset)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Summary{}, ErrNotFound
 	}

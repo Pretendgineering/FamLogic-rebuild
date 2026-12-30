@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -28,6 +31,8 @@ import org.famlogic.core.ui.FamChoiceRow
 import org.famlogic.core.ui.FamDateTimeField
 import org.famlogic.core.ui.FamField
 import org.famlogic.core.ui.FamSkeleton
+import org.famlogic.core.ui.FamTabs
+import org.famlogic.core.ui.NavItem
 import org.famlogic.core.ui.FamText
 import org.famlogic.core.ui.FamTextStyle
 
@@ -35,6 +40,27 @@ import org.famlogic.core.ui.FamTextStyle
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HealthCard(model: HealthModel) {
+    var tab by rememberSaveable { mutableStateOf("log") }
+    Column(verticalArrangement = Arrangement.spacedBy(Fam.space(3))) {
+        // Seven parts do not fit one row on a phone without cutting their names, so they sit in three short rows.
+        for (row in listOf(listOf("log" to "Log", "trends" to "Trends", "medicines" to "Medicines"), listOf("conditions" to "Conditions", "visits" to "Visit notes"), listOf("illness" to "Illness", "care" to "Who can read"))) {
+            FamTabs(row.map { NavItem(it.first, it.second, emptyList()) }, tab, { tab = it })
+        }
+        when (tab) {
+            "trends" -> TrendsTab(model)
+            "medicines" -> MedicinesTab(model.medicines)
+            "conditions" -> ConditionsTab(model.conditions)
+            "visits" -> VisitNotes(model.visits)
+            "illness" -> IllnessEpisodes(model.illness)
+            "care" -> CareTab(model.care)
+            else -> LogTab(model)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LogTab(model: HealthModel) {
     val s by model.state.collectAsState()
     val c = Fam.colors
     Column(verticalArrangement = Arrangement.spacedBy(Fam.space(3))) {

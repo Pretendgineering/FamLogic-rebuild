@@ -18,6 +18,13 @@ interface DeviceSettings : PrefsStore {
     var calendarRoutines: Boolean
         get() = false
         set(_) {}
+    /**
+     * The view a role preset starts with ("easy" for a younger child). It is kept apart from the person's own
+     * choice, which always wins, so picture icons start on for a younger child and stay changeable.
+     */
+    var startMode: String?
+        get() = null
+        set(_) {}
     /** Driver card lines kept for reading with no signal (text; see SettingsHeldCards). */
     var heldCards: String?
         get() = null
@@ -31,8 +38,10 @@ class InMemoryDeviceSettings(
     override var heldCards: String? = null,
     override var calendarHints: Boolean = true,
     override var calendarRoutines: Boolean = false,
+    override var startMode: String? = null,
     private var prefs: UiPrefs = UiPrefs(),
 ) : DeviceSettings {
-    override fun load() = prefs
-    override fun save(prefs: UiPrefs) { this.prefs = prefs }
+    private var chosen = false
+    override fun load() = if (chosen) prefs else prefs.copy(mode = org.famlogic.core.ui.UiMode.from(startMode))
+    override fun save(prefs: UiPrefs) { this.prefs = prefs; chosen = true }
 }

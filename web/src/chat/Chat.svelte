@@ -9,6 +9,7 @@
   import Banner from '../ui/Banner.svelte';
   import Button from '../ui/Button.svelte';
   import Card from '../ui/Card.svelte';
+  import Dialog from '../ui/Dialog.svelte';
   import { clock, isVoice, maxVoiceSeconds, voiceExplainer, repeatChoices, repeatExplainer, repeatLabel, addPeopleExplainer, attachmentExplainer, settingsExplainer, windowLabel, attachmentLimit, canDeleteForEveryoneNow, canEditNow, conversationName, deleteForEveryoneWarning, deleteForMeWarning, deletedPlaceholder, noReviewerLine, reactionChoices, reportExplainer, reportStateLine, sealedStatement, isoToLocal, scheduleExplainer, scheduledStateLine, sentAt, sizeLabel, whenToIso, supervisedLine, unreadLabel } from './words';
 
   let { api, group, refresh = 0 }: { api: Api; group: GroupMembership; refresh?: number } = $props();
@@ -307,13 +308,31 @@
       if (recUrl) URL.revokeObjectURL(recUrl);
       recUrl = '';
     }, '');
+  let newOpen = $state(false);
+  // The extra controls open themselves when something is in them, and otherwise stay as the person left them.
+  let moreOpen = $state(false);
+  let howOpen = $state(false);
+  // Each message shows its reactions, edit, delete, pin and report only when asked, so the thread reads as a thread.
+  let openMsg = $state('');
+  $effect(() => {
+    if (asking || later !== '' || picked.length > 0 || recording) moreOpen = true;
+  });
+  let logEl = $state<HTMLElement | null>(null);
+  // The newest message is the one in view, as in any chat.
+  $effect(() => {
+    void messages.length;
+    void openId;
+    if (logEl) logEl.scrollTop = logEl.scrollHeight;
+  });
   const start = () =>
     act('start', async () => {
       const c = await api.startChat(group.groupId, withIds, title.trim());
       openId = c.id;
       withIds = [];
       title = '';
-    }, 'Started.');
+    }, 'Started.').then(() => {
+      if (!error) newOpen = false;
+    });
   const supervisedNow = (id: string) => (sup?.mine ?? []).some((i) => i.supervised.membershipId === id && i.endAt === '');
 </script>
 
@@ -338,20 +357,12 @@
         {/each}
       </ul>
     </nav>
-    <p class="quiet">{sealedStatement}</p>
-  </div>
-</Card>
-
-<Card title="Start a conversation">
-  <div class="stack">
-    <fieldset>
-      <legend>Who to talk with</legend>
-      {#each others as m (m.membershipId)}
-        <label class="check"><input type="checkbox" checked={withIds.includes(m.membershipId)} onchange={(e) => (withIds = e.currentTarget.checked ? [...withIds, m.membershipId] : withIds.filter((x) => x !== m.membershipId))} /> {m.displayName}</label>
-      {/each}
-    </fieldset>
-    {#if withIds.length > 1}<label class="f">Name for the conversation <input bind:value={title} maxlength="60" /></label>{/if}
-    <div class="acts"><Button busy={busy === 'start'} onclick={() => void start()}>Start</Button></div>
+    <div class="acts"><Button variant="secondary" onclick={() => { newOpen = true; error = ''; }}>New conversation</Button></div>
+    <div class="how">
+      <p class="quiet">Messages are sealed on the server, not end-to-end encrypted.</p>
+      <Button variant="link" onclick={() => (howOpen = !howOpen)}>{howOpen ? 'Hide how messages are kept' : 'How messages are kept'}</Button>
+      {#if howOpen}<p class="quiet">{sealedStatement}</p>{/if}
+    </div>
   </div>
 </Card>
   </div>
@@ -395,6 +406,7 @@
           </ul>
         </section>
       {/if}
+      <div class="scroll" bind:this={logEl}>
       <ul class="plain log" aria-label="Messages">
         {#each messages as m (m.id)}
           <li class={m.kind === 'system' ? 'system' : m.mine ? 'mine' : ''}>
@@ -411,6 +423,11 @@
                 </span>
               {/if}
               {#if !current.viaSupervision}
+                <span class="acts tight">
+                  <Button variant="link" onclick={() => (openMsg = openMsg === m.id ? '' : m.id)}>{openMsg === m.id ? 'Hide options' : 'Options'}<span class="sr"> for the message from {m.mine ? 'you' : m.sender}</span></Button>
+                </span>
+              {/if}
+              {#if !current.viaSupervision && openMsg === m.id}
                 <span class="acts tight">
                   {#each reactionChoices as c (c.emoji)}
                     <button type="button" class="chip" aria-label={`React with ${c.label}`} onclick={() => void react(m, c.emoji)}>{c.emoji}</button>
@@ -487,8 +504,16 @@
           </li>
         {/each}
       </ul>
+      </div>
       {#if !current.viaSupervision}
-        <label class="f">Message <textarea rows="2" maxlength="4000" bind:value={text}></textarea></label>
+        <div class="composer">
+          <div class="line">
+            <label class="f grow">Message <textarea rows="1" maxlength="4000" bind:value={text}></textarea></label>
+            <div class="acts"><Button busy={busy === 'send'} disabled={text.trim() === '' && picked.length === 0} onclick={() => void send()}>Send</Button></div>
+          </div>
+          <div class="more">
+            <Button variant="secondary" onclick={() => (moreOpen = !moreOpen)}>{moreOpen ? 'Hide attach, record and schedule' : 'Attach, record, poll or schedule'}</Button>
+            {#if moreOpen}
         <label class="f">Add pictures or PDFs <input type="file" multiple accept="image/jpeg,image/png,image/gif,image/webp,application/pdf" onchange={(e) => { picked = Array.from(e.currentTarget.files ?? []).slice(0, attachmentLimit); }} /></label>
         <p class="quiet">{attachmentExplainer}</p>
         {#if canRecord}
@@ -543,7 +568,9 @@
         <div class="acts">
           {#if later}<Button busy={busy === 'schedule'} disabled={text.trim() === '' && picked.length === 0} onclick={() => void schedule()}>Schedule</Button>{/if}
         </div>
-        <div class="acts"><Button busy={busy === 'send'} disabled={text.trim() === '' && picked.length === 0} onclick={() => void send()}>Send</Button></div>
+            {/if}
+          </div>
+        </div>
       {/if}
     </div>
   </Card>
@@ -596,6 +623,23 @@
 {/if}
   </div>
 </div>
+
+{#if newOpen}
+  <Dialog open={true} title="New conversation" onclose={() => (newOpen = false)}>
+    {#if error}<Banner kind="error">{error}</Banner>{/if}
+    <fieldset>
+      <legend>Who to talk with</legend>
+      {#each others as m (m.membershipId)}
+        <label class="check"><input type="checkbox" checked={withIds.includes(m.membershipId)} onchange={(e) => (withIds = e.currentTarget.checked ? [...withIds, m.membershipId] : withIds.filter((x) => x !== m.membershipId))} /> {m.displayName}</label>
+      {/each}
+    </fieldset>
+    {#if withIds.length > 1}<label class="f">Name for the conversation <input bind:value={title} maxlength="60" /></label>{/if}
+    {#snippet actions()}
+      <Button busy={busy === 'start'} disabled={withIds.length === 0} onclick={() => void start()}>Start</Button>
+      <Button variant="secondary" onclick={() => (newOpen = false)}>Cancel</Button>
+    {/snippet}
+  </Dialog>
+{/if}
 
 {#if canModerate}
   <Card title="Reported messages">
@@ -706,6 +750,14 @@
   .conv { min-height: var(--control-min); width: 100%; text-align: start; font: inherit; border: 0; border-radius: var(--r-field); background: var(--c-surface-2); color: var(--c-text); padding: var(--s2) var(--s3); cursor: pointer; }
   .conv[aria-current='true'] { background: var(--c-accent-soft); font-weight: bold; }
   /* Messages are rounded bubbles: mine in the soft accent, others on the soft fill. */
+  /* The thread scrolls inside its card and the composer stays under it, like the chat people know. */
+  .scroll { max-height: min(60vh, 36rem); overflow-y: auto; padding-inline-end: var(--s1); }
+  .composer { position: sticky; bottom: 0; background: var(--c-surface); padding-top: var(--s2); border-top: 1px solid var(--c-line); display: grid; gap: var(--s2); }
+  .line { display: flex; gap: var(--s2); align-items: end; }
+  .line .grow { flex: 1 1 auto; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .more, .how { display: grid; gap: var(--s2); justify-items: start; }
+  .more > :global(*), .how > :global(*) { max-width: 100%; }
   .log { display: grid; gap: var(--s2); }
   .log li { padding: var(--s2) var(--s3); overflow-wrap: anywhere; background: var(--c-surface-2); border-radius: var(--r-card); max-width: 85%; justify-self: start; }
   .log li.mine { background: var(--c-accent-soft); justify-self: end; }
