@@ -7342,6 +7342,9 @@ type ChatScheduleNew struct {
 	// AttachmentIds Files uploaded for chat (up to 5) to send with it. The file kinds the sender may send are checked again when it goes out. A repeating message cannot carry files.
 	AttachmentIds *[]string `json:"attachmentIds,omitempty"`
 
+	// ChangeId Optional, used when scheduling. A repeat with the same id from the same person returns the first scheduled message and schedules nothing more.
+	ChangeId *string `json:"changeId,omitempty"`
+
 	// ConversationId Needed when scheduling, ignored when changing.
 	ConversationId *string `json:"conversationId,omitempty"`
 
@@ -7386,6 +7389,9 @@ type ChatScheduledList struct {
 type ChatSend struct {
 	// AttachmentIds Files uploaded first with the purpose chat. Pictures are cleaned of location and camera details on upload.
 	AttachmentIds *[]string `json:"attachmentIds,omitempty"`
+
+	// ChangeId Optional. An id the sender makes for this send. A repeat from the same person with the same id returns the first message and posts nothing, so a queued send can be tried again safely. A 409 means the first is still being made; try again shortly.
+	ChangeId *string `json:"changeId,omitempty"`
 
 	// Text May be empty when files are sent.
 	Text string `json:"text"`

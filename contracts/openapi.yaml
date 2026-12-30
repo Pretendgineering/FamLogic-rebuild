@@ -45341,6 +45341,7 @@ components:
       properties:
         text: {type: string, description: "May be empty when files are sent."}
         attachmentIds: {type: array, maxItems: 5, items: {type: string}, description: "Files uploaded first with the purpose chat. Pictures are cleaned of location and camera details on upload."}
+        changeId: {type: string, maxLength: 100, description: "Optional. An id the sender makes for this send. A repeat from the same person with the same id returns the first message and posts nothing, so a queued send can be tried again safely. A 409 means the first is still being made; try again shortly."}
     ChatAttachment:
       type: object
       required: [id, name, contentType, size]
@@ -45560,6 +45561,7 @@ components:
         attachmentIds: {type: array, items: {type: string}, description: "Files uploaded for chat (up to 5) to send with it. The file kinds the sender may send are checked again when it goes out. A repeating message cannot carry files."}
         repeat: {type: string, description: "daily, weekly or monthly, or leave out to send once. A monthly message sent on the 31st goes on the last day of shorter months."}
         repeatUntil: {type: string, description: "RFC 3339. When a repeating message stops. At most a year ahead, and a year if left out."}
+        changeId: {type: string, maxLength: 100, description: "Optional, used when scheduling. A repeat with the same id from the same person returns the first scheduled message and schedules nothing more."}
     ChatScheduled:
       type: object
       required: [id, conversationId, text, sendAt, state]
@@ -45568,7 +45570,7 @@ components:
         conversationId: {type: string}
         text: {type: string}
         sendAt: {type: string}
-        state: {type: string, description: "pending, held (waiting for the sender to look at it) or failed."}
+        state: {type: string, description: "pending, held (waiting for the sender to look at it) or failed. A repeat of a send that has already gone out answers sent."}
         reason: {type: string, description: "Why it is held or failed, in plain words."}
         repeat: {type: string, description: "daily, weekly or monthly when it repeats."}
         repeatUntil: {type: string}
