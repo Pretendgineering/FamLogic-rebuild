@@ -5,6 +5,7 @@
   import { Api, ApiError, type ChatConversation, type ChatMessage, type ChatPin, type ChatReport, type ChatScheduled, type ChatReview, type ChatSupervision, type GroupMembership, type Member } from '../api/client';
   import Polls from '../polls/Polls.svelte';
   import { newChangeId } from '../lib/ids';
+  import AddToAlbum from './AddToAlbum.svelte';
   import QuickAdd from '../quickadd/QuickAdd.svelte';
   import Banner from '../ui/Banner.svelte';
   import Button from '../ui/Button.svelte';
@@ -42,6 +43,7 @@
   let sup = $state<ChatSupervision | null>(null);
   let contactWho = $state('');
   let contactWith = $state('');
+  let toAlbum = $state<{ messageId: string; fileId: string; name: string } | null>(null);
   let busy = $state('');
   let editing = $state('');
   let editText = $state('');
@@ -455,7 +457,10 @@
                         {/if}
                       </li>
                     {:else}
-                      <li><Button variant="secondary" busy={busy === `f${at.id}`} onclick={() => void openFile(m.id, at)}>Open {at.name || 'file'} ({sizeLabel(at.size)})</Button></li>
+                      <li>
+                        <Button variant="secondary" busy={busy === `f${at.id}`} onclick={() => void openFile(m.id, at)}>Open {at.name || 'file'} ({sizeLabel(at.size)})</Button>
+                        {#if m.mine && at.contentType.startsWith('image/')}<Button variant="secondary" onclick={() => (toAlbum = { messageId: m.id, fileId: at.id, name: at.name })}>Add {at.name || 'this picture'} to an album</Button>{/if}
+                      </li>
                     {/if}
                   {/each}
                 </ul>
@@ -736,6 +741,10 @@
 {/if}
 
 <QuickAdd {api} groupId={group.groupId} open={makeOpen} initial={makeText} title="Make a task or event" onclose={() => (makeOpen = false)} onsaved={(t) => { makeOpen = false; note = t; }} />
+
+{#if toAlbum}
+  <AddToAlbum {api} groupId={group.groupId} groupName={group.groupName} messageId={toAlbum.messageId} fileId={toAlbum.fileId} name={toAlbum.name} onclose={() => (toAlbum = null)} />
+{/if}
 
 <style>
   .two { display: grid; gap: var(--s3); align-items: start; }
