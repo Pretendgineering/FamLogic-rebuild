@@ -117,3 +117,7 @@ Things only Taylor can set up, outside the repository:
 - [ ] Keep `FAMLOGIC_KEY*` signing secrets out of this repository until the release is approved.
 - [ ] When a second builder (Codex) is added: give it its own GitHub identity or token, limited to this repository, with permission to push branches and open pull requests, and nothing more. No admin rights, no access to secrets.
 - [ ] Only if a project manager agent is added later: give it the right to create and label issues, and point it at this page.
+
+## Permission matrix (IDEA-402)
+
+`server/cmd/famlogic/permissions_test.go` runs the real server and asks every gated route as a Group Admin, each starting preset, a member with an override, a suspended member, someone in another group and someone not signed in. A new module or action needs its capabilities and a row there: put its list route in `gated` (with the presets that may view it in `wantView`, written by hand), or give the area a reason in `notCovered`. The test fails for a catalog area that is neither. Changing a starting preset means changing `wantView` in the same pull request, on purpose.
