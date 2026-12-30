@@ -19835,6 +19835,11 @@ export interface components {
             usage?: {
                 [key: string]: number;
             };
+            /**
+             * Format: date-time
+             * @description Look at another moment instead of now ("What does Sam see?"). It records no usage and changes nothing.
+             */
+            at?: string;
         };
         LauncherEvaluation: {
             device: components["schemas"]["LauncherDevice"];
