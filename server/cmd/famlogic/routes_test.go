@@ -130,7 +130,7 @@ func TestContractAndServerRoutesAgree(t *testing.T) {
 	base := fmt.Sprintf("http://127.0.0.1:%d", port)
 	deadline := time.Now().Add(60 * time.Second)
 	for {
-		resp, err := http.Get(base + "/healthz")
+		resp, err := quick.Get(base + "/healthz")
 		if err == nil {
 			resp.Body.Close()
 			break
