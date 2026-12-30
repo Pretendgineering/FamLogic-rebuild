@@ -9557,6 +9557,15 @@ type FeedSettings struct {
 
 	// Options The windows a group may choose, in days.
 	Options []int `json:"options"`
+
+	// PostDays How many days posts are kept before they are removed; 0 keeps them for good, which is the default.
+	PostDays *int `json:"postDays,omitempty"`
+
+	// PostOptions The periods a group may choose for postDays, in days; 0 is Keep.
+	PostOptions *[]int `json:"postOptions,omitempty"`
+
+	// PostRemovalsFrom When removal may begin after a change that removes more. Present only while a change is waiting out its week or in force.
+	PostRemovalsFrom *time.Time `json:"postRemovalsFrom,omitempty"`
 }
 
 // FillMealCooksRequest defines model for FillMealCooksRequest.
@@ -14532,6 +14541,9 @@ type SetFeedSettingsRequest struct {
 
 	// KindDays Replaces the windows of individual kinds when sent (event, notice or task; 0 or left out follows activityDays). Left unsent, they stay as they are.
 	KindDays *map[string]int `json:"kindDays,omitempty"`
+
+	// PostDays How long posts are kept: 0 for Keep, or 30, 90, 180 or 365 days. Left unsent, it stays as it is. A change that removes more takes effect a week later.
+	PostDays *int `json:"postDays,omitempty"`
 }
 
 // SetFrigateRequest defines model for SetFrigateRequest.
@@ -14635,6 +14647,12 @@ type SetScreenPinRequestStyle string
 type SetShopStoreItemRequest struct {
 	Aisle string `json:"aisle"`
 	Name  string `json:"name"`
+}
+
+// SetStarGoalRequest defines model for SetStarGoalRequest.
+type SetStarGoalRequest struct {
+	Earmark *bool  `json:"earmark,omitempty"`
+	ItemId  string `json:"itemId"`
 }
 
 // SetSuspensionRequest defines model for SetSuspensionRequest.
@@ -14760,6 +14778,22 @@ type SnoozeReminderRequest struct {
 
 	// Until When it comes back; with a placeId, the latest it waits for the person to arrive.
 	Until time.Time `json:"until"`
+}
+
+// StarGoal defines model for StarGoal.
+type StarGoal struct {
+	Cost    int    `json:"cost"`
+	Earmark bool   `json:"earmark"`
+	ItemId  string `json:"itemId"`
+	Percent int    `json:"percent"`
+	Reached bool   `json:"reached"`
+
+	// Saved My balance counted toward it, never more than the cost.
+	Saved int `json:"saved"`
+
+	// Set False when I have no goal; the other fields are then empty.
+	Set   bool   `json:"set"`
+	Title string `json:"title"`
 }
 
 // StartJourneyRequest defines model for StartJourneyRequest.
@@ -15434,6 +15468,15 @@ type UpdateShopStoreRequest struct {
 	Name   string   `json:"name"`
 }
 
+// UsualJourneyTime defines model for UsualJourneyTime.
+type UsualJourneyTime struct {
+	// Minutes The middle of my last trips here, or zero when there are too few to say usually.
+	Minutes int `json:"minutes"`
+
+	// Trips How many finished trips it was worked out from, at most ten.
+	Trips int `json:"trips"`
+}
+
 // VaultEditorRequest defines model for VaultEditorRequest.
 type VaultEditorRequest struct {
 	MembershipId string `json:"membershipId"`
@@ -15802,6 +15845,12 @@ type ListHouseholdBillOccurrencesParams struct {
 
 	// To Last day, inclusive.
 	To *string `form:"to,omitempty" json:"to,omitempty"`
+}
+
+// GetUsualJourneyTimeParams defines parameters for GetUsualJourneyTime.
+type GetUsualJourneyTimeParams struct {
+	Destination *string `form:"destination,omitempty" json:"destination,omitempty"`
+	PlaceId     *string `form:"placeId,omitempty" json:"placeId,omitempty"`
 }
 
 // ListKudosParams defines parameters for ListKudos.
@@ -16876,6 +16925,9 @@ type AdjustStarsJSONRequestBody = AdjustStarsRequest
 
 // AddRewardJSONRequestBody defines body for AddReward for application/json ContentType.
 type AddRewardJSONRequestBody = AddRewardRequest
+
+// SetStarGoalJSONRequestBody defines body for SetStarGoal for application/json ContentType.
+type SetStarGoalJSONRequestBody = SetStarGoalRequest
 
 // AddHabitJSONRequestBody defines body for AddHabit for application/json ContentType.
 type AddHabitJSONRequestBody = AddHabitRequest

@@ -103,6 +103,7 @@ export type ChoreSettings = components['schemas']['ChoreSettings'];
 export type ChoreTrade = components['schemas']['ChoreTrade'];
 export type PendingChoreCredit = components['schemas']['PendingChoreCredit'];
 export type RewardItem = components['schemas']['RewardItem'];
+export type StarGoal = components['schemas']['StarGoal'];
 export type RewardEntry = components['schemas']['RewardEntry'];
 export type RewardRequest = components['schemas']['RewardRequest'];
 export type PermissionEntry = components['schemas']['PermissionEntry'];
@@ -490,7 +491,7 @@ export class Api {
     return this.call<{ posts: FeedPost[]; canPost: boolean; canInteract: boolean }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/feed/posts${qs ? `?${qs}` : ''}`);
   };
   feedSettings = (groupId: string) => this.call<components['schemas']['FeedSettings']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/feed/settings`);
-  setFeedSettings = (groupId: string, activityDays: number, kindDays?: Record<string, number>) => this.call<components['schemas']['FeedSettings']>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/feed/settings`, { activityDays, ...(kindDays ? { kindDays } : {}) });
+  setFeedSettings = (groupId: string, activityDays: number, kindDays?: Record<string, number>, postDays?: number) => this.call<components['schemas']['FeedSettings']>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/feed/settings`, { activityDays, ...(kindDays ? { kindDays } : {}), ...(postDays !== undefined ? { postDays } : {}) });
   feedMemories = (groupId: string, date: string, zone: string) => this.call<FeedMemories>('GET', `/v1/groups/${encodeURIComponent(groupId)}/feed/memories?date=${encodeURIComponent(date)}&zone=${encodeURIComponent(zone)}`);
   feedMemorySettings = (groupId: string) => this.call<FeedMemorySettings>('GET', `/v1/groups/${encodeURIComponent(groupId)}/feed/memories/settings`);
   setFeedMemorySettings = (groupId: string, s: FeedMemorySettings) => this.call<FeedMemorySettings>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/feed/memories/settings`, s);
@@ -593,6 +594,7 @@ export class Api {
   finishPrivacyCheckup = (groupId: string) => this.call<components['schemas']['PrivacyCheckup']>('POST', `/v1/groups/${encodeURIComponent(groupId)}/privacy-checkup/done`);
   locationPower = (groupId: string) => this.call<components['schemas']['LocationPower']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/location/power`);
   setLocationPower = (groupId: string, body: components['schemas']['LocationPower']) => this.call<components['schemas']['LocationPower']>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/location/power`, body);
+  usualJourneyTime = (groupId: string, destination: string, placeId: string) => this.call<components['schemas']['UsualJourneyTime']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/journeys/usual?${placeId ? `placeId=${encodeURIComponent(placeId)}` : `destination=${encodeURIComponent(destination)}`}`);
   checklistReset = (groupId: string, taskId: string) => this.call<components['schemas']['ChecklistReset']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/reset`);
   setChecklistReset = (groupId: string, taskId: string, body: components['schemas']['ChecklistResetRequest']) => this.call<components['schemas']['ChecklistReset']>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/reset`, body);
   clearChecklistReset = (groupId: string, taskId: string) => this.call<void>('DELETE', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/reset`);
@@ -849,6 +851,9 @@ export class Api {
   permissions = (groupId: string, membershipId: string) => this.call<{ entries: PermissionEntry[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(membershipId)}/permissions`);
   rewardCatalog = (groupId: string) => this.call<{ items: RewardItem[] }>('GET', `${this.rewards(groupId)}/catalog`);
   addReward = (groupId: string, body: { title: string; cost: number; approval?: 'required' | 'none' }) => this.call<RewardItem>('POST', `${this.rewards(groupId)}/catalog`, body);
+  starGoal = (groupId: string) => this.call<StarGoal>('GET', `${this.rewards(groupId)}/goal`);
+  setStarGoal = (groupId: string, itemId: string, earmark: boolean) => this.call<StarGoal>('PUT', `${this.rewards(groupId)}/goal`, { itemId, earmark });
+  clearStarGoal = (groupId: string) => this.call<void>('DELETE', `${this.rewards(groupId)}/goal`);
   retireReward = (groupId: string, itemId: string) => this.call<void>('DELETE', `${this.rewards(groupId)}/catalog/${encodeURIComponent(itemId)}`);
   starLedger = (groupId: string, member = '') => this.call<{ memberId: string; balance: number; entries: RewardEntry[] }>('GET', `${this.rewards(groupId)}/ledger${member ? `?member=${encodeURIComponent(member)}` : ''}`);
   adjustStars = (groupId: string, body: { memberId: string; amount: number; reason: string; changeId: string }) => this.call<RewardEntry>('POST', `${this.rewards(groupId)}/adjust`, body);
