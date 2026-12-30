@@ -20,6 +20,7 @@
     { id: 'recipes', label: 'Recipes', hint: 'Yours and the ones shared with you, as Markdown text' },
   ];
   let picked = $state<Record<string, boolean>>({ tasks: true, calendars: true, contacts: true, albums: true, meetings: true, recipes: true, trips: true, preferences: true });
+  let password = $state('');
   let from = $state('');
   let to = $state('');
   let preview = $state<ExportPreview | null>(null);
@@ -54,14 +55,16 @@
 
   const look = () => run('preview', async () => { preview = await api.previewExport(group.groupId, request()); saved = false; });
 
+  const tooShort = $derived(password !== '' && [...password].length < 12);
+
   const download = () => run('make', async () => {
-    const made = await api.makeExport(group.groupId, request());
+    const made = await api.makeExport(group.groupId, { ...request(), ...(password ? { password } : {}) });
     notIncluded = made.notIncluded;
     const blob = made.blob;
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'famlogic-export.zip';
+    a.download = password ? 'famlogic-export-locked.zip' : 'famlogic-export.zip';
     document.body.append(a);
     a.click();
     a.remove();
@@ -88,6 +91,13 @@
     <Field label="Tasks made from (optional)" type="date" bind:value={from} />
     <Field label="Tasks made up to (optional)" type="date" bind:value={to} />
   </div>
+  <div class="lock">
+    <Field label="Password to lock the file (optional)" type="password" autocomplete="new-password" bind:value={password} error={tooShort ? 'Use at least 12 characters.' : ''} />
+    <p class="hint">
+      A locked file opens with 7-Zip and most archive programs, not the plain unzip command. The names of the files inside stay readable.
+      Nothing keeps the password: if it is lost, the file cannot be opened.
+    </p>
+  </div>
   {#if error}<Banner kind="error">{error}</Banner>{/if}
   {#if preview}
     <h3>What the export holds</h3>
@@ -105,7 +115,7 @@
   {#if saved && notIncluded > 0}<Banner kind="error">{notIncluded === 1 ? '1 file' : `${notIncluded} files`} could not be put in the export, and everything else was. The README in the export lists what is missing.</Banner>{/if}
   <div class="acts">
     <Button variant="secondary" busy={busy === 'preview'} disabled={!choices.some((c) => picked[c.id])} onclick={() => void look()}>See what it holds</Button>
-    <Button busy={busy === 'make'} disabled={!choices.some((c) => picked[c.id])} onclick={() => void download()}>Download</Button>
+    <Button busy={busy === 'make'} disabled={!choices.some((c) => picked[c.id]) || tooShort} onclick={() => void download()}>Download</Button>
   </div>
 </Card>
 
@@ -115,6 +125,7 @@
   .pick { display: flex; gap: var(--s2); align-items: flex-start; min-height: var(--control-min); }
   .pick input { width: 1.5rem; height: 1.5rem; flex: none; margin-top: 0.1rem; }
   .hint { display: block; color: var(--c-muted); font-size: var(--font-hint); }
+  .lock { margin-bottom: var(--s3); }
   .dates { display: grid; gap: var(--s2); grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); margin-bottom: var(--s3); }
   .acts { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
   h3 { margin: var(--s3) 0 var(--s1); }

@@ -19782,6 +19782,11 @@ export interface components {
             from?: string;
             /** @description A day such as 2026-12-31. Limits tasks to those made on or before it. */
             to?: string;
+            /**
+             * Format: password
+             * @description Locks every file in the archive with this password (WinZip AES-256; 7-Zip and most archive programs open it). At least 12 characters. File names stay readable. Left out means no lock. Nothing keeps the password: lose it and the archive cannot be opened.
+             */
+            password?: string;
         };
         ExportPreview: {
             included: {
