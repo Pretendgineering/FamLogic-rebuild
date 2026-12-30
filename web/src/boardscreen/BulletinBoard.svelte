@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clockHour12 } from '../lib/clockPref.svelte';
   // The Bulletin Board: named boards, each with its own audience, holding
   // notices that stay until they expire or are removed. What each person may
   // read, post or remove is decided by the server.
@@ -293,7 +294,7 @@
               <div class="meta quiet">{nameOf(n.author)}{#if untilText(n.expires)} · {untilText(n.expires)}{/if}</div>
               {#if n.scheduled}<p class="quiet">{scheduledNoticeLine(n.posted)}</p>{/if}
               {#if n.required && !n.scheduled}
-                {#if n.ackDeadline}<p class="quiet">Acknowledge by {new Date(n.ackDeadline).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>{/if}
+                {#if n.ackDeadline}<p class="quiet">Acknowledge by {new Date(n.ackDeadline).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short', hour12: clockHour12() })}</p>{/if}
                 {#if n.acknowledged}
                   <p class="quiet">You have acknowledged this</p>
                 {:else if canInteract}

@@ -1,6 +1,7 @@
 // Plain words for routines: what a run says about itself, a step's time, and
 // how a routine repeats. Nothing here scores or blames anyone.
 import type { Routine, RoutineHelp, RoutineRun, RoutineRunStep } from '../api/client';
+import { clockHour12 } from '../lib/clockPref.svelte';
 
 export const closeWords: Record<string, string> = {
   scheduled_end: 'Time was up',
@@ -35,7 +36,7 @@ export function stepTime(s: Pick<RoutineRunStep, 'durationKind' | 'durationSecs'
 }
 
 export function runNote(run: RoutineRun): string {
-  if (!run.closedAt) return run.endsAt ? `Until ${new Date(run.endsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '';
+  if (!run.closedAt) return run.endsAt ? `Until ${new Date(run.endsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: clockHour12() })}` : '';
   const left = run.steps.filter((s) => !s.doneAt).length;
   const why = closeWords[run.closeReason ?? 'manual'] ?? 'Ended';
   return left && !run.complete ? `${why}, ${left} ${left === 1 ? 'step' : 'steps'} left` : why;
@@ -57,7 +58,7 @@ export function whenLine(r: Routine, names: Map<string, string>): string {
   const who = r.members.map((m) => names.get(m) ?? 'Someone').join(', ');
   if (r.kind === 'reference') return 'To read';
   if (!r.start) return who ? `Started by hand for ${who}` : 'Started by hand';
-  const t = new Date(r.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const t = new Date(r.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
   const how = routineRepeats.find((x) => x.rule === r.rule)?.label ?? (r.rule ? 'On a repeat' : 'Once');
   return `${how} at ${t}${who ? ` for ${who}` : ''}`;
 }

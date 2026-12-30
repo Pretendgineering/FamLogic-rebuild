@@ -7,19 +7,19 @@ class GroupFeatureTest {
     private fun names(admin: Boolean, viewable: Set<String>) = GroupFeature.visible(admin, viewable).map { it.name }
 
     @Test fun `a person who may view nothing sees only the parts everyone has`() {
-        assertEquals(listOf("People", "Contacts", "Cameras", "Notifications", "Export", "Appearance"), names(false, emptySet()))
+        assertEquals(listOf("People", "Contacts", "Cameras", "Notifications", "Export", "Support", "Appearance"), names(false, emptySet()))
     }
 
     @Test fun `a part appears once its area may be viewed, in the web's order`() {
         assertEquals(
-            listOf("People", "Meals", "Pantry", "Contacts", "Cameras", "Notifications", "Export", "Appearance"),
+            listOf("People", "Meals", "Pantry", "Contacts", "Cameras", "Notifications", "Export", "Support", "Appearance"),
             names(false, setOf("pantry", "meals")),
         )
     }
 
     @Test fun `a group admin sees every part including the vault`() {
         assertEquals(
-            listOf("People", "Chat", "Meals", "Recipes", "Pantry", "Tools", "Map", "Safety", "DayProfiles", "Profiles", "Health", "Contacts", "Maintenance", "Trips", "Ledger", "Cameras", "ScreenTime", "Vault", "Notifications", "Export", "Appearance"),
+            listOf("People", "Chat", "Meals", "Recipes", "Pantry", "Tools", "Map", "Safety", "DayProfiles", "Profiles", "Health", "Contacts", "Maintenance", "Trips", "Ledger", "Cameras", "ScreenTime", "Vault", "Notifications", "Export", "Support", "Appearance"),
             names(true, emptySet()),
         )
     }
@@ -34,7 +34,7 @@ class GroupFeatureTest {
         assertEquals(listOf("Meals", "Recipes", "Pantry", "Maintenance", "Trips", "Ledger"), all[0].second.map { it.name })
         assertEquals(listOf("People", "Chat", "DayProfiles", "Profiles", "Health", "Contacts"), all[1].second.map { it.name })
         assertEquals(listOf("Tools", "Map", "Safety", "Cameras", "ScreenTime"), all[2].second.map { it.name })
-        assertEquals(listOf("Vault", "Notifications", "Export", "Appearance"), all[3].second.map { it.name })
+        assertEquals(listOf("Vault", "Notifications", "Export", "Support", "Appearance"), all[3].second.map { it.name })
         assertEquals(listOf("People", "You and this server"), GroupFeature.grouped(false, emptySet()).map { it.first.label }.let { l -> l.filter { it == "People" || it == "You and this server" } })
         assertEquals(false, "Household" in GroupFeature.grouped(false, emptySet()).map { it.first.label })
     }

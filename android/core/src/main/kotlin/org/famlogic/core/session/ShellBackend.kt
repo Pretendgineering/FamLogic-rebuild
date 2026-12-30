@@ -80,6 +80,8 @@ interface ShellBackend {
     val forecast: org.famlogic.core.ledger.ForecastBackend get() = org.famlogic.core.ledger.NoForecastBackend
     val householdForecast: org.famlogic.core.ledger.ForecastBackend get() = org.famlogic.core.ledger.NoForecastBackend
     val stores: org.famlogic.core.stores.StoresBackend get() = org.famlogic.core.stores.NoStoresBackend
+    val clock: org.famlogic.core.clock.ClockBackend get() = org.famlogic.core.clock.NoClockBackend
+    val support: org.famlogic.core.support.SupportBackend get() = org.famlogic.core.support.NoSupportBackend
     val board: org.famlogic.core.board.BoardBackend get() = org.famlogic.core.board.NoBoardBackend
     val pictures: org.famlogic.core.photos.PicturesBackend get() = org.famlogic.core.photos.NoPicturesBackend
     val meals: org.famlogic.core.meals.MealsBackend get() = org.famlogic.core.meals.NoMealsBackend
@@ -199,6 +201,8 @@ class ApiBackend(
     override val forecast = org.famlogic.core.ledger.ApiForecastBackend(baseUrl, client)
     override val householdForecast = org.famlogic.core.ledger.ApiHouseholdForecastBackend(baseUrl, client)
     override val stores = org.famlogic.core.stores.ApiStoresBackend(baseUrl, client)
+    override val clock = org.famlogic.core.clock.ApiClockBackend(baseUrl, client)
+    override val support = org.famlogic.core.support.ApiSupportBackend(baseUrl, client)
     override val board = org.famlogic.core.board.ApiBoardBackend(baseUrl, client)
     override val pictures = org.famlogic.core.photos.ApiPicturesBackend(baseUrl, client)
     override val meals = org.famlogic.core.meals.ApiMealsBackend(baseUrl, client)

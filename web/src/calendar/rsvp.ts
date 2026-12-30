@@ -1,5 +1,6 @@
 // RSVP wording and small rules shared by the invitation screens (06Q).
 import type { CalendarInvite } from '../api/client';
+import { clockHour12 } from '../lib/clockPref.svelte';
 
 export type Response = CalendarInvite['response'];
 
@@ -49,5 +50,5 @@ export const fromLocalInput = (v: string): string | null => (v ? new Date(v).toI
 export function answerByText(iso: string | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);
-  return `Answer by ${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+  return `Answer by ${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: clockHour12() })}`;
 }

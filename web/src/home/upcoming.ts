@@ -1,5 +1,6 @@
 // What the Upcoming events tile shows, kept apart so it can be tested.
 import type { CalendarOccurrence } from '../api/client';
+import { clockHour12 } from '../lib/clockPref.svelte';
 
 export type Upcoming = CalendarOccurrence & { group: string };
 
@@ -21,5 +22,5 @@ export function whenText(o: { start: string; allDay: boolean }, now: Date): stri
   const diff = Math.round((day0(d) - day0(now)) / 86400000);
   const day = diff <= 0 ? 'Today' : diff === 1 ? 'Tomorrow' : d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
   if (o.allDay) return day;
-  return `${day}, ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+  return `${day}, ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: clockHour12() })}`;
 }

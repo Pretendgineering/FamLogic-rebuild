@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clockHour12 } from '../lib/clockPref.svelte';
   // Send a short message to the shared screens, or start quiet time on them, from a phone or a browser.
   // It lasts a few minutes and can be ended early. A screen shows only the words, never who sent them.
   import { onMount } from 'svelte';
@@ -17,7 +18,7 @@
 
   const nameOf = (id: string) => screens.find((s) => s.id === id)?.name ?? 'a screen';
   const toWords = (n: DisplayNotice) => (n.displayIds.length === 0 ? 'every screen' : n.displayIds.map(nameOf).join(', '));
-  const until = (n: DisplayNotice) => new Date(n.endsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const until = (n: DisplayNotice) => new Date(n.endsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
 
   async function load() {
     try {
