@@ -45,7 +45,7 @@ fun FamPageHead(title: String, hint: String = "", onBack: (() -> Unit)? = null, 
                     .size(maxOf(Fam.sizes.controlMin, 48.dp))
                     .background(c.accentSoft, CircleShape)
                     .semantics { contentDescription = backLabel; role = Role.Button }
-                    .clickable(role = Role.Button, onClick = onBack, interactionSource = remember { MutableInteractionSource() }, indication = null),
+                    .famClickable(role = Role.Button, onClick = onBack, interactionSource = remember { MutableInteractionSource() }, indication = null),
                 contentAlignment = Alignment.Center,
             ) { FamIcon(listOf("M15 5l-7 7 7 7"), size = 24.dp, color = c.secondary) }
         }
@@ -89,7 +89,7 @@ fun FamAddButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifi
             .background(c.accent, shape)
             .defaultMinSize(minHeight = maxOf(Fam.sizes.controlMin, 56.dp))
             .semantics { contentDescription = label }
-            .clickable(role = Role.Button, onClick = onClick, interactionSource = remember { MutableInteractionSource() }, indication = null)
+            .famClickable(role = Role.Button, onClick = onClick, interactionSource = remember { MutableInteractionSource() }, indication = null)
             .padding(horizontal = Fam.space(5)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Fam.space(2)),

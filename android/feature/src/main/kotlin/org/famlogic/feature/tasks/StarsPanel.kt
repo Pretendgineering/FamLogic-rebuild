@@ -1,5 +1,6 @@
 package org.famlogic.feature.tasks
 
+import org.famlogic.core.ui.famClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -69,11 +70,11 @@ fun StarsPanel(model: RewardsModel) {
         if (book.powers.manage || (book.habitSettings.enabled && book.habits.isNotEmpty())) {
             FamText("Habits", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             if (book.powers.manage) {
-                Row(Modifier.clickable { model.useHabits(!book.habitSettings.enabled) }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Row(Modifier.famClickable { model.useHabits(!book.habitSettings.enabled) }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     FamSwitch(book.habitSettings.enabled, model::useHabits, label = "Use habits")
                     FamText("Use habits")
                 }
-                if (book.habitSettings.enabled) Row(Modifier.clickable { model.allowDeductions(!book.habitSettings.deductions) }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                if (book.habitSettings.enabled) Row(Modifier.famClickable { model.allowDeductions(!book.habitSettings.deductions) }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     FamSwitch(book.habitSettings.deductions, model::allowDeductions, label = "Allow taking stars off")
                     FamText("Allow taking stars off")
                 }

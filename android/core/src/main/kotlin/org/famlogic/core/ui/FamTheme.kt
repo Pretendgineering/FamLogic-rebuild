@@ -40,10 +40,10 @@ class FamColors(private val values: Map<String, Long>) {
 
 /** Sizes for the viewing mode. Fonts are in sp so the device's own font size still applies. */
 @Immutable
-class FamSizes(private val values: Map<String, Int>, size: ReadingSize = ReadingSize.Standard) {
+class FamSizes(private val values: Map<String, Int>, size: ReadingSize = ReadingSize.Standard, private val touchUp: Int = 0) {
     /** The same sizes at another reading size; the bars use the standard one. */
-    fun at(size: ReadingSize) = FamSizes(values, size)
-    val controlMin: Dp = values.getValue("control-min").dp
+    fun at(size: ReadingSize) = FamSizes(values, size, touchUp)
+    val controlMin: Dp = (values.getValue("control-min") + touchUp).dp
     val fontTitle: TextUnit = (values.getValue("font-title") + size.titleUp).sp
     val fontCard: TextUnit = (values.getValue("font-card") + size.titleUp).sp
     val fontBody: TextUnit = (values.getValue("font-body") + size.bodyUp).sp
@@ -54,6 +54,7 @@ private val LocalColors = staticCompositionLocalOf { FamColors(Tokens.themes.get
 private val LocalDark = staticCompositionLocalOf { false }
 private val LocalReading = staticCompositionLocalOf { Reading() }
 private val LocalVision = staticCompositionLocalOf { Vision.Standard }
+private val LocalTouch = staticCompositionLocalOf { Touch() }
 private val LocalSizes = staticCompositionLocalOf { FamSizes(Tokens.modes.getValue("standard")) }
 
 /** Read the current look. Screens use these and never hard-code a colour, size or gap. */
@@ -79,6 +80,9 @@ object Fam {
     /** Titles and names: the serif, unless the person chose other letter shapes, which then cover titles too. */
     val serif: FontFamily @Composable @ReadOnlyComposable get() = LocalReading.current.font.family ?: FontFamily.Serif
     val sans: FontFamily @Composable @ReadOnlyComposable get() = LocalReading.current.font.family ?: FamSans
+
+    /** Touch and keyboard choices: control size, thick focus ring, ignore repeat presses, no movement. */
+    val touch: Touch @Composable @ReadOnlyComposable get() = LocalTouch.current
 
     /** The colour-vision choice: a palette, black and white, or the theme's own colours. */
     val vision: Vision @Composable @ReadOnlyComposable get() = LocalVision.current
@@ -112,8 +116,8 @@ fun SchemePref.isDark(systemDark: Boolean): Boolean = when (this) {
 fun FamTheme(prefs: UiPrefs, systemDark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val scheme = if (prefs.scheme.isDark(systemDark)) "dark" else "light"
     val colors = FamColors(withVision(Tokens.themes.getValue(prefs.theme).getValue(scheme), prefs.vision, prefs.theme, scheme))
-    val sizes = FamSizes(Tokens.modes.getValue(prefs.mode.id), prefs.reading.size)
-    CompositionLocalProvider(LocalColors provides colors, LocalSizes provides sizes, LocalDark provides (scheme == "dark"), LocalReading provides prefs.reading, LocalVision provides prefs.vision) { content() }
+    val sizes = FamSizes(Tokens.modes.getValue(prefs.mode.id), prefs.reading.size, prefs.touch.size.up)
+    CompositionLocalProvider(LocalColors provides colors, LocalSizes provides sizes, LocalDark provides (scheme == "dark"), LocalReading provides prefs.reading, LocalVision provides prefs.vision, LocalTouch provides prefs.touch) { content() }
 }
 
 /** Text in the design system's own styles. */

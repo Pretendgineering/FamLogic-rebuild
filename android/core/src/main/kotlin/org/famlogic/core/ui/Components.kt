@@ -106,7 +106,7 @@ fun FamButton(
                 if (busy) stateDescription = "Working"
                 if (!live) disabled()
             }
-            .clickable(enabled = live, onClick = onClick, role = Role.Button, interactionSource = remember { MutableInteractionSource() }, indication = null)
+            .famClickable(enabled = live, onClick = onClick, role = Role.Button, interactionSource = remember { MutableInteractionSource() }, indication = null)
             .padding(horizontal = Fam.space(5), vertical = Fam.space(2)),
         contentAlignment = Alignment.Center,
     ) {
@@ -262,7 +262,7 @@ fun FamSwitch(checked: Boolean, onChange: (Boolean) -> Unit, label: String, modi
         modifier
             .defaultMinSize(Fam.sizes.controlMin + 8.dp, Fam.sizes.controlMin)
             .semantics { contentDescription = label; stateDescription = if (checked) "On" else "Off"; if (!enabled) disabled() }
-            .clickable(enabled = enabled, role = Role.Switch, onClick = { onChange(!checked) }, interactionSource = remember { MutableInteractionSource() }, indication = null),
+            .famClickable(enabled = enabled, role = Role.Switch, onClick = { onChange(!checked) }, interactionSource = remember { MutableInteractionSource() }, indication = null),
         contentAlignment = Alignment.Center,
     ) {
         val track = if (checked) c.secondary else c.surface2
@@ -296,7 +296,7 @@ fun FamChoice(
             .background(if (selected) c.accentSoft else c.surface, shape)
             .edge(if (compact) 1.5f else 2f, if (selected) (if (compact) c.secondary else c.accent) else (if (compact) c.secondary.copy(alpha = .45f) else c.line), if (compact) 999f else 22f, dashed = false)
             .semantics { this.selected = selected }
-            .clickable(role = Role.RadioButton, onClick = onSelect, interactionSource = remember { MutableInteractionSource() }, indication = null)
+            .famClickable(role = Role.RadioButton, onClick = onSelect, interactionSource = remember { MutableInteractionSource() }, indication = null)
             .padding(horizontal = Fam.space(4), vertical = Fam.space(3)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Fam.space(3)),
