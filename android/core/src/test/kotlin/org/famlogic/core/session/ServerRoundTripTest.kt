@@ -664,6 +664,7 @@ class ServerRoundTripTest {
         renewalsAndDocumentsRoundTrip(b, gid)
         boardRoundTrip(b, gid, mine)
         pantryRoundTrip(b, gid)
+        storesRoundTrip(b, gid)
         managedHomeRoundTrip(b, gid, mine)
         timersRoundTrip(b, gid)
         toolOffRoundTrip(b, gid)
@@ -1049,6 +1050,20 @@ class ServerRoundTripTest {
         assertTrue(p.lots(gid).isEmpty())
         p.retire(gid, pasta.id)
         assertTrue(p.items(gid).isEmpty())
+    }
+
+    private suspend fun storesRoundTrip(b: ApiBackend, gid: String) {
+        val st = b.stores
+        assertTrue(st.stores(gid).isEmpty())
+        val store = st.add(gid, "Cedar Market")
+        val set = st.update(gid, store.id, "Cedar Market", listOf("Produce", "Dairy", "Bakery"))
+        assertEquals(listOf("Produce", "Dairy", "Bakery"), set.aisles)
+        val moved = st.update(gid, store.id, "Cedar Market", listOf("Dairy", "Produce", "Bakery"))
+        assertEquals(listOf("Dairy", "Produce", "Bakery"), moved.aisles)
+        assertEquals("Dairy", st.setItem(gid, store.id, "milk", "Dairy").items.single().aisle)
+        assertTrue(st.setItem(gid, store.id, "milk", "").items.isEmpty())
+        st.remove(gid, store.id)
+        assertTrue(st.stores(gid).isEmpty())
     }
 
     private suspend fun tripsRoundTrip(b: ApiBackend, gid: String, mine: String) {
