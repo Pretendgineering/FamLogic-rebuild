@@ -2,7 +2,7 @@
 // screen at #/groups/<id>, so the page stays short and the back button works. The list is
 // permission-aware: a person sees a feature only when the server lets them view it.
 // A screen hiding something is never the control; the server still decides every action.
-export type FeatureId = 'people' | 'chat' | 'tools' | 'map' | 'safety' | 'meals' | 'pantry' | 'recipes' | 'profiles' | 'contacts' | 'maintenance' | 'trips' | 'ledger' | 'vault' | 'displays' | 'cameras' | 'screentime' | 'server' | 'notifications' | 'agents' | 'export' | 'dayprofiles' | 'health' | 'appearance';
+export type FeatureId = 'people' | 'chat' | 'tools' | 'map' | 'safety' | 'meals' | 'pantry' | 'recipes' | 'profiles' | 'contacts' | 'maintenance' | 'trips' | 'ledger' | 'vault' | 'displays' | 'cameras' | 'screentime' | 'server' | 'notifications' | 'agents' | 'export' | 'support' | 'dayprofiles' | 'health' | 'appearance';
 
 export interface Feature {
   id: FeatureId;
@@ -51,6 +51,7 @@ export const features: Feature[] = [
   { id: 'notifications', label: 'Notifications', hint: 'Mute, quiet hours and what shows', section: 'account' },
   { id: 'agents', label: 'AI and API access', hint: 'Credentials for scripts and agents', area: 'api', section: 'account' },
   { id: 'export', label: 'Export my data', hint: 'Download your own records', section: 'account' },
+  { id: 'support', label: 'Report a problem', hint: 'A report you read and share yourself', section: 'account' },
   { id: 'appearance', label: 'Appearance', hint: 'View, theme and colors', section: 'account' },
 ];
 

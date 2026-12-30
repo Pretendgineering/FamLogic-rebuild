@@ -27,6 +27,7 @@
   import People from '../people/People.svelte';
   import ExportData from '../exports/ExportData.svelte';
   import DayProfiles from '../dayprofiles/DayProfiles.svelte';
+  import ReportProblem from '../support/ReportProblem.svelte';
   import Notifications from '../notifications/Notifications.svelte';
   import AgentAccess from '../agents/AgentAccess.svelte';
   import ServerConsole from '../server/ServerConsole.svelte';
@@ -359,6 +360,7 @@
       {:else if openFeature === 'notifications'}<Notifications {api} group={active} />
       {:else if openFeature === 'agents'}<AgentAccess {api} group={active} />
       {:else if openFeature === 'dayprofiles'}<DayProfiles {api} group={active} />
+      {:else if openFeature === 'support'}<ReportProblem {api} />
       {:else if openFeature === 'export'}<ExportData {api} group={active} />
       {:else}<Card title="Appearance"><Appearance {api} group={active} /></Card>
       {/if}
