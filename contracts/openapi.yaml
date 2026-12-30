@@ -40234,6 +40234,18 @@ components:
           description: A window of its own, in days, for a kind of Activity (event, notice or task). A kind not listed follows activityDays.
           additionalProperties:
             type: integer
+        postDays:
+          type: integer
+          description: "How many days posts are kept before they are removed; 0 keeps them for good, which is the default."
+        postOptions:
+          type: array
+          description: The periods a group may choose for postDays, in days; 0 is Keep.
+          items:
+            type: integer
+        postRemovalsFrom:
+          type: string
+          format: date-time
+          description: When removal may begin after a change that removes more. Present only while a change is waiting out its week or in force.
     SetFeedSettingsRequest:
       type: object
       required: [activityDays]
@@ -40245,6 +40257,9 @@ components:
           description: Replaces the windows of individual kinds when sent (event, notice or task; 0 or left out follows activityDays). Left unsent, they stay as they are.
           additionalProperties:
             type: integer
+        postDays:
+          type: integer
+          description: "How long posts are kept: 0 for Keep, or 30, 90, 180 or 365 days. Left unsent, it stays as it is. A change that removes more takes effect a week later."
     ReminderSnooze:
       type: object
       required: [id, recordRef, wakeAt]

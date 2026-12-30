@@ -16143,6 +16143,15 @@ export interface components {
             kindDays?: {
                 [key: string]: number;
             };
+            /** @description How many days posts are kept before they are removed; 0 keeps them for good, which is the default. */
+            postDays?: number;
+            /** @description The periods a group may choose for postDays, in days; 0 is Keep. */
+            postOptions?: number[];
+            /**
+             * Format: date-time
+             * @description When removal may begin after a change that removes more. Present only while a change is waiting out its week or in force.
+             */
+            postRemovalsFrom?: string;
         };
         SetFeedSettingsRequest: {
             activityDays: number;
@@ -16150,6 +16159,8 @@ export interface components {
             kindDays?: {
                 [key: string]: number;
             };
+            /** @description How long posts are kept: 0 for Keep, or 30, 90, 180 or 365 days. Left unsent, it stays as it is. A change that removes more takes effect a week later. */
+            postDays?: number;
         };
         ReminderSnooze: {
             id: string;

@@ -618,7 +618,7 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 	}
 	go vaultRunner.Run(ctx)
 	go hookSvc.Run(ctx)
-	go purgeLoop(ctx, groupSvc, &retention.Service{DB: db, Audit: auditSvc}, blobSvc, errOut)
+	go purgeLoop(ctx, groupSvc, &retention.Service{DB: db, Audit: auditSvc}, blobSvc, feedSvc, errOut)
 	srv := &http.Server{
 		Handler: api.Handler(api.Deps{
 			Version:        version.Version,
@@ -787,7 +787,7 @@ func main() {
 // purgeLoop removes groups whose deletion recovery period has passed (06A) and
 // applies the retention settings (02N).
 // It runs once at start and then hourly, and stops with the server.
-func purgeLoop(ctx context.Context, g *groups.Service, r *retention.Service, b *blobs.Service, errOut io.Writer) {
+func purgeLoop(ctx context.Context, g *groups.Service, r *retention.Service, b *blobs.Service, f *feed.Service, errOut io.Writer) {
 	t := time.NewTicker(time.Hour)
 	defer t.Stop()
 	for {
@@ -796,6 +796,9 @@ func purgeLoop(ctx context.Context, g *groups.Service, r *retention.Service, b *
 		}
 		if _, err := r.Purge(ctx); err != nil && ctx.Err() == nil {
 			fmt.Fprintf(errOut, "retention purge: %s\n", err)
+		}
+		if _, err := f.ApplyPostRetention(ctx, time.Now()); err != nil && ctx.Err() == nil {
+			fmt.Fprintf(errOut, "feed post retention: %s\n", err)
 		}
 		if _, err := b.Sweep(ctx); err != nil && ctx.Err() == nil {
 			fmt.Fprintf(errOut, "file sweep: %s\n", err)
