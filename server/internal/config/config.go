@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -24,6 +25,10 @@ const (
 	EnvPort          = "FAMLOGIC_PORT"
 	EnvPublicURL     = "FAMLOGIC_PUBLIC_URL"
 	EnvBackupKeep    = "FAMLOGIC_BACKUP_KEEP"
+	// EnvVaultDir puts the vault (the readable Markdown notes) in another folder, for example one a note app or a file
+	// sync tool already watches. Empty means the vault folder inside the data folder. Changing it never moves or deletes
+	// anything by itself.
+	EnvVaultDir = "FAMLOGIC_VAULT_DIR"
 	// EnvDemo turns on demo mode (spec 12.11): made-up family, wiped and rebuilt at every start, nothing sent out.
 	EnvDemo = "FAMLOGIC_DEMO"
 )
@@ -50,6 +55,7 @@ func (s Secret) Reveal() string { return string(s) }
 type Config struct {
 	DataDir   string
 	KeyDir    string // the separate key mount (spec OPEN-07)
+	VaultDir  string // empty means the vault folder inside the data folder
 	Port      int
 	PublicURL string // empty when not set
 	// SetupPassword guards first-run setup. Empty means setup is turned off.
@@ -74,6 +80,17 @@ func Load(getenv func(string) string) (Config, error) {
 	c.KeyDir = strings.TrimSpace(getenv(EnvKeyDir))
 	if c.KeyDir == "" {
 		problems = append(problems, EnvKeyDir+" is not set. Set it to a folder on a separate mount, outside the data folder, that holds the master key.")
+	}
+
+	if raw := strings.TrimSpace(getenv(EnvVaultDir)); raw != "" {
+		switch {
+		case !filepath.IsAbs(raw):
+			problems = append(problems, fmt.Sprintf("%s is %q. Use the full path of a folder, starting with /.", EnvVaultDir, raw))
+		case filepath.Clean(raw) == filepath.Clean(c.DataDir) || filepath.Clean(raw) == filepath.Clean(c.KeyDir):
+			problems = append(problems, EnvVaultDir+" is the data or key folder itself. Choose a separate folder for the notes.")
+		default:
+			c.VaultDir = filepath.Clean(raw)
+		}
 	}
 
 	if raw := strings.TrimSpace(getenv(EnvPort)); raw != "" {
@@ -111,6 +128,7 @@ func Load(getenv func(string) string) (Config, error) {
 	case "1", "true", "yes":
 		c.Demo = true
 		c.BackupKeep = 0
+		c.VaultDir = "" // the demo keeps everything inside its own folder, which it wipes
 	default:
 		problems = append(problems, fmt.Sprintf("%s is %q. Use 1 to turn demo mode on, or leave it out.", EnvDemo, getenv(EnvDemo)))
 	}

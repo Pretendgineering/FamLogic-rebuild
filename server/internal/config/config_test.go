@@ -102,3 +102,32 @@ func TestBackupKeep(t *testing.T) {
 		t.Fatal("text was accepted")
 	}
 }
+
+func TestVaultFolderCanBeChosenButNeverTheDataOrKeyFolderAndNotInTheDemo(t *testing.T) {
+	env := func(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
+	base := map[string]string{EnvDataDir: "/data", EnvKeyDir: "/keys"}
+	with := func(extra map[string]string) map[string]string {
+		m := map[string]string{}
+		for k, v := range base {
+			m[k] = v
+		}
+		for k, v := range extra {
+			m[k] = v
+		}
+		return m
+	}
+	if c, err := Load(env(base)); err != nil || c.VaultDir != "" {
+		t.Fatalf("not set means the folder inside the data folder: %q %v", c.VaultDir, err)
+	}
+	if c, err := Load(env(with(map[string]string{EnvVaultDir: "/notes/famlogic/"}))); err != nil || c.VaultDir != "/notes/famlogic" {
+		t.Fatalf("a full path is kept: %q %v", c.VaultDir, err)
+	}
+	for _, bad := range []string{"notes", "/data", "/keys/"} {
+		if _, err := Load(env(with(map[string]string{EnvVaultDir: bad}))); err == nil {
+			t.Fatalf("%q was accepted", bad)
+		}
+	}
+	if c, err := Load(env(with(map[string]string{EnvVaultDir: "/notes", EnvDemo: "1"}))); err != nil || c.VaultDir != "" {
+		t.Fatalf("the demo ignores it: %q %v", c.VaultDir, err)
+	}
+}

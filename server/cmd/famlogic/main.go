@@ -135,7 +135,7 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 			return fail(1, "demo mode: %s", err)
 		}
 	}
-	layout, err := datadir.Prepare(cfg.DataDir)
+	layout, err := datadir.PrepareWith(cfg.DataDir, cfg.VaultDir)
 	if err != nil {
 		return fail(1, "%s", err)
 	}

@@ -39,7 +39,7 @@ func backupCommand(ctx context.Context, in io.Reader, out, errOut io.Writer, arg
 	if err != nil {
 		return fail("%s", err)
 	}
-	layout, err := datadir.Prepare(cfg.DataDir)
+	layout, err := datadir.PrepareWith(cfg.DataDir, cfg.VaultDir)
 	if err != nil {
 		return fail("%s", err)
 	}
