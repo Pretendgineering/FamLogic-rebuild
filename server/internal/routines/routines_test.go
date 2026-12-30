@@ -365,3 +365,77 @@ func TestFinishingEveryStepTellsTheDoneHookOnce(t *testing.T) {
 		t.Fatalf("hook calls: %v", told)
 	}
 }
+
+func TestARoutineIsOnAScreenOnlyWhenTurnedOnAndForEveryone(t *testing.T) {
+	f, ctx := newFx(t)
+	steps := []Step{{Text: "Shoes on", Picture: "👟"}, {Text: "Bag by the door"}}
+	rt, err := f.c.Save(ctx, f.robin, Routine{Title: "Out the door", Kind: KindRoutine, Steps: steps})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.c.ScreenRoutine(ctx, f.group, rt.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("a routine nobody turned on for screens must not answer: %v", err)
+	}
+	on := rt
+	on.OnScreens = true
+	if _, err := f.c.Save(ctx, f.robin, on); err != nil {
+		t.Fatal(err)
+	}
+	got, err := f.c.ScreenRoutine(ctx, f.group, rt.ID)
+	if err != nil || got.Title != "Out the door" || len(got.Steps) != 2 || got.Steps[0].Text != "Shoes on" {
+		t.Fatalf("a routine turned on for screens must show its steps: %+v %v", got, err)
+	}
+	if len(got.Members) != 0 || got.Start != "" || got.Rule != "" {
+		t.Fatalf("a screen must get no names and no schedule: %+v", got)
+	}
+	if _, err := f.c.ScreenRoutine(ctx, "grp_other", rt.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatal("another group's screen must not see it")
+	}
+	// A save that does not say keeps the choice.
+	keep := rt
+	keep.Title = "Out the door fast"
+	keep.KeepOnScreens = true
+	if _, err := f.c.Save(ctx, f.robin, keep); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.c.ScreenRoutine(ctx, f.group, rt.ID); err != nil {
+		t.Fatalf("a save that did not say must keep it on screens: %v", err)
+	}
+	// Naming a person takes it off, and it stays off after the name is taken away again.
+	named := rt
+	named.Members = []string{f.caseyMem}
+	named.KeepOnScreens = true
+	if _, err := f.c.Save(ctx, f.robin, named); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.c.ScreenRoutine(ctx, f.group, rt.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("a routine for a named person must leave the screen at once: %v", err)
+	}
+	everyone := rt
+	everyone.Members = nil
+	everyone.KeepOnScreens = true
+	if _, err := f.c.Save(ctx, f.robin, everyone); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.c.ScreenRoutine(ctx, f.group, rt.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("it must not come back by itself: %v", err)
+	}
+	// Asking for both is refused.
+	both := rt
+	both.Members, both.OnScreens = []string{f.caseyMem}, true
+	if _, err := f.c.Save(ctx, f.robin, both); !errors.Is(err, ErrBad) {
+		t.Fatalf("named people on a screen must be refused: %v", err)
+	}
+	// A banked routine leaves the screen.
+	again := rt
+	again.OnScreens = true
+	if _, err := f.c.Save(ctx, f.robin, again); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.c.Retire(ctx, f.robin, rt.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.c.ScreenRoutine(ctx, f.group, rt.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatal("a banked routine must leave the screen")
+	}
+}

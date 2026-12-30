@@ -37,6 +37,7 @@
   let dayKinds = $state<{ id: string; name: string }[]>([]);
   let leaving = $state(init?.endsOnLeaving ?? '');
   let arriving = $state(init?.startsOnArriving ?? '');
+  let onScreens = $state(init?.onScreens ?? false);
   let placeList = $state<{ id: string; name: string }[]>([]);
   $effect(() => {
     void api.places(group.groupId).then((l) => (placeList = l.places.map((p) => ({ id: p.id, name: p.name })))).catch(() => (placeList = []));
@@ -83,6 +84,7 @@
         exceptKinds,
         endsOnLeaving: leaving,
         startsOnArriving: arriving,
+        onScreens: who.length === 0 && onScreens,
         steps: filled.map((r) => ({
           id: r.id,
           text: r.text.trim(),
@@ -155,6 +157,9 @@
       </label>
     {/if}
     <label class="check"><input type="checkbox" bind:checked={guided} /> Guided: one step at a time with times</label>
+    {#if who.length === 0}
+      <label class="check"><input type="checkbox" bind:checked={onScreens} /> Show on family screens, as a list of steps without names, when a day bar links it</label>
+    {/if}
     {#if scheduled && dayKinds.length > 0}
       <fieldset>
         <legend>Only on these kinds of day (none ticked means every day)</legend>

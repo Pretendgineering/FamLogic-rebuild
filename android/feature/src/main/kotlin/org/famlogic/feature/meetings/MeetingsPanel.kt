@@ -1,5 +1,6 @@
 package org.famlogic.feature.meetings
 
+import org.famlogic.core.ui.famClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -84,7 +85,7 @@ fun MeetingsPanel(model: MeetingsModel, me: String, members: List<Pair<String, S
         else -> {
             FamText("Family meetings", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             if (s.meetings.isEmpty()) FamText("No meetings yet. Plan one with a few topics, then click through them together.", style = FamTextStyle.Hint, color = c.muted)
-            for (x in s.meetings) Row(Modifier.fillMaxWidth().clickable { model.openMeeting(x) }, horizontalArrangement = Arrangement.spacedBy(Fam.space(2))) {
+            for (x in s.meetings) Row(Modifier.fillMaxWidth().famClickable { model.openMeeting(x) }, horizontalArrangement = Arrangement.spacedBy(Fam.space(2))) {
                 FamText(x.title, weight = FontWeight.Bold)
                 FamText(MeetingWords.listState(x), style = FamTextStyle.Hint, color = c.muted)
             }

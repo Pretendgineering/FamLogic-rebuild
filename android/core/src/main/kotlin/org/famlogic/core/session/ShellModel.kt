@@ -148,6 +148,7 @@ class ShellModel(
         val b = backend ?: return org.famlogic.core.sync.SendResult.Retry
         return if (c.kind.startsWith("task.")) org.famlogic.core.tasks.sendTaskChange(b.tasks, c)
         else if (c.kind == org.famlogic.core.chores.CHORE_COMPLETE) org.famlogic.core.chores.sendChoreCompletion(b.chores, c)
+        else if (c.kind == org.famlogic.core.chat.CHAT_SEND) org.famlogic.core.chat.sendChatMessage(b.chat, c)
         else if (c.kind == org.famlogic.core.routines.ROUTINE_STEP) org.famlogic.core.routines.sendRoutineStep(b.routines, c)
         else if (c.kind == org.famlogic.core.calendar.EVENT_CREATE || c.kind == org.famlogic.core.calendar.EVENT_EDIT) org.famlogic.core.calendar.sendEventChange(b.calendar, c)
         else org.famlogic.core.sync.SendResult.Refused("This change could not be sent from this device.")
@@ -191,7 +192,16 @@ class ShellModel(
     val safeJourney = org.famlogic.core.safety.SafeJourneyModel({ backend?.safeJourney }, scope, onSignedOut = { signedOutElsewhere() }, positions = positions)
     val trips = org.famlogic.core.trips.TripsModel({ backend?.trips }, scope, onSignedOut = { signedOutElsewhere() })
     val health = org.famlogic.core.health.HealthModel({ backend?.health }, scope, onSignedOut = { signedOutElsewhere() })
-    val chat = org.famlogic.core.chat.ChatModel({ backend?.chat }, scope, onSignedOut = { signedOutElsewhere() })
+    val chat = org.famlogic.core.chat.ChatModel(
+        { backend?.chat }, scope, onSignedOut = { signedOutElsewhere() },
+        queue = object : org.famlogic.core.chat.ChatQueue {
+            override val offline get() = sync.state.value.offline
+            override fun add(groupId: String, conversationId: String, text: String, changeId: String) =
+                sync.queue(org.famlogic.core.chat.CHAT_SEND, groupId, mapOf("text" to text, "changeId" to changeId), conversationId, null)
+            override fun waiting(groupId: String, conversationId: String) =
+                sync.waiting(groupId).filter { it.kind == org.famlogic.core.chat.CHAT_SEND && it.recordId == conversationId }.map { it.payload["text"] as? String ?: "" }
+        },
+    )
     val tripPolls = org.famlogic.core.polls.PollsModel({ backend?.polls }, scope, onSignedOut = { signedOutElsewhere() })
     val emergency = org.famlogic.core.safety.EmergencyCardModel({ backend?.emergency }, scope, onSignedOut = { signedOutElsewhere() })
     val safety = org.famlogic.core.safety.SafetyModel({ backend?.safety }, scope, onSignedOut = { signedOutElsewhere() }, positions = positions)
