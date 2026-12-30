@@ -11,6 +11,7 @@
   import EventGuests from './EventGuests.svelte';
   import EventInvites from './EventInvites.svelte';
   import EventRides from './EventRides.svelte';
+  import EventAttendance from './EventAttendance.svelte';
   import EventLeaveBy from './EventLeaveBy.svelte';
   import EventProposals from './EventProposals.svelte';
   import EventChecklistOffers from './EventChecklistOffers.svelte';
@@ -332,6 +333,7 @@
     {/if}
     {#if loaded}
       <EventInvites {api} {groupId} eventId={loaded.id} {me} owner={loaded.owner} canEdit={loaded.owner === me || (calendars.find((c) => c.id === loaded?.calendarId)?.can.includes('edit_items') ?? false)} occurrence={key || null} />
+      <EventAttendance {api} {groupId} eventId={loaded.id} canEdit={loaded.owner === me || (calendars.find((c) => c.id === loaded?.calendarId)?.can.includes('edit_items') ?? false)} {recurring} occurrence={key || null} />
       <EventRides {api} {groupId} eventId={loaded.id} {me} canEdit={loaded.owner === me || (calendars.find((c) => c.id === loaded?.calendarId)?.can.includes('edit_items') ?? false)} occurrence={key || null} />
       <EventProposals {api} {groupId} eventId={loaded.id} {me} canEdit={loaded.owner === me || (calendars.find((c) => c.id === loaded?.calendarId)?.can.includes('edit_items') ?? false)} occurrence={recurring ? key || null : null} allDay={loaded.allDay} start={loaded.start} end={loaded.end ?? ''} revision={loaded.revision} onapplied={onsaved} />
       <EventLeaveBy {api} {groupId} eventId={loaded.id} canEdit={loaded.owner === me || (calendars.find((c) => c.id === loaded?.calendarId)?.can.includes('edit_items') ?? false)} />

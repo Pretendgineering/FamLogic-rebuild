@@ -121,6 +121,9 @@ func (s *Service) Invite(ctx context.Context, a Actor, eventID string, in []Invi
 			if _, err := tx.ExecContext(ctx, `DELETE FROM calendar_invites WHERE event_id = ? AND member_id = ?`, eventID, m); err != nil {
 				return err
 			}
+			if _, err := tx.ExecContext(ctx, `DELETE FROM calendar_attendance WHERE event_id = ? AND member_id = ?`, eventID, m); err != nil {
+				return err
+			}
 		}
 	}
 	for _, i := range in {

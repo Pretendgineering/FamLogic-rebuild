@@ -417,3 +417,54 @@ func TestCalendarAvailabilityAPI(t *testing.T) {
 		t.Fatalf("%s", rec.Body.String())
 	}
 }
+
+// Attendance is a private note for the people who may edit the event.
+func TestCalendarAttendanceAPI(t *testing.T) {
+	fx := newCalFx(t)
+	h, g := fx.h, fx.g
+	var cal Calendar
+	_ = json.Unmarshal(do(h, "POST", g+"/calendars", fx.rt.Token, map[string]any{"name": "Robin", "changeId": "c1"}).Body.Bytes(), &cal)
+	var past, future CalendarEvent
+	_ = json.Unmarshal(do(h, "POST", g+"/events", fx.rt.Token, map[string]any{"calendarId": cal.Id, "title": "Pool party", "start": "2026-01-10T15:00:00", "zone": "UTC", "changeId": "e1"}).Body.Bytes(), &past)
+	_ = json.Unmarshal(do(h, "POST", g+"/events", fx.rt.Token, map[string]any{"calendarId": cal.Id, "title": "Next year", "start": "2099-01-10T15:00:00", "zone": "UTC", "changeId": "e2"}).Body.Bytes(), &future)
+	for _, id := range []string{past.Id, future.Id} {
+		put := map[string]any{"invites": []map[string]any{{"member": fx.mem["Jules"]}}}
+		if rec := do(h, "PUT", g+"/events/"+id+"/invites", fx.rt.Token, put); rec.Code != 200 {
+			t.Fatalf("invite: %d %s", rec.Code, rec.Body)
+		}
+	}
+	att := g + "/events/" + past.Id + "/attendance"
+	mark := map[string]any{"member": fx.mem["Jules"], "status": "came"}
+	if rec := do(h, "PUT", att, fx.jt.Token, mark); rec.Code != 403 {
+		t.Fatalf("an invitee marked attendance: %d", rec.Code)
+	}
+	if rec := do(h, "PUT", att, fx.ct.Token, mark); rec.Code != 404 {
+		t.Fatalf("a stranger: %d", rec.Code)
+	}
+	if rec := do(h, "PUT", g+"/events/"+future.Id+"/attendance", fx.rt.Token, mark); rec.Code != 400 {
+		t.Fatalf("before it started: %d", rec.Code)
+	}
+	if rec := do(h, "PUT", att, fx.rt.Token, map[string]any{"member": fx.mem["Jules"], "status": "late"}); rec.Code != 400 {
+		t.Fatalf("a made-up status: %d", rec.Code)
+	}
+	if rec := do(h, "PUT", att, fx.rt.Token, mark); rec.Code != 204 {
+		t.Fatalf("mark: %d %s", rec.Code, rec.Body)
+	}
+	var list CalendarAttendanceList
+	rec := do(h, "GET", att, fx.rt.Token, nil)
+	_ = json.Unmarshal(rec.Body.Bytes(), &list)
+	if rec.Code != 200 || len(list.Attendance) != 1 || list.Attendance[0].Status != "came" || list.Attendance[0].Member != fx.mem["Jules"] {
+		t.Fatalf("list: %d %s", rec.Code, rec.Body)
+	}
+	if rec := do(h, "GET", att, fx.jt.Token, nil); rec.Code != 403 {
+		t.Fatalf("an invitee read the marks, even their own: %d", rec.Code)
+	}
+	if rec := do(h, "PUT", att, fx.rt.Token, map[string]any{"member": fx.mem["Jules"], "status": ""}); rec.Code != 204 {
+		t.Fatalf("clear: %d", rec.Code)
+	}
+	rec = do(h, "GET", att, fx.rt.Token, nil)
+	_ = json.Unmarshal(rec.Body.Bytes(), &list)
+	if len(list.Attendance) != 0 {
+		t.Fatalf("after clearing: %s", rec.Body)
+	}
+}

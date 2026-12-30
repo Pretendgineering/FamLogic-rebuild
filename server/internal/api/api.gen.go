@@ -523,6 +523,24 @@ func (e CalendarColor) Valid() bool {
 	}
 }
 
+// Defines values for CalendarAttendanceStatus.
+const (
+	CalendarAttendanceStatusCame       CalendarAttendanceStatus = "came"
+	CalendarAttendanceStatusDidNotCome CalendarAttendanceStatus = "did_not_come"
+)
+
+// Valid indicates whether the value is a known member of the CalendarAttendanceStatus enum.
+func (e CalendarAttendanceStatus) Valid() bool {
+	switch e {
+	case CalendarAttendanceStatusCame:
+		return true
+	case CalendarAttendanceStatusDidNotCome:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CalendarAudienceKind.
 const (
 	CalendarAudienceKindEveryone  CalendarAudienceKind = "everyone"
@@ -4810,6 +4828,24 @@ func (e ServerHealthState) Valid() bool {
 	}
 }
 
+// Defines values for SetCalendarAttendanceRequestStatus.
+const (
+	SetCalendarAttendanceRequestStatusCame       SetCalendarAttendanceRequestStatus = "came"
+	SetCalendarAttendanceRequestStatusDidNotCome SetCalendarAttendanceRequestStatus = "did_not_come"
+)
+
+// Valid indicates whether the value is a known member of the SetCalendarAttendanceRequestStatus enum.
+func (e SetCalendarAttendanceRequestStatus) Valid() bool {
+	switch e {
+	case SetCalendarAttendanceRequestStatusCame:
+		return true
+	case SetCalendarAttendanceRequestStatusDidNotCome:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SetOverrideRequestState.
 const (
 	OverrideAllow   SetOverrideRequestState = "allow"
@@ -6418,6 +6454,27 @@ type Calendar struct {
 
 // CalendarColor defines model for Calendar.Color.
 type CalendarColor string
+
+// CalendarAttendance defines model for CalendarAttendance.
+type CalendarAttendance struct {
+	MarkedAt *time.Time `json:"markedAt,omitempty"`
+	MarkedBy *string    `json:"markedBy,omitempty"`
+
+	// Member A membership id.
+	Member string `json:"member"`
+
+	// Occurrence The wall-clock start of the date this is for; empty for a single event.
+	Occurrence string                   `json:"occurrence"`
+	Status     CalendarAttendanceStatus `json:"status"`
+}
+
+// CalendarAttendanceStatus defines model for CalendarAttendance.Status.
+type CalendarAttendanceStatus string
+
+// CalendarAttendanceList defines model for CalendarAttendanceList.
+type CalendarAttendanceList struct {
+	Attendance []CalendarAttendance `json:"attendance"`
+}
 
 // CalendarAudience defines model for CalendarAudience.
 type CalendarAudience struct {
@@ -14114,6 +14171,20 @@ type ServerStatus struct {
 	Version       string `json:"version"`
 }
 
+// SetCalendarAttendanceRequest defines model for SetCalendarAttendanceRequest.
+type SetCalendarAttendanceRequest struct {
+	Member string `json:"member"`
+
+	// Occurrence The wall-clock start of one date of a repeating event; leave out for a single event.
+	Occurrence *string `json:"occurrence,omitempty"`
+
+	// Status Came or did not come. Leave it out to clear the note.
+	Status *SetCalendarAttendanceRequestStatus `json:"status,omitempty"`
+}
+
+// SetCalendarAttendanceRequestStatus Came or did not come. Leave it out to clear the note.
+type SetCalendarAttendanceRequestStatus string
+
 // SetCalendarInvitesRequest defines model for SetCalendarInvitesRequest.
 type SetCalendarInvitesRequest struct {
 	Invites []struct {
@@ -15964,6 +16035,9 @@ type CreateCalendarEventJSONRequestBody = CreateCalendarEventRequest
 
 // EditCalendarEventJSONRequestBody defines body for EditCalendarEvent for application/json ContentType.
 type EditCalendarEventJSONRequestBody = EditCalendarEventRequest
+
+// SetCalendarEventAttendanceJSONRequestBody defines body for SetCalendarEventAttendance for application/json ContentType.
+type SetCalendarEventAttendanceJSONRequestBody = SetCalendarAttendanceRequest
 
 // CreateGuestLinkJSONRequestBody defines body for CreateGuestLink for application/json ContentType.
 type CreateGuestLinkJSONRequestBody = CreateGuestLinkRequest
