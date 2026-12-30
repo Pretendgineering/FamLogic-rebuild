@@ -23,3 +23,9 @@ export function audienceText(b: { private: boolean; audience: { kind: string } }
   if (b.private) return 'Only me';
   return b.audience.kind === 'everyone' ? 'Everyone in the group' : 'Chosen people';
 }
+
+/** What a scheduled notice says in place of its time: only its author sees it until then. */
+export function scheduledNoticeLine(at: string): string {
+  const d = new Date(at);
+  return `Scheduled for ${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Only you can see it until then`;
+}

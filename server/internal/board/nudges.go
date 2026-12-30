@@ -132,6 +132,7 @@ func (s *Service) sweepGroup(ctx context.Context, group string, now time.Time) (
 			acked[n][r.CreatedBy] = true
 		}
 	}
+	s.announceScheduled(ctx, group, recs, now)
 	var members []person
 	told := 0
 	for _, r := range recs {
@@ -139,7 +140,7 @@ func (s *Service) sweepGroup(ctx context.Context, group string, now time.Time) (
 			continue
 		}
 		n := noticeOf(r)
-		if !n.Required || n.AckDeadline == "" {
+		if !n.Required || n.AckDeadline == "" || (n.PublishAt != "" && s.ahead(n.PublishAt)) {
 			continue
 		}
 		deadline, err := time.Parse(time.RFC3339, n.AckDeadline)
@@ -214,11 +215,16 @@ const nudgeNew = "new"
 // tellAboutNew tells the other people who can read a new notice that it is there. It never fails the post: a
 // notice that could not be announced is still posted. Each person is told once, even if the post is retried.
 func (s *Service) tellAboutNew(ctx context.Context, a Actor, n Notice) {
+	s.announce(ctx, a.GroupID, a.AccountID, n)
+}
+
+// announce does the telling for tellAboutNew; skip is an account that is never told (the poster's).
+func (s *Service) announce(ctx context.Context, group, skip string, n Notice) {
 	if s.DB == nil || s.Notify == nil || s.Allow == nil {
 		return
 	}
 	now := s.now()
-	members, err := s.members(ctx, a.GroupID, now)
+	members, err := s.members(ctx, group, now)
 	if err != nil {
 		return
 	}
@@ -227,17 +233,47 @@ func (s *Service) tellAboutNew(ctx context.Context, a Actor, n Notice) {
 		text = "New notice: " + snippet(n.Text, 80)
 	}
 	for _, m := range members {
-		if m.id == n.Author || m.account == a.AccountID {
+		if m.id == n.Author || (skip != "" && m.account == skip) {
 			continue
 		}
-		actor := records.Actor{AccountID: m.account, GroupID: a.GroupID}
+		actor := records.Actor{AccountID: m.account, GroupID: group}
 		if _, err := s.Records.Get(ctx, actor, n.ID); err != nil {
 			continue // cannot read it
 		}
 		if done, err := s.sent(ctx, n.ID, m.account, nudgeNew); err != nil || done {
 			continue
 		}
-		_ = s.nudge(ctx, a.GroupID, m.account, n.ID, nudgeNew, text, now)
+		_ = s.nudge(ctx, group, m.account, n.ID, nudgeNew, text, now)
+	}
+}
+
+// announceScheduled tells people about notices that have gone out since the last sweep, for the ones whose
+// author asked for that. It runs with the hourly sweep, so the telling can come up to an hour after the notice
+// appears (the notice itself appears at exactly its time, because reading checks the clock).
+func (s *Service) announceScheduled(ctx context.Context, group string, recs []records.Record, now time.Time) {
+	for _, r := range recs {
+		if str(r.Payload, "kind") != kindNotice || str(r.Payload, "publishAt") == "" {
+			continue
+		}
+		if notify, _ := r.Payload["notify"].(bool); !notify {
+			continue
+		}
+		n := noticeOf(r)
+		if s.ahead(n.PublishAt) {
+			continue
+		}
+		if t, err := time.Parse(time.RFC3339, n.PublishAt); err != nil || now.Sub(t) > OverdueFor {
+			continue // too late to be news
+		}
+		if gone := s.applyEvent(ctx, group, &n); gone {
+			continue
+		}
+		if n.Expires != "" {
+			if t, err := time.Parse(time.RFC3339, n.Expires); err == nil && !t.After(now) {
+				continue
+			}
+		}
+		s.announce(ctx, group, "", n)
 	}
 }
 

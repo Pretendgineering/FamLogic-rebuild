@@ -6370,11 +6370,17 @@ type BoardNotice struct {
 	Posted             time.Time           `json:"posted"`
 	Priority           BoardNoticePriority `json:"priority"`
 
+	// PublishAt When a scheduled notice goes out. Present only for a notice written ahead of time.
+	PublishAt *time.Time `json:"publishAt,omitempty"`
+
 	// Required The author asked people to acknowledge it. Seeing it never counts as acknowledging.
-	Required bool   `json:"required"`
-	Revision int    `json:"revision"`
-	Text     string `json:"text"`
-	Title    string `json:"title"`
+	Required bool `json:"required"`
+	Revision int  `json:"revision"`
+
+	// Scheduled True while that time is still ahead. Only the author sees a scheduled notice, and posted is the time it goes out.
+	Scheduled *bool  `json:"scheduled,omitempty"`
+	Text      string `json:"text"`
+	Title     string `json:"title"`
 }
 
 // BoardNoticeEventAt defines model for BoardNotice.EventAt.
@@ -7918,6 +7924,9 @@ type CreateBoardNoticeRequest struct {
 	Notify   *bool                             `json:"notify,omitempty"`
 	Pinned   *bool                             `json:"pinned,omitempty"`
 	Priority *CreateBoardNoticeRequestPriority `json:"priority,omitempty"`
+
+	// PublishAt Hold the notice back until this time, which must be in the future and within a year. Left out, it goes out now. When it goes out, people who can read the board are told about it unless notify is false. An expiry or acknowledgement deadline must come after it.
+	PublishAt *time.Time `json:"publishAt,omitempty"`
 
 	// Required Ask people to acknowledge the notice.
 	Required *bool   `json:"required,omitempty"`

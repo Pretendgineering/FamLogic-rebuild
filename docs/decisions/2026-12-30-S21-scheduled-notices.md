@@ -1,0 +1,1 @@
+| 2026-12-30 | Bulletin Board notices can be scheduled (06O): hidden from everyone but the author until their time, then shown at exactly that time; the "new notice" telling follows with the hourly sweep. Proposed; Taylor has not confirmed. | [S21 task 25](status/S21-feed-board.md) |
