@@ -35,11 +35,12 @@ class SharedPrefsSettings(context: Context) : DeviceSettings {
         set(v) { p.edit().putString("startMode", v).apply() }
 
     override fun load() = UiPrefs.from(p.getString("mode", null) ?: p.getString("startMode", null), p.getString("theme", null), p.getString("scheme", null),
-        org.famlogic.core.ui.Reading.from(p.getString("readFont", null), p.getString("readSize", null), p.getString("readSpacing", null), p.getString("readWeight", null), p.getString("readAlign", null), p.getString("readWidth", null)))
+        org.famlogic.core.ui.Reading.from(p.getString("readFont", null), p.getString("readSize", null), p.getString("readSpacing", null), p.getString("readWeight", null), p.getString("readAlign", null), p.getString("readWidth", null)),
+        org.famlogic.core.ui.Vision.from(p.getString("vision", null)))
 
     override fun save(prefs: UiPrefs) {
         p.edit().putString("mode", prefs.mode.id).putString("theme", prefs.theme).putString("scheme", prefs.scheme.id)
             .putString("readFont", prefs.reading.font.id).putString("readSize", prefs.reading.size.id).putString("readSpacing", prefs.reading.spacing.id)
-            .putString("readWeight", prefs.reading.weight.id).putString("readAlign", prefs.reading.align.id).putString("readWidth", prefs.reading.width.id).apply()
+            .putString("readWeight", prefs.reading.weight.id).putString("readAlign", prefs.reading.align.id).putString("readWidth", prefs.reading.width.id).putString("vision", prefs.vision.id).apply()
     }
 }

@@ -31323,6 +31323,89 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/location/power:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getLocationPower
+      summary: My battery plan
+      description: The thresholds, the saving plan the app follows when the charge is low, and whether the people who see my battery are told when it runs low.
+      tags: [map]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The plan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationPower'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: setLocationPower
+      summary: Change my battery plan
+      description: Zero thresholds mean the defaults. The low note only goes to people who already see my battery; it never shares the battery with anyone new. A safety session or an emergency is never slowed by the saving plan.
+      tags: [map]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationPower'
+      responses:
+        '200':
+          description: The plan after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationPower'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/location/pause:
     parameters:
       - name: groupId
@@ -45787,6 +45870,26 @@ components:
         sharing: {type: boolean, description: "True while a position is actually being kept and shown."}
         historyDays: {type: integer, minimum: 0, maximum: 365, description: "How many days my detailed history is kept. 30 when left out; 0 keeps it until I delete it."}
         battery: {type: boolean, description: "Also share my battery level and charging state with the people who see my location. Off until I choose it."}
+    LocationPower:
+      type: object
+      required: [lowPercent, criticalPercent, saver, minIntervalSec, lowAlert]
+      properties:
+        lowPercent:
+          type: integer
+          description: 5 to 50, default 20.
+        criticalPercent:
+          type: integer
+          description: 1 up to just under the low threshold, default 10.
+        saver:
+          type: string
+          enum: [off, saver, minimal]
+          description: What the app does when the charge is low. off keeps reporting as usual; saver reports less often; minimal reports rarely.
+        minIntervalSec:
+          type: integer
+          description: The least time between two reports while saving, 15 to 3600, or 0 to leave it to the app.
+        lowAlert:
+          type: boolean
+          description: Tell the people who already see my battery when it runs low.
     LocationPause:
       type: object
       required: [minutes]

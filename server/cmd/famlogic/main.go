@@ -395,7 +395,7 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 	}
 	zoneSvc := &privacyzones.Service{DB: db, Allow: taskSvc.Allow, Seal: keyring}
 	safetySvc.Zones = zoneInside{zoneSvc}
-	locationSvc := &thereabouts.Service{DB: db, Allow: taskSvc.Allow, Seal: keyring, Observer: fenceSvc, Zones: zoneSvc, Near: journeySvc, Places: placeSvc}
+	locationSvc := &thereabouts.Service{DB: db, Allow: taskSvc.Allow, Seal: keyring, Observer: fenceSvc, Zones: zoneSvc, Near: journeySvc, Places: placeSvc, Notify: outbox}
 	// The yearly privacy check-up reads each module's own choices fresh; other modules add their part to Providers.
 	checkupSources := &privacycheck.Sources{DB: db, Location: locationSvc, Zones: zoneSvc, Contacts: safetySvc, Trips: journeySvc}
 	checkupSvc := &privacycheck.Service{DB: db, Providers: []privacycheck.Provider{checkupSources.Provider()}}

@@ -2508,19 +2508,19 @@ func (e HomePageRuleDays) Valid() bool {
 
 // Defines values for HomePageRulesMode.
 const (
-	Automatic HomePageRulesMode = "automatic"
-	Off       HomePageRulesMode = "off"
-	Suggest   HomePageRulesMode = "suggest"
+	HomePageRulesModeAutomatic HomePageRulesMode = "automatic"
+	HomePageRulesModeOff       HomePageRulesMode = "off"
+	HomePageRulesModeSuggest   HomePageRulesMode = "suggest"
 )
 
 // Valid indicates whether the value is a known member of the HomePageRulesMode enum.
 func (e HomePageRulesMode) Valid() bool {
 	switch e {
-	case Automatic:
+	case HomePageRulesModeAutomatic:
 		return true
-	case Off:
+	case HomePageRulesModeOff:
 		return true
-	case Suggest:
+	case HomePageRulesModeSuggest:
 		return true
 	default:
 		return false
@@ -3289,6 +3289,27 @@ func (e LocationPersonState) Valid() bool {
 	case LocationPersonStateStale:
 		return true
 	case LocationPersonStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LocationPowerSaver.
+const (
+	LocationPowerSaverMinimal LocationPowerSaver = "minimal"
+	LocationPowerSaverOff     LocationPowerSaver = "off"
+	LocationPowerSaverSaver   LocationPowerSaver = "saver"
+)
+
+// Valid indicates whether the value is a known member of the LocationPowerSaver enum.
+func (e LocationPowerSaver) Valid() bool {
+	switch e {
+	case LocationPowerSaverMinimal:
+		return true
+	case LocationPowerSaverOff:
+		return true
+	case LocationPowerSaverSaver:
 		return true
 	default:
 		return false
@@ -11603,6 +11624,27 @@ type LocationPerson struct {
 // LocationPersonState defines model for LocationPerson.State.
 type LocationPersonState string
 
+// LocationPower defines model for LocationPower.
+type LocationPower struct {
+	// CriticalPercent 1 up to just under the low threshold, default 10.
+	CriticalPercent int `json:"criticalPercent"`
+
+	// LowAlert Tell the people who already see my battery when it runs low.
+	LowAlert bool `json:"lowAlert"`
+
+	// LowPercent 5 to 50, default 20.
+	LowPercent int `json:"lowPercent"`
+
+	// MinIntervalSec The least time between two reports while saving, 15 to 3600, or 0 to leave it to the app.
+	MinIntervalSec int `json:"minIntervalSec"`
+
+	// Saver What the app does when the charge is low. off keeps reporting as usual; saver reports less often; minimal reports rarely.
+	Saver LocationPowerSaver `json:"saver"`
+}
+
+// LocationPowerSaver What the app does when the charge is low. off keeps reporting as usual; saver reports less often; minimal reports rarely.
+type LocationPowerSaver string
+
 // LocationReading defines model for LocationReading.
 type LocationReading struct {
 	AccuracyM      *float64 `json:"accuracyM,omitempty"`
@@ -16646,6 +16688,9 @@ type AddLedgerTransferJSONRequestBody = LedgerTransferRequest
 
 // PauseLocationSharingJSONRequestBody defines body for PauseLocationSharing for application/json ContentType.
 type PauseLocationSharingJSONRequestBody = LocationPause
+
+// SetLocationPowerJSONRequestBody defines body for SetLocationPower for application/json ContentType.
+type SetLocationPowerJSONRequestBody = LocationPower
 
 // ReportLocationJSONRequestBody defines body for ReportLocation for application/json ContentType.
 type ReportLocationJSONRequestBody = LocationReading
