@@ -94,16 +94,18 @@ private fun RunCard(r: RoutineRun, model: RoutinesModel, s: org.famlogic.core.ro
         }
         val now = RoutineLabels.current(r)
         for (st in r.steps) {
-            val isDone = st.doneAt != null
+            val waits = !(st.doneAt != null) && org.famlogic.core.routines.stepKey(r.id, st.position) in s.waiting
+            val isDone = st.doneAt != null || waits
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Fam.space(2))) {
-                FamCheckbox(
+                if (waits) FamCheckbox(true, {}, label = "Waiting to send: " + st.text, enabled = false)
+                else FamCheckbox(
                     isDone, { model.tick(r, st.position, !isDone) },
                     label = (if (isDone) "Undo: " else "Done: ") + st.text, enabled = s.busy != r.id + st.position && r.closedAt == null,
                 )
                 Column(Modifier.weight(1f)) {
                     FamText((st.picture?.let { "$it " } ?: "") + st.text, weight = if (now?.position == st.position) FontWeight.Bold else FontWeight.Normal, color = if (isDone) c.muted else c.text)
                     val notes = listOf(
-                        RoutineLabels.stepTime(st), if (st.missedBefore && !isDone) "Not finished last time" else "", if (st.carried) "From last time" else "",
+                        if (waits) "Waiting to send" else "", RoutineLabels.stepTime(st), if (st.missedBefore && !isDone) "Not finished last time" else "", if (st.carried) "From last time" else "",
                     ).filter { it.isNotEmpty() }
                     if (notes.isNotEmpty()) FamText(notes.joinToString(" \u00B7 "), style = FamTextStyle.Hint, color = c.muted)
                 }
