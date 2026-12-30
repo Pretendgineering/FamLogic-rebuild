@@ -24,6 +24,7 @@
   import { hintText, hintsOn } from './hints';
   import { addDays, byDay, dayLabel, listDays, localFirstDay, localMidnight, monthGrid, monthLabel, moveAnchor, range, timeLabel, todayKey, weekDays, type View } from './dates';
 
+  const OTHER = 'other:';
   let { api, group, refresh }: { api: Api; group: GroupMembership; refresh: number } = $props();
 
   const viewTabs = [
@@ -43,6 +44,9 @@
   let calendars = $state<Calendar[]>([]);
   let hidden = $state<string[]>([]);
   let occurrences = $state<CalendarOccurrence[]>([]);
+  // Events from the person's other groups, read only, shown when they turn that on (06P, S17 task 27).
+  let otherGroups = $state(false);
+  let otherNames = $state<string[]>([]);
   let loading = $state(true);
   let error = $state('');
   let editing = $state<{ occurrence: CalendarOccurrence | null; day: string } | null>(null);
@@ -90,6 +94,33 @@
     return `${dayLabel(r.first, { day: 'numeric', month: 'short' })} to ${dayLabel(last, { day: 'numeric', month: 'short', year: 'numeric' })}`;
   });
 
+  /** What the person may read in each of their other groups, tagged with the group's name. A group that refuses simply has none. */
+  async function loadOthers(r: { first: string; after: string }): Promise<CalendarOccurrence[]> {
+    if (!otherGroups) {
+      otherNames = [];
+      return [];
+    }
+    try {
+      const mine = (await api.groups()).groups.filter((g) => g.groupId !== group.groupId && !g.suspended && !g.archived && !g.deletionState);
+      const lists = await Promise.all(
+        mine.map((g) =>
+          api.calendarOccurrences(g.groupId, localMidnight(r.first), localMidnight(r.after))
+            .then((x) => x.occurrences.filter((o) => !o.derived).map((o) => ({ ...o, title: `${g.groupName}: ${o.title}`, calendarId: `${OTHER}${g.groupId}`, otherGroup: g.groupName }) as CalendarOccurrence))
+            .catch(() => [] as CalendarOccurrence[]),
+        ),
+      );
+      otherNames = mine.map((g) => g.groupName);
+      return lists.flat();
+    } catch {
+      return [];
+    }
+  }
+  async function chooseOthers(on: boolean) {
+    otherGroups = on;
+    void api.setMySetting(group.groupId, 'calendar.other_groups', on).catch(() => {});
+    await load();
+  }
+
   async function load() {
     const r = range(view, anchor, firstDay);
     try {
@@ -121,7 +152,8 @@
       }
       calendars = cals.calendars;
       hidden = lay.hidden;
-      occurrences = occ.occurrences;
+      const others = await loadOthers(r);
+      occurrences = [...occ.occurrences, ...others];
       error = '';
     } catch (e) {
       error = e instanceof ApiError ? e.message : 'Could not load the calendar.';
@@ -129,7 +161,14 @@
       loading = false;
     }
   }
-  onMount(load);
+  onMount(async () => {
+    try {
+      otherGroups = (await api.mySettings(group.groupId)).settings.find((x) => x.key === 'calendar.other_groups')?.value === true;
+    } catch {
+      otherGroups = false;
+    }
+    await load();
+  });
   // A search result opens its event straight away (#/calendar?event=...), once.
   onMount(() => {
     const id = wantedRecord(location.hash, 'event');
@@ -218,7 +257,7 @@
   const colorVar = (calendarId: string) => `var(--ev-${calendarId === BIRTHDAYS ? 'pink' : calendarId === DAYS ? 'teal' : (colorOf.get(calendarId) ?? 'gray')})`;
   const when = (o: CalendarOccurrence) => (o.allDay ? 'All day' : timeLabel(o.start));
   function pick(o: CalendarOccurrence) {
-    if (o.derived) return; // a birthday is not an event: nothing to open or change here
+    if (o.derived || o.calendarId.startsWith(OTHER)) return; // another group's event is changed in that group // a birthday is not an event: nothing to open or change here
     editing = { occurrence: o, day: anchor };
   }
   function saved_() {
@@ -256,6 +295,8 @@
     </section>
   {/if}
 
+  <label class="check"><input type="checkbox" checked={otherGroups} onchange={(e) => void chooseOthers(e.currentTarget.checked)} /> Also show my other groups{otherGroups && otherNames.length > 0 ? ` (${otherNames.join(', ')})` : ''}</label>
+  {#if otherGroups}<p class="quiet">Their events are marked with the group's name. Change them in that group. Only you see them here.</p>{/if}
   {#if calendars.length > 0 || occurrences.some((o) => o.derived) || hidden.includes(BIRTHDAYS) || hidden.includes(DAYS)}
     <ul class="layers" aria-label="Calendars">
       {#each calendars as c (c.id)}
