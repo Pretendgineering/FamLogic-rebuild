@@ -4277,6 +4277,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/tasks/{taskId}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        /** When a checklist starts a fresh round */
+        get: operations["getChecklistReset"];
+        /**
+         * Make a checklist start a fresh round on a schedule
+         * @description Needs the right to edit the list. The ticks are cleared at each reset; finished rounds, assignments, categories and instructions are kept.
+         */
+        put: operations["setChecklistReset"];
+        post?: never;
+        /**
+         * Stop a checklist starting again by itself
+         * @description Finished rounds are kept.
+         */
+        delete: operations["clearChecklistReset"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/tasks/{taskId}/reset/now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a fresh round now
+         * @description The early manual reset. Needs the right to edit the list.
+         */
+        post: operations["resetChecklistNow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/tasks/{taskId}/rounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        /** Finished rounds of a recurring checklist, newest first */
+        get: operations["listChecklistRounds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups/{groupId}/tasks/{taskId}/versions": {
         parameters: {
             query?: never;
@@ -16059,6 +16130,45 @@ export interface components {
             applied: boolean;
             plan: components["schemas"]["ConvertPlan"];
             task?: components["schemas"]["Task"];
+        };
+        ChecklistResetRequest: {
+            /** @description An RFC 5545 rule such as FREQ=WEEKLY;BYDAY=SA. */
+            rule: string;
+            /** @description The first local date and time, for example 2026-12-26T07:00:00. */
+            start: string;
+            zone?: string;
+            carryOver?: boolean;
+            onlyKinds?: string[];
+            exceptKinds?: string[];
+        };
+        ChecklistReset: {
+            rule: string;
+            start: string;
+            zone: string;
+            carryOver?: boolean;
+            onlyKinds?: string[];
+            exceptKinds?: string[];
+            /** @description The round the list is on now, starting at 1. */
+            round: number;
+            /** Format: date-time */
+            roundStarted: string;
+            /** @description How many steps were left undone when the last round ended, when carry-over is on. */
+            carried?: number;
+        };
+        ChecklistRound: {
+            round: number;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            endedAt: string;
+            /** @enum {string} */
+            how: "schedule" | "manual";
+            done: number;
+            total: number;
+            items: components["schemas"]["TaskItem"][];
+        };
+        ChecklistRoundList: {
+            rounds: components["schemas"]["ChecklistRound"][];
         };
         TaskVersion: {
             revision: number;
@@ -34156,6 +34266,276 @@ export interface operations {
             };
             /** @description The group is archived, or the change could not be merged. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getChecklistReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The reset settings and the round it is on. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistReset"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group or task, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setChecklistReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistResetRequest"];
+            };
+        };
+        responses: {
+            /** @description The reset settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistReset"];
+                };
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group or task, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clearChecklistReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stopped. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group or task, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    resetChecklistNow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The task after the reset. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group or task, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listChecklistRounds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rounds. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistRoundList"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group or task, or I may not see it. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

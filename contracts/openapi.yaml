@@ -10737,6 +10737,214 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/tasks/{taskId}/reset:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getChecklistReset
+      summary: When a checklist starts a fresh round
+      tags: [tasks]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The reset settings and the round it is on.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChecklistReset'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group or task, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: setChecklistReset
+      summary: Make a checklist start a fresh round on a schedule
+      description: Needs the right to edit the list. The ticks are cleared at each reset; finished rounds, assignments, categories and instructions are kept.
+      tags: [tasks]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChecklistResetRequest'
+      responses:
+        '200':
+          description: The reset settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChecklistReset'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group or task, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: clearChecklistReset
+      summary: Stop a checklist starting again by itself
+      description: Finished rounds are kept.
+      tags: [tasks]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Stopped.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group or task, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/tasks/{taskId}/reset/now:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: resetChecklistNow
+      summary: Start a fresh round now
+      description: The early manual reset. Needs the right to edit the list.
+      tags: [tasks]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The task after the reset.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group or task, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/tasks/{taskId}/rounds:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: listChecklistRounds
+      summary: Finished rounds of a recurring checklist, newest first
+      tags: [tasks]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The rounds.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChecklistRoundList'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group or task, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/tasks/{taskId}/versions:
     parameters:
       - name: groupId
@@ -39977,6 +40185,88 @@ components:
           $ref: '#/components/schemas/ConvertPlan'
         task:
           $ref: '#/components/schemas/Task'
+    ChecklistResetRequest:
+      type: object
+      required: [rule, start]
+      properties:
+        rule:
+          type: string
+          description: An RFC 5545 rule such as FREQ=WEEKLY;BYDAY=SA.
+        start:
+          type: string
+          description: The first local date and time, for example 2026-12-26T07:00:00.
+        zone:
+          type: string
+        carryOver:
+          type: boolean
+        onlyKinds:
+          type: array
+          items:
+            type: string
+        exceptKinds:
+          type: array
+          items:
+            type: string
+    ChecklistReset:
+      type: object
+      required: [rule, start, zone, round, roundStarted]
+      properties:
+        rule:
+          type: string
+        start:
+          type: string
+        zone:
+          type: string
+        carryOver:
+          type: boolean
+        onlyKinds:
+          type: array
+          items:
+            type: string
+        exceptKinds:
+          type: array
+          items:
+            type: string
+        round:
+          type: integer
+          description: The round the list is on now, starting at 1.
+        roundStarted:
+          type: string
+          format: date-time
+        carried:
+          type: integer
+          description: How many steps were left undone when the last round ended, when carry-over is on.
+    ChecklistRound:
+      type: object
+      required: [round, startedAt, endedAt, how, done, total, items]
+      properties:
+        round:
+          type: integer
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: string
+          format: date-time
+        how:
+          type: string
+          enum: [schedule, manual]
+        done:
+          type: integer
+        total:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskItem'
+    ChecklistRoundList:
+      type: object
+      required: [rounds]
+      properties:
+        rounds:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChecklistRound'
     TaskVersion:
       type: object
       required: [revision, changedBy, changedAt]

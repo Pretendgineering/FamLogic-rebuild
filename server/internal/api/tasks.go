@@ -36,6 +36,11 @@ type TaskService interface {
 	Versions(ctx context.Context, a records.Actor, id string) ([]tasks.Version, error)
 	RestoreVersion(ctx context.Context, a records.Actor, id string, revision int, changeID string) (tasks.Task, error)
 	HeldReminders(ctx context.Context, a records.Actor, id string) ([]string, error)
+	GetReset(ctx context.Context, a records.Actor, id string) (tasks.Reset, error)
+	SetReset(ctx context.Context, a records.Actor, id string, in tasks.ResetInput) (tasks.Reset, error)
+	ClearReset(ctx context.Context, a records.Actor, id string) error
+	ResetNow(ctx context.Context, a records.Actor, id string) (tasks.Task, error)
+	Rounds(ctx context.Context, a records.Actor, id string) ([]tasks.Round, error)
 }
 
 func taskKindsPtr(k []string) *[]string {
@@ -59,6 +64,31 @@ func placePtr(p string) *string {
 	return &p
 }
 
+func apiTaskItem(i tasks.Item) TaskItem {
+	it := TaskItem{Id: i.ID, Text: i.Text, Done: i.Done}
+	if i.Via != "" {
+		v := i.Via
+		it.Via = &v
+	}
+	if i.By != "" {
+		by, at := i.By, i.At
+		it.By, it.At = &by, &at
+	}
+	return it
+}
+
+func parseTime(s string) time.Time {
+	t, _ := time.Parse(time.RFC3339, s)
+	return t
+}
+
+func apiReset(r tasks.Reset) ChecklistReset {
+	carried := r.Carried
+	co := r.CarryOver
+	return ChecklistReset{Rule: r.Rule, Start: r.Start, Zone: r.Zone, Round: r.Round, RoundStarted: parseTime(r.RoundStarted), Carried: &carried, CarryOver: &co,
+		OnlyKinds: &r.OnlyKinds, ExceptKinds: &r.ExceptKinds}
+}
+
 func apiTask(t tasks.Task, w tasks.Waiting) Task {
 	out := Task{Id: t.ID, Revision: t.Revision, Kind: TaskKind(t.Kind), Title: t.Title, Notes: t.Notes, Priority: TaskPriority(t.Priority),
 		Status: TaskStatus(t.Status), Start: t.Start, Due: t.Due, Assignees: nonNil(t.Assignees), Prerequisites: nonNil(t.Prerequisites), Reminders: remindersPtr(t.Reminders), OnlyKinds: taskKindsPtr(t.OnlyKinds), ExceptKinds: taskKindsPtr(t.ExceptKinds), PlaceId: placePtr(t.PlaceID), Owner: t.Owner,
@@ -70,16 +100,7 @@ func apiTask(t tasks.Task, w tasks.Waiting) Task {
 	}
 	out.Audience = aud
 	for _, i := range t.Items {
-		it := TaskItem{Id: i.ID, Text: i.Text, Done: i.Done}
-		if i.Via != "" {
-			v := i.Via
-			it.Via = &v
-		}
-		if i.By != "" {
-			by, at := i.By, i.At
-			it.By, it.At = &by, &at
-		}
-		out.Items = append(out.Items, it)
+		out.Items = append(out.Items, apiTaskItem(i))
 	}
 	for _, e := range t.History {
 		at, _ := time.Parse(time.RFC3339, e.At)
@@ -444,6 +465,82 @@ func taskRoutes(mux *http.ServeMux, id Identity, gs Groups, ts TaskService, ag A
 			}
 			at := apiTask(t, wt)
 			out.Task = &at
+		}
+		writeJSON(w, http.StatusOK, out)
+	}))
+	mux.HandleFunc("GET /v1/groups/{groupId}/tasks/{taskId}/reset", authed(id, func(w http.ResponseWriter, r *http.Request, p identity.Principal) {
+		a, ok := resolve(w, r, p, false)
+		if !ok {
+			return
+		}
+		rs, err := ts.GetReset(r.Context(), a, r.PathValue("taskId"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, apiReset(rs))
+	}))
+	mux.HandleFunc("PUT /v1/groups/{groupId}/tasks/{taskId}/reset", authed(id, func(w http.ResponseWriter, r *http.Request, p identity.Principal) {
+		a, ok := resolve(w, r, p, true)
+		if !ok {
+			return
+		}
+		var in ChecklistResetRequest
+		if !decode(w, r, &in) {
+			return
+		}
+		z := ""
+		if in.Zone != nil {
+			z = *in.Zone
+		}
+		rs, err := ts.SetReset(r.Context(), a, r.PathValue("taskId"), tasks.ResetInput{Rule: in.Rule, Start: in.Start, Zone: z,
+			OnlyKinds: derefStrings(in.OnlyKinds), ExceptKinds: derefStrings(in.ExceptKinds), CarryOver: in.CarryOver != nil && *in.CarryOver})
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, apiReset(rs))
+	}))
+	mux.HandleFunc("DELETE /v1/groups/{groupId}/tasks/{taskId}/reset", authed(id, func(w http.ResponseWriter, r *http.Request, p identity.Principal) {
+		a, ok := resolve(w, r, p, true)
+		if !ok {
+			return
+		}
+		if err := ts.ClearReset(r.Context(), a, r.PathValue("taskId")); err != nil {
+			fail(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	mux.HandleFunc("POST /v1/groups/{groupId}/tasks/{taskId}/reset/now", authed(id, func(w http.ResponseWriter, r *http.Request, p identity.Principal) {
+		a, ok := resolve(w, r, p, true)
+		if !ok {
+			return
+		}
+		t, err := ts.ResetNow(r.Context(), a, r.PathValue("taskId"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		reply(w, r, a, t)
+	}))
+	mux.HandleFunc("GET /v1/groups/{groupId}/tasks/{taskId}/rounds", authed(id, func(w http.ResponseWriter, r *http.Request, p identity.Principal) {
+		a, ok := resolve(w, r, p, false)
+		if !ok {
+			return
+		}
+		rs, err := ts.Rounds(r.Context(), a, r.PathValue("taskId"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		out := ChecklistRoundList{Rounds: make([]ChecklistRound, 0, len(rs))}
+		for _, x := range rs {
+			c := ChecklistRound{Round: x.Round, StartedAt: parseTime(x.StartedAt), EndedAt: parseTime(x.EndedAt), How: ChecklistRoundHow(x.How), Done: x.Done, Total: x.Total, Items: []TaskItem{}}
+			for _, it := range x.Items {
+				c.Items = append(c.Items, apiTaskItem(it))
+			}
+			out.Rounds = append(out.Rounds, c)
 		}
 		writeJSON(w, http.StatusOK, out)
 	}))

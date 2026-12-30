@@ -979,6 +979,24 @@ func (e ChatPollNewResults) Valid() bool {
 	}
 }
 
+// Defines values for ChecklistRoundHow.
+const (
+	ChecklistRoundHowManual   ChecklistRoundHow = "manual"
+	ChecklistRoundHowSchedule ChecklistRoundHow = "schedule"
+)
+
+// Valid indicates whether the value is a known member of the ChecklistRoundHow enum.
+func (e ChecklistRoundHow) Valid() bool {
+	switch e {
+	case ChecklistRoundHowManual:
+		return true
+	case ChecklistRoundHowSchedule:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ChecklistTemplateLinkKind.
 const (
 	ArrivalPlace  ChecklistTemplateLinkKind = "arrival_place"
@@ -1218,16 +1236,16 @@ func (e ChorePreviewEntrySource) Valid() bool {
 
 // Defines values for ChoreSettingsAdvance.
 const (
-	Completion ChoreSettingsAdvance = "completion"
-	Schedule   ChoreSettingsAdvance = "schedule"
+	ChoreSettingsAdvanceCompletion ChoreSettingsAdvance = "completion"
+	ChoreSettingsAdvanceSchedule   ChoreSettingsAdvance = "schedule"
 )
 
 // Valid indicates whether the value is a known member of the ChoreSettingsAdvance enum.
 func (e ChoreSettingsAdvance) Valid() bool {
 	switch e {
-	case Completion:
+	case ChoreSettingsAdvanceCompletion:
 		return true
-	case Schedule:
+	case ChoreSettingsAdvanceSchedule:
 		return true
 	default:
 		return false
@@ -7483,6 +7501,55 @@ type ChatVersion struct {
 // ChatVersionList defines model for ChatVersionList.
 type ChatVersionList struct {
 	Versions []ChatVersion `json:"versions"`
+}
+
+// ChecklistReset defines model for ChecklistReset.
+type ChecklistReset struct {
+	// Carried How many steps were left undone when the last round ended, when carry-over is on.
+	Carried     *int      `json:"carried,omitempty"`
+	CarryOver   *bool     `json:"carryOver,omitempty"`
+	ExceptKinds *[]string `json:"exceptKinds,omitempty"`
+	OnlyKinds   *[]string `json:"onlyKinds,omitempty"`
+
+	// Round The round the list is on now, starting at 1.
+	Round        int       `json:"round"`
+	RoundStarted time.Time `json:"roundStarted"`
+	Rule         string    `json:"rule"`
+	Start        string    `json:"start"`
+	Zone         string    `json:"zone"`
+}
+
+// ChecklistResetRequest defines model for ChecklistResetRequest.
+type ChecklistResetRequest struct {
+	CarryOver   *bool     `json:"carryOver,omitempty"`
+	ExceptKinds *[]string `json:"exceptKinds,omitempty"`
+	OnlyKinds   *[]string `json:"onlyKinds,omitempty"`
+
+	// Rule An RFC 5545 rule such as FREQ=WEEKLY;BYDAY=SA.
+	Rule string `json:"rule"`
+
+	// Start The first local date and time, for example 2026-12-26T07:00:00.
+	Start string  `json:"start"`
+	Zone  *string `json:"zone,omitempty"`
+}
+
+// ChecklistRound defines model for ChecklistRound.
+type ChecklistRound struct {
+	Done      int               `json:"done"`
+	EndedAt   time.Time         `json:"endedAt"`
+	How       ChecklistRoundHow `json:"how"`
+	Items     []TaskItem        `json:"items"`
+	Round     int               `json:"round"`
+	StartedAt time.Time         `json:"startedAt"`
+	Total     int               `json:"total"`
+}
+
+// ChecklistRoundHow defines model for ChecklistRound.How.
+type ChecklistRoundHow string
+
+// ChecklistRoundList defines model for ChecklistRoundList.
+type ChecklistRoundList struct {
+	Rounds []ChecklistRound `json:"rounds"`
 }
 
 // ChecklistTemplate defines model for ChecklistTemplate.
@@ -16727,6 +16794,9 @@ type SetTaskPrerequisitesJSONRequestBody = SetPrerequisitesRequest
 
 // ReopenTaskJSONRequestBody defines body for ReopenTask for application/json ContentType.
 type ReopenTaskJSONRequestBody = TaskChangeRequest
+
+// SetChecklistResetJSONRequestBody defines body for SetChecklistReset for application/json ContentType.
+type SetChecklistResetJSONRequestBody = ChecklistResetRequest
 
 // LinkChecklistStoreJSONRequestBody defines body for LinkChecklistStore for application/json ContentType.
 type LinkChecklistStoreJSONRequestBody = LinkChecklistStoreRequest

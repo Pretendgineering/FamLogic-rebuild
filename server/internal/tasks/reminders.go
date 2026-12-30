@@ -48,6 +48,7 @@ func (s *Service) Register(e *jobs.Engine) {
 		_, err := s.SweepReminders(ctx, s.now())
 		return err
 	})
+	e.Register(ResetJobKind, s.handleReset) // recurring checklists starting a fresh round (06V)
 }
 
 // EnsureReminderSource creates or refreshes the recurring sweep.

@@ -32,6 +32,7 @@ const mk = (o) => ({ id: `t${++n}`, revision: 1, title: '', notes: '', priority:
 
 let storesOn = false;
 let linked = '';
+let resetOn = null;
 async function start() {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 1600 } });
   const page = await ctx.newPage();
@@ -52,6 +53,15 @@ async function start() {
     if (u.pathname === '/v1/groups/g1/home') return json({ version: 1, columns: 4, pageRows: 6, managed: false, items: [{ id: 'tm', tile: 'tasks.mine', w: 2, h: 2, col: 0, row: 0 }] });
     if (u.pathname === '/v1/groups/g1/home/starters') return route.abort();
     if (u.pathname === '/v1/groups/g1/stores') return storesOn ? json({ stores: [{ id: 's1', name: 'Corner Market', aisles: ['Dairy', 'Produce'], items: [] }] }) : json({ error: 'no' }, 404);
+    const rs = u.pathname.match(/^\/v1\/groups\/g1\/tasks\/([^/]+)\/(reset|reset\/now|rounds)$/);
+    if (rs) {
+      const key = `${req.method()} ${rs[2]}`;
+      if (key === 'GET reset') return resetOn ? json(resetOn) : json({ error: 'none' }, 404);
+      if (key === 'PUT reset') { calls.push(`RESET ${body.rule} ${body.start.slice(10)} ${body.carryOver}`); resetOn = { rule: body.rule, start: body.start, zone: body.zone, round: 1, roundStarted: '2026-12-30T07:00:00Z', carryOver: body.carryOver, onlyKinds: [], exceptKinds: [] }; return json(resetOn); }
+      if (key === 'DELETE reset') { calls.push('RESET CLEARED'); resetOn = null; return route.fulfill({ status: 204 }); }
+      if (key === 'POST reset/now') { calls.push('RESET NOW'); return json(db.find((x) => x.id === rs[1])); }
+      if (key === 'GET rounds') return json({ rounds: [{ round: 1, startedAt: '2026-12-23T07:00:00Z', endedAt: '2026-12-30T07:00:00Z', how: 'schedule', done: 1, total: 1, items: [] }] });
+    }
     const aisle = u.pathname.match(/^\/v1\/groups\/g1\/tasks\/([^/]+)\/(aisles|store)$/);
     if (aisle) {
       const t = db.find((x) => x.id === aisle[1]);
@@ -213,6 +223,25 @@ const card = (page, title) => tasksIn(page).locator('.card').filter({ has: page.
   check(db.some((t) => t.title === 'Swim kit' && t.items.every((i) => !i.done) && t.assignees[0] === 'm2'), 'the copy was not unticked and for Casey');
   await tasksIn(page).locator('[role=tab]', { hasText: 'Tasks' }).click();
 
+  // A recurring checklist: choose when it starts again, see the finished round, start fresh by hand, stop it.
+  await tasksIn(page).locator('[role=tab]', { hasText: 'Checklists' }).click();
+  await card(page, 'Swim kit').locator('button:has-text("Starts again")').click();
+  await page.waitForSelector('dialog:has-text("Finished rounds")');
+  await page.selectOption('dialog select >> nth=0', 'weekly');
+  await page.selectOption('dialog select >> nth=1', 'SA');
+  await page.fill('dialog input[type=time]', '08:30');
+  await page.click('dialog button:has-text("Save")');
+  await page.waitForSelector('dialog:has-text("Starts again every Saturday at 08:30")');
+  check(calls.includes('RESET FREQ=WEEKLY;BYDAY=SA T08:30:00 false'), 'the schedule was not saved as chosen: ' + calls.filter((c) => c.startsWith('RESET')).join('|'));
+  check((await page.innerText('dialog')).includes('Round 1, ended'), 'the finished round was not listed');
+  await page.click('dialog button:has-text("Start a fresh round now")');
+  await page.waitForSelector('dialog:has-text("Started a fresh round.")');
+  check(calls.includes('RESET NOW'), 'the early reset did not reach the server');
+  await page.click('dialog button:has-text("Stop starting again")');
+  await page.waitForSelector('dialog:has-text("no longer starts again by itself")');
+  check(calls.includes('RESET CLEARED'), 'stopping did not reach the server');
+  await page.click('dialog button:has-text("Close")');
+
   // Delete from the editor.
   await tasksIn(page).locator('[role=tab]', { hasText: 'Tasks' }).click();
   await card(page, 'Buy batteries').locator('.more').click();
@@ -228,4 +257,4 @@ if (failures.length) {
   console.error(`${failures.length} Tasks problems:\n` + failures.join('\n'));
   process.exit(1);
 }
-console.log('Tasks checks passed: tabs in order, quick add, complete, blocked reason, tick attribution, convert preview and confirm, chores and routines tabs, templates kept and started, delete');
+console.log('Tasks checks passed: tabs in order, quick add, complete, blocked reason, tick attribution, convert preview and confirm, chores and routines tabs, templates kept and started, recurring checklist, delete');
