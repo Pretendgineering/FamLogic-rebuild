@@ -17,3 +17,9 @@ export const toolCount = (list: Tool[]): string => {
   const on = list.filter((t) => t.enabled).length;
   return on === 0 ? 'No tools are on yet.' : `${on} ${on === 1 ? 'tool is' : 'tools are'} on.`;
 };
+
+/** The tools a Group Admin can start in one tap: the built ones a new group starts with. */
+export const starterTools = ['meeting', 'progress', 'screentime'];
+
+/** What to say under "No tools are on yet." so nobody is left guessing who can change it. */
+export const noToolsHint = (admin: boolean): string => (admin ? 'Turn on the usual ones in one tap, or choose below.' : 'A Group Admin can turn tools on.');

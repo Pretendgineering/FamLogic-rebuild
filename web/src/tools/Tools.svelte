@@ -10,7 +10,7 @@
   import Banner from '../ui/Banner.svelte';
   import Button from '../ui/Button.svelte';
   import Card from '../ui/Card.svelte';
-  import { shortcutNote, toolCount, whatItDoes } from './words';
+  import { noToolsHint, shortcutNote, starterTools, toolCount, whatItDoes } from './words';
 
   let { api, group, refresh = 0 }: { api: Api; group: GroupMembership; refresh?: number } = $props();
   let members = $state<Member[]>([]);
@@ -58,6 +58,12 @@
 <Card title="Tools">
   {#if error}<Banner kind="error">{error}</Banner>{/if}
   <p class="quiet count">{toolCount(list)}</p>
+  {#if list.length > 0 && !list.some((t) => t.enabled)}
+    <p class="quiet">{noToolsHint(group.isGroupAdmin)}</p>
+    {#if group.isGroupAdmin}
+      <div class="acts"><Button busy={busy === 'starter'} onclick={() => void act('starter', async () => { for (const t of list.filter((x) => x.available && !x.enabled && starterTools.includes(x.id))) await api.setToolEnabled(group.groupId, t.id, true); })}>Turn on {list.filter((x) => x.available && starterTools.includes(x.id)).map((x) => x.label).join(', ').replace(/, ([^,]*)$/, ' and $1')}</Button></div>
+    {/if}
+  {/if}
   <ul class="rows">
     {#each shownTools as t (t.id)}
       <li class="tool">
@@ -96,6 +102,7 @@
 </Card>
 
 <style>
+  .acts { display: flex; gap: var(--s2); flex-wrap: wrap; }
   /* Rows divided by lines, never boxes: dividers between items only. */
   .rows { list-style: none; margin: 0; padding: 0; display: grid; min-width: 0; }
   .tool { display: grid; gap: var(--s2); padding: var(--s3) 0; min-width: 0; }
