@@ -1567,6 +1567,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/support/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a problem report to read, copy or save
+         * @description Builds the text on the server and sends it nowhere. It holds the words the person adds (passwords and keys taken out), the versions and this device's app. A Server Admin with Server Admin Mode on also gets what the server says needs attention and its recent errors; that read is recorded in the audit log. It never holds names, places or family data.
+         */
+        post: operations["makeSupportReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/ping": {
         parameters: {
             query?: never;
@@ -13416,6 +13436,13 @@ export interface components {
         MyDeviceList: {
             items: components["schemas"]["MyDevice"][];
         };
+        SupportReportRequest: {
+            /** @description What happened, in the person's own words. */
+            words?: string;
+        };
+        SupportReport: {
+            text: string;
+        };
         LogoutOthersResponse: {
             revoked: number;
         };
@@ -24651,6 +24678,39 @@ export interface operations {
             };
             /** @description Not one of my devices, or already signed out. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    makeSupportReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SupportReportRequest"];
+            };
+        };
+        responses: {
+            /** @description The report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportReport"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

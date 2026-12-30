@@ -233,6 +233,8 @@ type Deps struct {
 	BackupDestinations BackupDestinations
 	// Console serves the server administration page. Nil leaves it off.
 	Console ServerConsole
+	// Support builds the Report a problem text. Nil leaves it off.
+	Support Support
 	// Web serves the web app on every path no API route claims. Nil leaves it off.
 	Web http.Handler
 	// Push serves Web Push registration. Nil leaves it off.
@@ -283,6 +285,9 @@ func Handler(d Deps) http.Handler {
 		}
 		if d.Console != nil {
 			serverConsoleRoutes(mux, d.Identity, d.Console)
+		}
+		if d.Support != nil {
+			supportRoutes(mux, d.Identity, d.Support)
 		}
 		if d.RecoveryKit != nil {
 			recoveryKitRoutes(mux, d.Identity, d.RecoveryKit)

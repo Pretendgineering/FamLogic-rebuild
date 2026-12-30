@@ -3415,6 +3415,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/support/report:
+    post:
+      operationId: makeSupportReport
+      summary: Make a problem report to read, copy or save
+      description: Builds the text on the server and sends it nowhere. It holds the words the person adds (passwords and keys taken out), the versions and this device's app. A Server Admin with Server Admin Mode on also gets what the server says needs attention and its recent errors; that read is recorded in the audit log. It never holds names, places or family data.
+      tags: [system]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportReportRequest'
+      responses:
+        '200':
+          description: The report.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportReport'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/ping:
     get:
       operationId: ping
@@ -34865,6 +34892,19 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MyDevice'
+    SupportReportRequest:
+      type: object
+      properties:
+        words:
+          type: string
+          maxLength: 2000
+          description: What happened, in the person's own words.
+    SupportReport:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
     LogoutOthersResponse:
       type: object
       required: [revoked]

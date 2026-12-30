@@ -84,6 +84,7 @@ import (
 	"github.com/pretendgineering/famlogic/server/internal/snooze"
 	"github.com/pretendgineering/famlogic/server/internal/store"
 	"github.com/pretendgineering/famlogic/server/internal/stores"
+	"github.com/pretendgineering/famlogic/server/internal/support"
 	"github.com/pretendgineering/famlogic/server/internal/tasks"
 	"github.com/pretendgineering/famlogic/server/internal/thereabouts"
 	"github.com/pretendgineering/famlogic/server/internal/tiles"
@@ -678,6 +679,7 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 			CalDAV:             &caldav.Handler{Cal: calendarSvc, Auth: ids},
 			BackupDestinations: destSvc,
 			Console:            console,
+			Support:            &support.Service{DB: db, Status: console, Logs: layout.Logs, Now: time.Now},
 			Web:                webui.Handler(),
 			SetupPassword:      cfg.SetupPassword.Reveal(),
 			Demo:               cfg.Demo,
