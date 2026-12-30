@@ -19,6 +19,7 @@
   import CalendarSource from './CalendarSource.svelte';
   import FollowCalendar from './FollowCalendar.svelte';
   import CalendarSharing from './CalendarSharing.svelte';
+  import AddToGroup from './AddToGroup.svelte';
   import EventEditor from './EventEditor.svelte';
   import { wantedRecord } from '../search/plan';
   import { hintText, hintsOn } from './hints';
@@ -47,6 +48,13 @@
   // Events from the person's other groups, read only, shown when they turn that on (06P, S17 task 27).
   let otherGroups = $state(false);
   let otherNames = $state<string[]>([]);
+  let otherList = $state<{ groupId: string; groupName: string; membershipId: string }[]>([]);
+  // Adding an event while other groups show: the person chooses the destination first (03K). `dest` is the chosen
+  // group's own calendars and membership when it is not the active group.
+  let choosing = $state<{ day: string } | null>(null);
+  let choosingBusy = $state(false);
+  let choosingError = $state('');
+  let dest = $state<{ groupId: string; me: string; calendars: Calendar[] } | null>(null);
   let loading = $state(true);
   let error = $state('');
   let editing = $state<{ occurrence: CalendarOccurrence | null; day: string } | null>(null);
@@ -98,6 +106,7 @@
   async function loadOthers(r: { first: string; after: string }): Promise<CalendarOccurrence[]> {
     if (!otherGroups) {
       otherNames = [];
+      otherList = [];
       return [];
     }
     try {
@@ -110,6 +119,7 @@
         ),
       );
       otherNames = mine.map((g) => g.groupName);
+      otherList = mine.map((g) => ({ groupId: g.groupId, groupName: g.groupName, membershipId: g.membershipId }));
       return lists.flat();
     } catch {
       return [];
@@ -260,8 +270,44 @@
     if (o.derived || o.calendarId.startsWith(OTHER)) return; // another group's event is changed in that group // a birthday is not an event: nothing to open or change here
     editing = { occurrence: o, day: anchor };
   }
+  function startAdd(day: string) {
+    if (otherGroups && otherList.length > 0) {
+      choosingError = '';
+      choosing = { day };
+    } else {
+      editing = { occurrence: null, day };
+    }
+  }
+  async function chooseDestination(groupId: string) {
+    if (!choosing) return;
+    const day = choosing.day;
+    if (groupId === group.groupId) {
+      choosing = null;
+      editing = { occurrence: null, day };
+      return;
+    }
+    const g = otherList.find((x) => x.groupId === groupId);
+    if (!g) return;
+    choosingBusy = true;
+    choosingError = '';
+    try {
+      const cals = (await api.calendars(groupId)).calendars;
+      if (!cals.some((c) => !c.readOnly && c.can.includes('add_items'))) {
+        choosingError = `You cannot add events in ${g.groupName}.`;
+        return;
+      }
+      dest = { groupId, me: g.membershipId, calendars: cals };
+      choosing = null;
+      editing = { occurrence: null, day };
+    } catch {
+      choosingError = `Could not open ${g.groupName}.`;
+    } finally {
+      choosingBusy = false;
+    }
+  }
   function saved_() {
     editing = null;
+    dest = null;
     void load();
   }
 </script>
@@ -332,7 +378,7 @@
     </ul>
   {/if}
   <div class="row">
-    {#if addable}<Button onclick={() => (editing = { occurrence: null, day: view === 'month' || view === 'agenda' ? todayKey() : anchor })}>Add event</Button>{/if}
+    {#if addable || (otherGroups && otherList.length > 0)}<Button onclick={() => startAdd(view === 'month' || view === 'agenda' ? todayKey() : anchor)}>Add event</Button>{/if}
     {#if canMakeCalendar}
       <Button variant="secondary" onclick={() => (addingCalendar = !addingCalendar)}>{addingCalendar ? 'Cancel' : 'New calendar'}</Button>
       <Button variant="secondary" onclick={() => (following = true)}>Follow a calendar</Button>
@@ -457,8 +503,12 @@
   <CalendarSharing {api} groupId={group.groupId} calendar={sharing} onsaved={() => { sharing = null; void load(); }} onclose={() => (sharing = null)} />
 {/if}
 
+{#if choosing}
+  <AddToGroup groups={[{ groupId: group.groupId, groupName: group.groupName }, ...otherList]} active={group.groupId} busy={choosingBusy} error={choosingError} onchoose={chooseDestination} onclose={() => (choosing = null)} />
+{/if}
+
 {#if editing}
-  <EventEditor {api} groupId={group.groupId} me={group.membershipId} {calendars} occurrence={editing.occurrence} day={editing.day} onsaved={saved_} onclose={() => (editing = null)} />
+  <EventEditor {api} groupId={dest?.groupId ?? group.groupId} me={dest?.me ?? group.membershipId} calendars={dest?.calendars ?? calendars} occurrence={editing.occurrence} day={editing.day} onsaved={saved_} onclose={() => { editing = null; dest = null; }} />
 {/if}
 
 <style>
