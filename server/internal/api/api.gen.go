@@ -6423,6 +6423,17 @@ type CalendarAudience struct {
 // CalendarAudienceKind defines model for CalendarAudience.Kind.
 type CalendarAudienceKind string
 
+// CalendarAvailability defines model for CalendarAvailability.
+type CalendarAvailability struct {
+	Members []CalendarMemberBusy `json:"members"`
+}
+
+// CalendarBusySpan defines model for CalendarBusySpan.
+type CalendarBusySpan struct {
+	End   time.Time `json:"end"`
+	Start time.Time `json:"start"`
+}
+
 // CalendarDateAnswer defines model for CalendarDateAnswer.
 type CalendarDateAnswer struct {
 	Guests   int                        `json:"guests"`
@@ -6605,6 +6616,12 @@ type CalendarLeaveBy struct {
 // CalendarList defines model for CalendarList.
 type CalendarList struct {
 	Calendars []Calendar `json:"calendars"`
+}
+
+// CalendarMemberBusy defines model for CalendarMemberBusy.
+type CalendarMemberBusy struct {
+	Busy     []CalendarBusySpan `json:"busy"`
+	MemberId string             `json:"memberId"`
 }
 
 // CalendarOccurrence defines model for CalendarOccurrence.
@@ -15282,6 +15299,12 @@ type ListDietaryTagsParams struct {
 // PreviewDisplayProfileParams defines parameters for PreviewDisplayProfile.
 type PreviewDisplayProfileParams struct {
 	DisplayId *string `form:"displayId,omitempty" json:"displayId,omitempty"`
+}
+
+// GetCalendarEventAvailabilityParams defines parameters for GetCalendarEventAvailability.
+type GetCalendarEventAvailabilityParams struct {
+	From time.Time `form:"from" json:"from"`
+	To   time.Time `form:"to" json:"to"`
 }
 
 // ListFeedActivityParams defines parameters for ListFeedActivity.

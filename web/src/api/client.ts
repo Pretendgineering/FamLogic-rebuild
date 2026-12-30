@@ -411,6 +411,8 @@ export class Api {
   changeRide = (groupId: string, eventId: string, body: { leg: 'dropoff' | 'pickup'; action: 'offer' | 'ask' | 'swap' | 'accept' | 'decline' | 'step_down'; occurrence?: string; member?: string }) =>
     this.call<CalendarRide>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/rides`, body);
   eventProposals = (groupId: string, eventId: string) => this.call<components['schemas']['CalendarProposalList']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/proposals`);
+  eventAvailability = (groupId: string, eventId: string, from: string, to: string) =>
+    this.call<components['schemas']['CalendarAvailability']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/availability?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
   proposeEventTime = (groupId: string, eventId: string, body: components['schemas']['CreateCalendarProposalRequest']) =>
     this.call<components['schemas']['CalendarProposal']>('POST', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/proposals`, body);
   voteOnProposal = (groupId: string, proposalId: string, vote: 'yes' | 'no') =>

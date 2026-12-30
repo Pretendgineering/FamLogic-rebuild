@@ -64,6 +64,7 @@ async function start(viewport, repeating = false) {
       return json(state.leave ?? {});
     }
     if (u.pathname.endsWith('/saved-journeys') || u.pathname.includes('/journeys')) return json({ journeys: [{ id: 'j1', name: 'To the dentist', minutes: 25 }] });
+    if (u.pathname === '/v1/groups/g1/events/e1/availability') return json({ members: [{ memberId: 'm1', busy: [] }, { memberId: 'm2', busy: [{ start: `${day}T17:00:00Z`, end: `${day}T18:30:00Z` }] }] });
     if (u.pathname === '/v1/groups/g1/events/e1/proposals') {
       if (m === 'POST') { state.proposed.push(body()); state.proposals.push({ id: 'p2', eventId: 'e1', start: body().start, end: body().end, proposedBy: 'm1', createdAt: new Date().toISOString(), yesCount: 0, noCount: 0, myClash: false, votes: [], allDates: body().allDates === true, occurrenceKey: body().occurrenceKey }); return json(state.proposals.at(-1), 201); }
       return json({ proposals: state.proposals });
@@ -113,6 +114,13 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
     await page.waitForFunction(() => document.body.innerText.includes('7:00 PM'));
     check(state.proposed.length === 1 && state.proposed[0].start === `${day}T19:00:00` && state.proposed[0].end === `${day}T20:00:00`, `${label}: proposal body wrong ${JSON.stringify(state.proposed)}`);
     await shot(page, `${label}-other-times`);
+    // Who is free: busy time only, never what it is.
+    await page.getByRole('button', { name: 'Show who is free that day' }).click();
+    await page.getByRole('list', { name: 'Who is free that day' }).waitFor();
+    const freeText = await page.getByRole('list', { name: 'Who is free that day' }).innerText();
+    check(/free all day/.test(freeText) && /Casey: busy .* to /.test(freeText), `${label}: who is free read ${freeText}`);
+    check(!(await overflow(page)), `${label}: sideways scroll with who is free`);
+    await shot(page, `${label}-who-is-free`);
     await page.getByRole('button', { name: 'Move the event here' }).first().click();
     await page.waitForFunction(() => !document.querySelector('form'));
     check(state.applied.length === 1 && state.applied[0].baseRevision === 3 && state.applied[0].changeId, `${label}: apply body wrong`);

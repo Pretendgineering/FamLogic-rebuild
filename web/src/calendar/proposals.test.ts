@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { everyDateStart, sameLength, standing, timeText } from './proposals';
+import { busyText, dayWindow, everyDateStart, sameLength, standing, timeText } from './proposals';
 
 describe('proposed times', () => {
   it('says where a proposal stands for the person looking', () => {
@@ -19,5 +19,19 @@ describe('proposed times', () => {
     expect(everyDateStart('2027-01-04T15:00:00', '17:30')).toBe('2027-01-04T17:30:00');
     expect(everyDateStart('', '17:30')).toBe('');
     expect(everyDateStart('2027-01-04T15:00:00', '')).toBe('');
+  });
+});
+
+describe('availability words', () => {
+  it('says free when nothing is busy and never names anything', () => {
+    expect(busyText([])).toBe('free all day');
+    const t = busyText([{ start: '2026-12-28T17:00:00.000Z', end: '2026-12-28T18:00:00.000Z' }]);
+    expect(t.startsWith('busy ')).toBe(true);
+    expect(t).toContain(' to ');
+  });
+  it('asks about the whole local day', () => {
+    const w = dayWindow('2026-12-28T15:00:00');
+    expect(new Date(w.to).getTime() - new Date(w.from).getTime()).toBeGreaterThanOrEqual(23 * 3600e3);
+    expect(new Date(w.to).getTime() - new Date(w.from).getTime()).toBeLessThanOrEqual(25 * 3600e3);
   });
 });
