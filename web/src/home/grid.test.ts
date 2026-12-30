@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fixtureFile from '../../../contracts/fixtures/home-grid.json';
-import { add, compact, invalid, lastUsedColumn, move, remove, type Item, type Layout, type Policy, type SizesOf } from './grid';
+import { add, compact, invalid, lastUsedColumn, move, place, remove, type Item, type Layout, type Policy, type SizesOf } from './grid';
 
 type Case = {
   title: string; columns: number; pageRows: number; policy: Policy;
@@ -67,5 +67,38 @@ describe('engine properties', () => {
   });
   it('an empty layout stays empty', () => {
     expect(compact({ ...base, items: [] }).layout.items).toEqual([]);
+  });
+});
+
+describe('place (position entry)', () => {
+  const base = (): Layout => ({
+    columns: 4,
+    pageRows: 6,
+    items: [
+      { id: 'a', tile: 'clock', w: 2, h: 1, col: 0, row: 0 },
+      { id: 'b', tile: 'clock', w: 2, h: 1, col: 2, row: 0 },
+    ],
+  });
+  it('moves a tile to an open cell', () => {
+    const r = place(base(), 'a', 0, 2);
+    expect(r.layout.items.find((i) => i.id === 'a')).toMatchObject({ col: 0, row: 2 });
+    expect(invalid(r.layout)).toBeNull();
+  });
+  it('resizes in place and pushes what is in the way', () => {
+    const r = place(base(), 'a', 0, 0, { w: 4, h: 1 });
+    expect(r.layout.items.find((i) => i.id === 'a')).toMatchObject({ w: 4, col: 0, row: 0 });
+    expect(r.layout.items.find((i) => i.id === 'b')!.row).toBeGreaterThan(0);
+    expect(invalid(r.layout)).toBeNull();
+  });
+  it('keeps a tile inside the grid and on one page', () => {
+    const r = place(base(), 'a', 9, 5, { w: 2, h: 2 });
+    const a = r.layout.items.find((i) => i.id === 'a')!;
+    expect(a.col + a.w).toBeLessThanOrEqual(4);
+    expect(Math.floor(a.row / 6)).toBe(Math.floor((a.row + a.h - 1) / 6));
+    expect(invalid(r.layout)).toBeNull();
+  });
+  it('says unchanged when nothing differs, and refuses an unknown tile', () => {
+    expect(place(base(), 'a', 0, 0).mode).toBe('unchanged');
+    expect(place(base(), 'zz', 0, 0).mode).toBe('refused');
   });
 });
