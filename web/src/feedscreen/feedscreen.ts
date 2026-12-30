@@ -1,6 +1,7 @@
 // What the Family Feed screen shows for a post, kept apart so it can be tested.
 import type { FeedActivity, FeedPost, FeedReactionKind } from '../api/client';
 import { clockHour12 } from '../lib/clockPref.svelte';
+import { appLocale } from '../lib/locale.svelte';
 type FeedReaction = FeedPost['reactions'][number];
 
 /** The day heading a post sits under, such as "Tuesday, 22 December". */
@@ -11,7 +12,7 @@ export function dayHeading(iso: string, now: Date = new Date()): string {
   const y = new Date(now);
   y.setDate(y.getDate() - 1);
   if (sameDay(d, y)) return 'Yesterday';
-  return d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+  return d.toLocaleDateString(appLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
 /** Posts grouped under day headings, in the order given. Pinned posts sit first, under their own heading. */
@@ -139,5 +140,5 @@ export const photoExplainer = 'Up to 5 pictures a post. Pictures are cleaned of 
 /** What a scheduled post says in place of its time: only its author sees it until then. */
 export function scheduledLine(at: string): string {
   const d = new Date(at);
-  return `Scheduled for ${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: clockHour12() })}. Only you can see it until then`;
+  return `Scheduled for ${d.toLocaleDateString(appLocale(), { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString(appLocale(), { hour: 'numeric', minute: '2-digit', hour12: clockHour12() })}. Only you can see it until then`;
 }

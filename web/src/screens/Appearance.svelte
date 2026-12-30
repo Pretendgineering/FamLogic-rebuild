@@ -4,6 +4,7 @@
   import GroupDefaults from './GroupDefaults.svelte';
   import ReadingSettings from './ReadingSettings.svelte';
   import InputSettings from './InputSettings.svelte';
+  import RegionSettings from './RegionSettings.svelte';
   import { readClockStyle, type ClockStyle } from '../lib/clockStyle';
   import { setClockPref } from '../lib/clockPref.svelte';
   import { readUndoSeconds, setUndoSeconds, undoSeconds } from '../lib/undoBar.svelte';
@@ -190,6 +191,8 @@
 <ReadingSettings />
 
 <InputSettings />
+
+<RegionSettings />
 
 <p class="section-label bar-title">The bar on the left</p>
 <p class="hint">Press, hold and drag a place to put the bar in your order, or focus one and hold Alt with the up and down arrows. This browser only.</p>

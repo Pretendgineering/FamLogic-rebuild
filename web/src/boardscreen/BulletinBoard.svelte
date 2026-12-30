@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { appLocale } from '../lib/locale.svelte';
   import { clockHour12 } from '../lib/clockPref.svelte';
   // The Bulletin Board: named boards, each with its own audience, holding
   // notices that stay until they expire or are removed. What each person may
@@ -47,7 +48,7 @@
       for (const o of (await api.calendarOccurrences(group.groupId, from.toISOString(), to.toISOString())).occurrences) {
         if (seen.has(o.eventId) || o.derived) continue;
         seen.add(o.eventId);
-        out.push({ id: o.eventId, label: `${o.title}, ${new Date(o.start).toLocaleDateString([], { day: 'numeric', month: 'short' })}` });
+        out.push({ id: o.eventId, label: `${o.title}, ${new Date(o.start).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short' })}` });
       }
       events = out;
     } catch {
@@ -304,7 +305,7 @@
               <div class="meta quiet">{nameOf(n.author)}{#if untilText(n.expires)} · {untilText(n.expires)}{/if}</div>
               {#if n.scheduled}<p class="quiet">{scheduledNoticeLine(n.posted)}</p>{/if}
               {#if n.required && !n.scheduled}
-                {#if n.ackDeadline}<p class="quiet">Acknowledge by {new Date(n.ackDeadline).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short', hour12: clockHour12() })}</p>{/if}
+                {#if n.ackDeadline}<p class="quiet">Acknowledge by {new Date(n.ackDeadline).toLocaleString(appLocale(), { dateStyle: 'medium', timeStyle: 'short', hour12: clockHour12() })}</p>{/if}
                 {#if n.acknowledged}
                   <p class="quiet">You have acknowledged this</p>
                 {:else if canInteract}
@@ -347,7 +348,7 @@
                 <li>
                   <div class="meta"><strong>{n.title || nameOf(n.author)}</strong></div>
                   <p class="body">{n.text}</p>
-                  <div class="meta quiet">{nameOf(n.author)}{#if n.expires} · Expired {new Date(n.expires).toLocaleDateString([], { day: 'numeric', month: 'long' })}{/if}</div>
+                  <div class="meta quiet">{nameOf(n.author)}{#if n.expires} · Expired {new Date(n.expires).toLocaleDateString(appLocale(), { day: 'numeric', month: 'long' })}{/if}</div>
                 </li>
               {/each}
             </ul>

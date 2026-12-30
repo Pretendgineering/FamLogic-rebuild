@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { appLocale } from '../lib/locale.svelte';
   // Bills: what is due, what is paid, what is late. A bill has terms (an amount and a schedule) that can
   // change from a day on without touching earlier months. Paying records a payment against one due date;
   // it never moves money. Skipped, disputed and scheduled are notes on one due date.
@@ -23,7 +24,7 @@
   const money = (n: number, code: string) => formatMinor(n, code, digitsOf(code));
   const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const today = () => dayKey(new Date());
-  const dayWords = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const dayWords = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString(appLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
   const statusWords: Record<string, string> = {
     upcoming: 'Coming up', due_soon: 'Due soon', due_today: 'Due today', grace: 'Just past due', overdue: 'Overdue',
     partial: 'Part paid', scheduled: 'Scheduled', paid: 'Paid', skipped: 'Skipped', disputed: 'Disputed',

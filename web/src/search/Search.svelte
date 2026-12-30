@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { appLocale } from '../lib/locale.svelte';
   import { onMount } from 'svelte';
   import { ApiError, type Api, type GroupMembership } from '../api/client';
   import type { components } from '../api/schema.gen';
@@ -106,7 +107,7 @@
       error = 'Could not clear recent searches.';
     }
   }
-  const when = (iso: string | undefined) => (iso ? new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+  const when = (iso: string | undefined) => (iso ? new Date(iso).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 </script>
 
 <section class="search" aria-label="Search">

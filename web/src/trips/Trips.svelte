@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { appLocale } from '../lib/locale.svelte';
   // Trips: plan a trip before it happens. The list shows trips I may see; a trip opens on its
   // itinerary. A new trip is visible only to me and the travelers I pick; sharing it with the
   // whole group is a separate, deliberate step. A stop moves by pressing, holding and dragging it
@@ -47,7 +48,7 @@
   let busy = $state(false);
 
   const named = (id: string) => members.find((m) => m.membershipId === id)?.displayName ?? 'Someone';
-  const fmt = (d: string) => (d ? new Date(d + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : 'Not planned for a day yet');
+  const fmt = (d: string) => (d ? new Date(d + 'T00:00:00').toLocaleDateString(appLocale(), { weekday: 'short', day: 'numeric', month: 'short' }) : 'Not planned for a day yet');
   const span = (t: Trip) => (t.start ? `${fmt(t.start)} to ${fmt(t.end)}` : 'No dates yet');
   const who = (t: Trip) => (t.audience.kind === 'everyone' ? 'Everyone in the group can see this trip' : `Only ${[t.owner, ...t.travelers.filter((x) => x !== t.owner)].map(named).join(', ')} can see this trip`);
 
