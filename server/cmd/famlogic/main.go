@@ -356,6 +356,7 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 		return u.Count, err
 	}
 	safetySvc := &safety.Service{DB: db, Allow: taskSvc.Allow, Notify: outbox, Seal: keyring}
+	safetySvc.Kind = dayProfileSvc.KindOn
 	journeySvc := &journeys.Service{DB: db, Allow: taskSvc.Allow, Places: placeSvc, Notify: outbox}
 	// Leave-by reminders may copy the minutes of one of the person's own saved trips.
 	calendarSvc.Trips = func(ctx context.Context, act records.Actor, id string) (int, error) {

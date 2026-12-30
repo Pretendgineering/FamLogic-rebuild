@@ -59,7 +59,7 @@ func apiSafetyContacts(list []safety.Contact) SafetyContactList {
 
 func apiSafetyPlan(p safety.Plan) SafetyPlan {
 	return SafetyPlan{Id: p.ID, Subject: p.Subject, SubjectId: p.SubjectID, SetBy: p.SetBy, SetById: p.SetByID, Label: p.Label, Days: p.Days, StartMin: p.StartMin, EndMin: p.EndMin,
-		Zone: p.Zone, GraceMin: p.GraceMin, EscalateMin: p.EscalateMin, Practice: p.Practice, Today: p.Today}
+		Zone: p.Zone, GraceMin: p.GraceMin, EscalateMin: p.EscalateMin, Practice: p.Practice, Today: p.Today, OnlyKinds: &p.OnlyKinds, ExceptKinds: &p.ExceptKinds}
 }
 
 func safetyRoutes(mux *http.ServeMux, id Identity, gs Groups, ss SafetyService) {
@@ -170,7 +170,8 @@ func safetyRoutes(mux *http.ServeMux, id Identity, gs Groups, ss SafetyService) 
 			return
 		}
 		p, err := ss.CreatePlan(r.Context(), a, safety.PlanInput{Subject: derefString(in.Subject), Label: in.Label, Days: in.Days, StartMin: in.StartMin, EndMin: in.EndMin,
-			Zone: in.Zone, GraceMin: derefInt(in.GraceMin), EscalateMin: derefInt(in.EscalateMin), Practice: in.Practice != nil && *in.Practice})
+			Zone: in.Zone, GraceMin: derefInt(in.GraceMin), EscalateMin: derefInt(in.EscalateMin), Practice: in.Practice != nil && *in.Practice,
+			OnlyKinds: derefStrings(in.OnlyKinds), ExceptKinds: derefStrings(in.ExceptKinds)})
 		if err != nil {
 			fail(w, err)
 			return

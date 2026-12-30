@@ -44766,6 +44766,8 @@ components:
         graceMin: {type: integer}
         escalateMin: {type: integer, description: "Minutes after the grace period before escalation contacts hear; 0 for none."}
         practice: {type: boolean}
+        onlyKinds: {type: array, items: {type: string}, description: "Day profile ids: the window applies only on these kinds of day. Empty or left out: every day."}
+        exceptKinds: {type: array, items: {type: string}, description: "Day profile ids: the window never applies on these kinds of day."}
     SafetyPlan:
       type: object
       required: [id, subject, subjectId, setBy, setById, label, days, startMin, endMin, zone, graceMin, escalateMin, practice, today]
@@ -44784,6 +44786,8 @@ components:
         escalateMin: {type: integer}
         practice: {type: boolean}
         today: {type: string, description: "waiting, nudged, arrived, missed or escalated; empty when the window is not today."}
+        onlyKinds: {type: array, items: {type: string}}
+        exceptKinds: {type: array, items: {type: string}}
     SafetyPlanList:
       type: object
       required: [plans]
