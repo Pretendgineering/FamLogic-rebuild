@@ -45,12 +45,13 @@ class FakeRewards(var powers: RewardPowers = RewardPowers(), var balance: Int = 
     var requests = listOf<RewardRequest>()
     val log = mutableListOf<String>()
     var failWith: ShellProblem? = null
+    var goal: org.famlogic.core.api.models.StarGoal? = null
     var settings = HabitSettings(true, true)
     val habits = listOf(Habit("h1", "Make your bed", Habit.Kind.build, 1, false), Habit("h2", "Left a mess", Habit.Kind.deduct, 2, false))
     private fun check() { failWith?.let { throw it } }
     override suspend fun book(groupId: String, membershipId: String): StarBook {
         val entries = listOf(RewardEntry("e1", "m-g1", 4, RewardEntry.Kind.earn, "m-g1", "2026-12-21T18:00:00Z", reason = "Dishes"))
-        return StarBook(balance, entries, items, requests, powers, settings, if (settings.enabled) habits else emptyList())
+        return StarBook(balance, entries, items, requests, powers, settings, if (settings.enabled) habits else emptyList(), goal)
     }
     override suspend fun ask(groupId: String, itemId: String): RewardRequest { check(); log += "ask $itemId"; return RewardRequest("q1", "m-g1", itemId, "x", 5, RewardRequest.Status.pending, "2026-12-22T09:00:00Z") }
     override suspend fun approve(groupId: String, requestId: String): RewardRequest { check(); log += "approve $requestId"; return requests.first() }
@@ -60,6 +61,12 @@ class FakeRewards(var powers: RewardPowers = RewardPowers(), var balance: Int = 
     override suspend fun addHabit(groupId: String, title: String, deduct: Boolean, points: Int) { log += "addhabit $title $deduct $points" }
     override suspend fun recordHabit(groupId: String, habitId: String, member: String, reason: String) = RewardEntry("e8", member, 1, RewardEntry.Kind.earn, "m-g1", "2026-12-22T09:00:00Z").also { log += "record $habitId $member $reason" }
     override suspend fun retireHabit(groupId: String, habitId: String) { log += "retire $habitId" }
+    override suspend fun setGoal(groupId: String, itemId: String, earmark: Boolean): org.famlogic.core.api.models.StarGoal {
+        check(); log += "goal $itemId $earmark"
+        val i = items.first { it.id == itemId }
+        return org.famlogic.core.api.models.StarGoal(true, i.id, i.title, i.cost, minOf(balance, i.cost), minOf(100, balance * 100 / i.cost), balance >= i.cost, earmark).also { goal = it }
+    }
+    override suspend fun clearGoal(groupId: String) { check(); log += "goal-clear"; goal = null }
     override suspend fun adjust(groupId: String, member: String, amount: Int, reason: String) = RewardEntry("e9", member, amount, RewardEntry.Kind.adjust, "m-g1", "2026-12-22T09:00:00Z").also { log += "adjust $member $amount $reason" }
 }
 
@@ -162,5 +169,28 @@ class StarsTest {
         show(model(b))
         rule.waitForIdle()
         rule.onNodeWithText("Habits").assertDoesNotExist()
+    }
+
+    @Test fun `saving for a reward shows progress, keeps the stars for it when asked, and can be stopped`() {
+        val b = FakeRewards()
+        show(model(b))
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Save for Movie night").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("goal r1 false"), b.log)
+        rule.onNodeWithText("Saving for Movie night").assertExists()
+        rule.onNodeWithContentDescription("Progress toward Movie night").assertExists()
+        rule.onNodeWithText("5 of 5 stars").assertDoesNotExist()
+        rule.onNodeWithText("You have enough: 5 stars.").assertExists()
+        rule.onNodeWithContentDescription("Save for Movie night").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Save for Ice cream").assertExists()
+        rule.onNodeWithContentDescription("Keep these stars for it").performClick()
+        rule.waitForIdle()
+        assertEquals("goal r1 true", b.log.last())
+        File(System.getenv("FAMLOGIC_SHOTS") ?: "build/screenshots").also { it.mkdirs() }.let { rule.onRoot().captureRoboImage(File(it, "stars-saving-phone.png").path) }
+        rule.onNodeWithText("Stop saving for this").performClick()
+        rule.waitForIdle()
+        assertEquals("goal-clear", b.log.last())
+        rule.onNodeWithText("Saving for Movie night").assertDoesNotExist()
     }
 }

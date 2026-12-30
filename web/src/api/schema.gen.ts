@@ -14598,6 +14598,7 @@ export interface components {
             startedAt: string;
             /** Format: int64 */
             uptimeSeconds: number;
+            /** Format: int64 */
             schemaVersion: number;
             /** Format: int64 */
             diskTotalBytes: number;

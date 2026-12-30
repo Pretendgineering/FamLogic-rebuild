@@ -223,7 +223,7 @@ private fun MainScreen(state: ShellState, home: HomeState, model: ShellModel, su
             if (active == null) NoGroupYet() else {
                 val tasks by model.tasks.state.collectAsState()
                 LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.stores.open(active.groupId) }
-                TasksScreen(tasks, model.tasks, active.groupName, chores = { org.famlogic.feature.tasks.ChoresPanel(model.chores, model.rewards, model.fairness) }, routines = { org.famlogic.feature.tasks.RoutinesPanel(model.routines) }, templates = { org.famlogic.feature.tasks.TemplatesPanel(model.templates, tasks.members) }, stores = model.stores)
+                TasksScreen(tasks, model.tasks, active.groupName, chores = { org.famlogic.feature.tasks.ChoresPanel(model.chores, model.rewards, model.fairness) }, routines = { org.famlogic.feature.tasks.RoutinesPanel(model.routines) }, templates = { org.famlogic.feature.tasks.TemplatesPanel(model.templates, tasks.members) }, stores = model.stores, reset = model.checklistReset, startReset = { t -> model.checklistReset.open(active.groupId, t) })
             }
         }
         Section.Chat -> {
@@ -382,13 +382,14 @@ private fun GroupsSection(state: ShellState, model: ShellModel, username: String
     val requested by model.openPart.collectAsState()
     LaunchedEffect(requested) { requested?.let { part = it; model.openPart.value = null } }
     LaunchedEffect(active?.groupId, active?.membershipId) { model.loadViewable() }
+    val serverAdmin = (state.screen as? Screen.Main)?.me?.serverAdmin == true
     val feature = part?.let { runCatching { GroupFeature.valueOf(it) }.getOrNull() }
-    if (feature != null && active != null && feature in GroupFeature.visible(active.isGroupAdmin, state.viewable)) {
+    if (feature != null && active != null && feature in GroupFeature.visible(active.isGroupAdmin, state.viewable, serverAdmin)) {
         val family = partFamilies.firstOrNull { f -> f.tabs.any { it.first == feature } }
         org.famlogic.core.ui.FamPageHead(family?.title ?: feature.label, active.groupName, onBack = { part = null }, backLabel = "Back to Groups")
         if (family != null) {
             // Parts that belong together share one page with tabs, as on the web; each tab is still its own part with its own rules.
-            val seen = family.tabs.filter { it.first in GroupFeature.visible(active.isGroupAdmin, state.viewable) }
+            val seen = family.tabs.filter { it.first in GroupFeature.visible(active.isGroupAdmin, state.viewable, serverAdmin) }
             if (seen.size > 1) org.famlogic.core.ui.FamTabs(seen.map { org.famlogic.core.ui.NavItem(it.first.name, it.second, emptyList()) }, feature.name, { part = it })
         }
         GroupPart(feature, active, state, model, systemDark)
@@ -404,7 +405,7 @@ private fun GroupsSection(state: ShellState, model: ShellModel, username: String
     }
     if (active != null) {
         Column(verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
-            for ((section, parts) in GroupFeature.grouped(active.isGroupAdmin, state.viewable)) {
+            for ((section, parts) in GroupFeature.grouped(active.isGroupAdmin, state.viewable, serverAdmin)) {
                 FamText(section.label, style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
                 for (f in parts) {
                     FamButton(f.label, { if (f == GroupFeature.Chat) model.go(Section.Chat) else part = f.name }, kind = ButtonKind.Secondary, modifier = Modifier.fillMaxWidth())
@@ -535,6 +536,10 @@ private fun GroupPart(feature: GroupFeature, active: GroupMembership, state: She
             val mapState by model.map.state.collectAsState()
             LaunchedEffect(active.groupId, mapState.members, LocalChangesSeen.current) { model.journeys.open(active.groupId, active.membershipId, mapState.members) }
             org.famlogic.feature.map.JourneysCard(model.journeys, mapState.places)
+            LaunchedEffect(active.groupId) { model.batteryPlan.open(active.groupId) }
+            org.famlogic.feature.map.BatteryPlanCard(model.batteryPlan)
+            LaunchedEffect(active.groupId) { model.privacyCheckup.open(active.groupId) }
+            org.famlogic.feature.map.PrivacyCheckupCard(model.privacyCheckup)
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.history.open(active.groupId, active.membershipId) }
             org.famlogic.feature.map.HistoryCard(model.history, active.membershipId, mapState.members.associate { it.membershipId to it.displayName })
         }
@@ -558,6 +563,7 @@ private fun GroupPart(feature: GroupFeature, active: GroupMembership, state: She
             org.famlogic.feature.notices.NoticesCard(model.notices, active.groupName)
         }
         GroupFeature.Support -> org.famlogic.feature.support.SupportCard(model.support)
+        GroupFeature.Server -> org.famlogic.feature.server.ServerPanel(model.serverAdmin, active.groupId)
         GroupFeature.Export -> {
             LaunchedEffect(active.groupId) { model.exportData.open(active.groupId) }
             org.famlogic.feature.export.ExportCard(model.exportData)

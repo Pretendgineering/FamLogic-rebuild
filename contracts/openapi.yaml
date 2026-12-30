@@ -37606,7 +37606,7 @@ components:
         version: {type: string}
         startedAt: {type: string, format: date-time}
         uptimeSeconds: {type: integer, format: int64}
-        schemaVersion: {type: integer}
+        schemaVersion: {type: integer, format: int64}
         diskTotalBytes: {type: integer, format: int64}
         diskFreeBytes: {type: integer, format: int64}
         databaseBytes: {type: integer, format: int64}
@@ -46100,7 +46100,7 @@ components:
           description: 1 up to just under the low threshold, default 10.
         saver:
           type: string
-          enum: [off, saver, minimal]
+          enum: ['off', saver, minimal]
           description: What the app does when the charge is low. off keeps reporting as usual; saver reports less often; minimal reports rarely.
         minIntervalSec:
           type: integer

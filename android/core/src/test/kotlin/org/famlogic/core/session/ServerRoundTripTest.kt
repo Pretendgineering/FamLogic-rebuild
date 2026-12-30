@@ -9,6 +9,9 @@ import org.famlogic.core.home.Surface
 import org.famlogic.core.api.models.Task
 import org.famlogic.core.tasks.DraftItem
 import org.famlogic.core.tasks.TaskDraft
+import org.famlogic.core.tasks.ResetFreq
+import org.famlogic.core.tasks.ResetPlan
+import org.famlogic.core.tasks.ResetRules
 import org.famlogic.core.tasks.TaskTab
 import org.famlogic.core.tasks.TaskTime
 import org.famlogic.core.ui.UiMode
@@ -703,6 +706,7 @@ class ServerRoundTripTest {
         tripsRoundTrip(b, gid, mine)
         taskRemindersRoundTrip(b, gid)
         emergencyAndSafeJourneyRoundTrip(b, gid)
+        batteryPlanGoalAndUsualTimeRoundTrip(b, gid, mine)
         cameraAlertsRoundTrip(b, gid)
         snoozeRoundTrip(b, gid)
         chatRoundTrip(b, gid)
@@ -1550,5 +1554,48 @@ class ServerRoundTripTest {
         val after = j.sharePosition(gid, sharing.id, org.famlogic.core.api.models.SafetyPositionReport(position = fix))
         assertEquals(sharing.id, after.id)
         j.act(gid, sharing.id, "end")
+    }
+
+    /** The battery plan (the word off has to reach the server as off), saving stars for a reward, and the usual trip time. */
+    private suspend fun batteryPlanGoalAndUsualTimeRoundTrip(b: ApiBackend, gid: String, membershipId: String) {
+        val plan = b.batteryPlan
+        val minimal = plan.save(gid, org.famlogic.core.api.models.LocationPower(25, 8, org.famlogic.core.api.models.LocationPower.Saver.minimal, 120, true))
+        assertEquals("minimal", plan.plan(gid).saver.value)
+        assertEquals(true, minimal.lowAlert)
+        val off = plan.save(gid, org.famlogic.core.api.models.LocationPower(20, 10, org.famlogic.core.api.models.LocationPower.Saver.off, 0, false))
+        assertEquals("off", plan.plan(gid).saver.value)
+        assertEquals("off", off.saver.value)
+
+        val item = b.rewards.add(gid, "Movie night", 5, true)
+        assertEquals(null, b.rewards.book(gid, membershipId).goal)
+        val goal = b.rewards.setGoal(gid, item.id, true)
+        assertEquals(item.id, goal.itemId)
+        assertEquals(true, b.rewards.book(gid, membershipId).goal?.earmark)
+        b.rewards.clearGoal(gid)
+        assertEquals(null, b.rewards.book(gid, membershipId).goal)
+
+        // A checklist that starts again by itself, saved with its kinds of day, then stopped.
+        val list = b.tasks.list(gid, TaskTab.Checklists).first()
+        val reset = b.checklistReset
+        assertEquals(null, reset.reset(gid, list.id))
+        val saved = reset.save(gid, list.id, org.famlogic.core.api.models.ChecklistResetRequest("FREQ=WEEKLY;BYDAY=SA", ResetRules.startFor("07:30", java.time.LocalDate.now()), "Europe/London", true, emptyList(), emptyList()))
+        assertEquals("FREQ=WEEKLY;BYDAY=SA", saved.rule)
+        assertEquals(ResetPlan(ResetFreq.Weekly, "SA", time = "07:30"), ResetRules.planFrom(reset.reset(gid, list.id)!!.rule, reset.reset(gid, list.id)!!.start))
+        reset.startNow(gid, list.id)
+        assertEquals(1, reset.rounds(gid, list.id).size)
+        reset.stop(gid, list.id)
+        assertEquals(null, reset.reset(gid, list.id))
+
+        // Server Admin Mode: refused without the right password, then the server's health and an intact audit chain.
+        assertTrue(runCatching { b.serverAdmin.unlock("not the password", gid) }.isFailure)
+        b.serverAdmin.unlock("a long enough password", gid)
+        assertTrue(b.serverAdmin.status().version.isNotEmpty())
+        val audit = b.serverAdmin.audit()
+        assertTrue(audit.chain.intact)
+        assertTrue(audit.propertyEntries.any { it.action == "elevation.started" })
+        b.serverAdmin.lock()
+
+        // No finished trips yet, so there is nothing to say.
+        assertEquals(0, b.journeys.usual(gid, "the library", "").minutes)
     }
 }
