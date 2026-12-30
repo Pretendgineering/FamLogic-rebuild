@@ -10,6 +10,7 @@
   import Card from '../ui/Card.svelte';
   import Skeleton from '../ui/Skeleton.svelte';
   import Reminders from '../profiles/Reminders.svelte';
+  import WrapUp from './WrapUp.svelte';
   import * as browserAlerts from './browserAlerts';
 
   let { api, group }: { api: Api; group: GroupMembership; refresh?: number } = $props();
@@ -282,6 +283,7 @@
     </section>
 
     <Reminders {api} groupId={group.groupId} />
+    <WrapUp {api} groupId={group.groupId} />
   {/if}
 </Card>
 
