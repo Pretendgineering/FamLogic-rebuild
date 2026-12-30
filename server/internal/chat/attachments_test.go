@@ -159,3 +159,39 @@ func TestTheFileSweepNeverDestroysAFileOnALiveChatMessage(t *testing.T) {
 		rc.Close()
 	}
 }
+
+// IDEA-066: only the sender of a chat picture may open it to copy it into an album, and a picture only.
+func TestOnlyTheSenderOfAChatPictureMayOpenItToCopyIntoAnAlbum(t *testing.T) {
+	f, ctx := newFx(t)
+	withFiles(t, f)
+	dm, _ := f.c.Start(ctx, f.pat, StartInput{With: []string{f.samM}})
+	id := upload(t, f, f.pat, jpegWithLocation())
+	m, err := f.c.SendWith(ctx, f.pat, dm.ID, "", []string{id})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, rc, err := f.c.OpenOwnPicture(ctx, f.pat, m.ID, id)
+	if err != nil || b.ContentType != "image/jpeg" {
+		t.Fatalf("the sender may: %v", err)
+	}
+	got, _ := io.ReadAll(rc)
+	rc.Close()
+	if bytes.Contains(got, []byte("GPS")) {
+		t.Fatal("what the sender copies has no location")
+	}
+	if _, _, err := f.c.OpenOwnPicture(ctx, f.sam, m.ID, id); !errors.Is(err, ErrNotAllowed) {
+		t.Fatalf("someone who did not send it may not copy it, even though they can see it: %v", err)
+	}
+	if _, _, err := f.c.OpenOwnPicture(ctx, f.jules, m.ID, id); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("someone who cannot see the message learns nothing: %v", err)
+	}
+	if _, _, err := f.c.OpenOwnPicture(ctx, f.pat, m.ID, "blob_nothing0000000000000"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("a file that is not on the message: %v", err)
+	}
+	if err := f.c.Delete(ctx, f.pat, m.ID, true); err != nil {
+		t.Fatalf("delete for everyone: %v", err)
+	}
+	if _, _, err := f.c.OpenOwnPicture(ctx, f.pat, m.ID, id); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("a deleted message offers nothing: %v", err)
+	}
+}

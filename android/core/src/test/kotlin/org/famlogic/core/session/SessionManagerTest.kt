@@ -85,6 +85,21 @@ class SessionManagerTest {
     }
 
     @Test
+    fun aRefusalFromAProxyIsReportedNotACrash() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(403))
+        val s = manager.start()
+        assertTrue(s is StartState.Unreachable && "403" in s.message)
+    }
+
+    @Test
+    fun aProxyRefusalDoesNotForgetASavedSignIn() = runBlocking {
+        store.save(StoredSession("fls_ok", "dev_1", "acc_1"))
+        server.enqueue(MockResponse().setResponseCode(403))
+        assertTrue(manager.start() is StartState.Unreachable)
+        assertEquals("fls_ok", store.load()?.token)
+    }
+
+    @Test
     fun anUnreachableServerIsReportedNotTreatedAsSignedOut() = runBlocking {
         store.save(StoredSession("fls_ok", "dev_1", "acc_1"))
         server.shutdown()

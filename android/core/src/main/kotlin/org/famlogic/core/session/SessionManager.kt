@@ -64,9 +64,13 @@ class SessionManager(
             } catch (e: IOException) {
                 return StartState.Unreachable(UNREACHABLE)
             } catch (e: ClientException) {
-                // Signed out or revoked elsewhere: forget it and carry on to sign-in.
+                // Only the server's own "not signed in" means the sign-in is gone. Any other refusal
+                // (a proxy or firewall in front of the server) must not wipe a good sign-in.
+                if (e.statusCode != 401) return StartState.Unreachable(refused(e.statusCode))
                 store.clear()
                 useToken(null)
+            } catch (e: Exception) {
+                return StartState.Unreachable(refused(null))
             }
         }
         return try {
@@ -78,7 +82,18 @@ class SessionManager(
             }
         } catch (e: IOException) {
             StartState.Unreachable(UNREACHABLE)
+        } catch (e: ClientException) {
+            StartState.Unreachable(refused(e.statusCode))
+        } catch (e: Exception) {
+            // A server error or an answer that is not FamLogic's (a login page, say) must never close the app.
+            StartState.Unreachable(refused(null))
         }
+    }
+
+    private fun refused(status: Int?): String {
+        val code = if (status != null) " (answer $status)" else ""
+        return "The server at $baseUrl answered$code, but not as FamLogic does. " +
+            "A proxy or firewall in front of it may be refusing the app. Check the address, or change the server."
     }
 
     suspend fun signIn(username: String, password: String): Me {
