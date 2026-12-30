@@ -195,7 +195,7 @@ object PositionWords {
     const val WHY = "To share where you are, FamLogic needs to see where this phone is. It reads the location only while this screen is open, and only to share it with the people you chose. You can switch sharing off or pause it at any time."
     const val NOT_KEPT = "Sharing is off or paused, so nothing was kept."
     const val NO_FIX = "This phone could not find where it is. Check that location is turned on in its settings."
-    fun sent(at: java.time.LocalTime) = "Position sent at ${java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.getDefault()).format(at)}."
+    fun sent(at: java.time.LocalTime) = "Position sent at ${org.famlogic.core.clock.ClockFormat.formatter().format(at)}."
 }
 
 /** A private zone being added; the centre is typed and [until] is empty for always. */

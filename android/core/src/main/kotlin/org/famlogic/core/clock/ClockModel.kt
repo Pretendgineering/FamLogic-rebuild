@@ -1,6 +1,11 @@
 package org.famlogic.core.clock
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import java.io.IOException
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,9 +32,22 @@ enum class ClockStyle(val id: String, val label: String) {
 object ClockFormat {
     const val KEY = "display.clock_style"
 
+    /** Whether the times shown everywhere are 24-hour. Screens that read it redraw when it changes. */
+    var hour24: Boolean by mutableStateOf(false)
+        private set
+
+    /** Sets what the person's style means for this device: "phone" follows the device's own clock. */
+    fun use(style: ClockStyle, deviceIs24: Boolean) { hour24 = hour24(style, null, deviceIs24) }
+
     /** Whether a clock shows 24 hours. A tile's own choice wins over the person's style, and the device's way is the fallback for "phone". */
     fun hour24(style: ClockStyle, tileChoice: Boolean?, deviceIs24: Boolean): Boolean =
         tileChoice ?: if (style == ClockStyle.Phone) deviceIs24 else style == ClockStyle.TwentyFour
+
+    fun timePattern(): String = if (hour24) "HH:mm" else "h:mm a"
+
+    /** A formatter for [prefix] (a date pattern such as "EEE d MMM, ") followed by the time in the chosen style. */
+    fun formatter(prefix: String = "", locale: Locale = Locale.getDefault()): DateTimeFormatter =
+        DateTimeFormatter.ofPattern(prefix + timePattern(), locale)
 }
 
 interface ClockBackend {

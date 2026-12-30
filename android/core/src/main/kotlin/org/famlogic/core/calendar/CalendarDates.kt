@@ -79,7 +79,7 @@ object CalDates {
     }
 
     fun time(at: OffsetDateTime, viewer: ZoneId, locale: Locale = Locale.getDefault()): String =
-        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(at.atZoneSameInstant(viewer))
+        org.famlogic.core.clock.ClockFormat.formatter(locale = locale).format(at.atZoneSameInstant(viewer))
 
     fun dayLabel(day: LocalDate, locale: Locale = Locale.getDefault()): String = DateTimeFormatter.ofPattern("EEEE d MMMM", locale).format(day)
     fun shortDay(day: LocalDate, locale: Locale = Locale.getDefault()): String = DateTimeFormatter.ofPattern("EEE", locale).format(day)

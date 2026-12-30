@@ -678,6 +678,7 @@ class ServerRoundTripTest {
         dietaryRoundTrip(b, gid)
         syncRoundTrip(b, gid)
         storesRoundTrip(b, gid)
+        groupDefaultsRoundTrip(b, gid)
         clockRoundTrip(b, gid)
         supportRoundTrip(b)
         tripsRoundTrip(b, gid, mine)
@@ -1095,6 +1096,19 @@ class ServerRoundTripTest {
         b.tasks.delete(gid, shop.id)
         st.remove(gid, store.id)
         assertTrue(st.stores(gid).isEmpty())
+    }
+
+    /** A Group Admin's default reaches people who have not chosen; taking it away puts the standard back. */
+    private suspend fun groupDefaultsRoundTrip(b: ApiBackend, gid: String) {
+        val key = org.famlogic.core.clock.ClockFormat.KEY
+        val clock = b.groupDefaults.list(gid).firstOrNull { it.key == key } ?: throw AssertionError("no clock default in " + b.groupDefaults.list(gid).map { it.key })
+        assertEquals(null, clock.value)
+        assertEquals("12", clock.standard)
+        assertTrue(clock.choices.containsAll(listOf("12", "24", "phone")))
+        assertEquals("24", b.groupDefaults.set(gid, key, "24", false).value)
+        assertEquals(org.famlogic.core.clock.ClockStyle.TwentyFour, b.clock.style(gid))
+        assertEquals(null, b.groupDefaults.set(gid, key, null, false).value)
+        assertEquals(org.famlogic.core.clock.ClockStyle.Twelve, b.clock.style(gid))
     }
 
     private suspend fun clockRoundTrip(b: ApiBackend, gid: String) {

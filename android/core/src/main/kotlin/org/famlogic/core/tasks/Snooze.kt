@@ -76,10 +76,10 @@ data class SnoozeState(
 object SnoozeWords {
     const val ABOUT = "Only your own reminder moves. The due date and everyone else's reminders stay as they are."
     fun until(wakeAt: OffsetDateTime, zone: ZoneId): String =
-        "Snoozed until " + wakeAt.atZoneSameInstant(zone).format(DateTimeFormatter.ofPattern("EEE d MMM, h:mm a"))
+        "Snoozed until " + wakeAt.atZoneSameInstant(zone).format(org.famlogic.core.clock.ClockFormat.formatter("EEE d MMM, "))
 
     /** A snooze that waits for me to arrive somewhere; it still comes back at its time if I have not. */
     fun untilArrival(place: String, wakeAt: OffsetDateTime, zone: ZoneId): String =
-        "Comes back when you get to $place, or " + wakeAt.atZoneSameInstant(zone).format(DateTimeFormatter.ofPattern("EEE d MMM, h:mm a")) + " if you have not. It needs your location to be shared."
+        "Comes back when you get to $place, or " + wakeAt.atZoneSameInstant(zone).format(org.famlogic.core.clock.ClockFormat.formatter("EEE d MMM, ")) + " if you have not. It needs your location to be shared."
     const val NO_PLACE = "that place"
 }

@@ -61,7 +61,7 @@ object ChatWords {
 
     /** The time of day in the phone's own zone and format, such as "9:00 AM". */
     fun timeOfDay(iso: String, zone: java.time.ZoneId, locale: java.util.Locale = java.util.Locale.getDefault()): String =
-        local(iso, zone)?.let { java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).withLocale(locale).format(it) } ?: sentAt(iso)
+        local(iso, zone)?.let { org.famlogic.core.clock.ClockFormat.formatter(locale = locale).format(it) } ?: sentAt(iso)
 
     /** The small heading between days: Today, Yesterday, or the date such as "Dec 23" (with the year when it is not this year). */
     fun dayHeading(iso: String, now: Instant, zone: java.time.ZoneId, locale: java.util.Locale = java.util.Locale.getDefault()): String {

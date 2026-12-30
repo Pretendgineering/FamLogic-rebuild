@@ -51,7 +51,7 @@ object RoutineLabels {
     }
 
     private fun clock(iso: String, zone: ZoneId): String =
-        runCatching { Instant.parse(iso).atZone(zone).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)) }.getOrDefault("")
+        runCatching { Instant.parse(iso).atZone(zone).format(org.famlogic.core.clock.ClockFormat.formatter()) }.getOrDefault("")
 
     fun runNote(run: RoutineRun, zone: ZoneId = ZoneId.systemDefault()): String {
         if (run.closedAt == null) return run.endsAt?.let { "Until ${clock(it, zone)}" } ?: ""

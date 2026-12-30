@@ -81,6 +81,7 @@ interface ShellBackend {
     val householdForecast: org.famlogic.core.ledger.ForecastBackend get() = org.famlogic.core.ledger.NoForecastBackend
     val stores: org.famlogic.core.stores.StoresBackend get() = org.famlogic.core.stores.NoStoresBackend
     val clock: org.famlogic.core.clock.ClockBackend get() = org.famlogic.core.clock.NoClockBackend
+    val groupDefaults: org.famlogic.core.groupdefaults.GroupDefaultsBackend get() = org.famlogic.core.groupdefaults.NoGroupDefaultsBackend
     val support: org.famlogic.core.support.SupportBackend get() = org.famlogic.core.support.NoSupportBackend
     val board: org.famlogic.core.board.BoardBackend get() = org.famlogic.core.board.NoBoardBackend
     val pictures: org.famlogic.core.photos.PicturesBackend get() = org.famlogic.core.photos.NoPicturesBackend
@@ -202,6 +203,7 @@ class ApiBackend(
     override val householdForecast = org.famlogic.core.ledger.ApiHouseholdForecastBackend(baseUrl, client)
     override val stores = org.famlogic.core.stores.ApiStoresBackend(baseUrl, client)
     override val clock = org.famlogic.core.clock.ApiClockBackend(baseUrl, client)
+    override val groupDefaults = org.famlogic.core.groupdefaults.ApiGroupDefaultsBackend(baseUrl, client)
     override val support = org.famlogic.core.support.ApiSupportBackend(baseUrl, client)
     override val board = org.famlogic.core.board.ApiBoardBackend(baseUrl, client)
     override val pictures = org.famlogic.core.photos.ApiPicturesBackend(baseUrl, client)

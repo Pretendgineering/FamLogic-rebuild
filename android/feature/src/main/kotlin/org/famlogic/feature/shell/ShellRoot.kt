@@ -73,6 +73,8 @@ fun ShellRoot(model: ShellModel, systemDark: Boolean = isSystemInDarkTheme()) {
     FamTheme(state.prefs, systemDark) {
         androidx.compose.runtime.CompositionLocalProvider(LocalMay provides state::may) {
             val clockStyle by model.clock.state.collectAsState()
+            val device24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
+            androidx.compose.runtime.SideEffect { org.famlogic.core.clock.ClockFormat.use(clockStyle.style, device24) }
             androidx.compose.runtime.CompositionLocalProvider(org.famlogic.feature.home.LocalClockStyle provides clockStyle.style) {
                 ShellContent(state, home, model, systemDark)
             }
@@ -131,7 +133,7 @@ fun ShellContent(state: ShellState, home: HomeState, model: ShellModel, systemDa
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Fam.space(4)).padding(bottom = if (corner.value != null) 88.dp else 0.dp),
                 verticalArrangement = Arrangement.spacedBy(Fam.space(4)),
             ) {
-                if (showAppearance && state.screen !is Screen.Main) AppearanceCard(state.prefs, systemDark, if (state.activeGroupId != null) model.clock else null, model::setPrefs)
+                if (showAppearance && state.screen !is Screen.Main) AppearanceCard(state.prefs, systemDark, if (state.activeGroupId != null) model.clock else null, adminDefaults(model, state.active), model::setPrefs)
                 when (val s = state.screen) {
                     Screen.Loading -> FamSkeleton(lines = 3)
                     Screen.NeedsServer -> {
@@ -562,8 +564,16 @@ private fun GroupPart(feature: GroupFeature, active: GroupMembership, state: She
             LaunchedEffect(active.groupId, active.isGroupAdmin, LocalChangesSeen.current) { model.vault.open(active.groupId, active.isGroupAdmin) }
             org.famlogic.feature.vault.VaultCard(model.vault)
         }
-        GroupFeature.Appearance -> AppearanceCard(state.prefs, systemDark, if (state.activeGroupId != null) model.clock else null, model::setPrefs)
+        GroupFeature.Appearance -> AppearanceCard(state.prefs, systemDark, if (state.activeGroupId != null) model.clock else null, adminDefaults(model, state.active), model::setPrefs)
     }
     if (state.notice.isNotEmpty()) FamBanner(BannerKind.Info, state.notice)
     if (state.error.isNotEmpty()) FamBanner(BannerKind.Error, state.error)
+}
+
+/** The Group Admin's defaults, for Appearance; null for everyone else. Opens them on the server the first time they are shown. */
+@Composable
+private fun adminDefaults(model: ShellModel, active: org.famlogic.core.api.models.GroupMembership?): Pair<org.famlogic.core.groupdefaults.GroupDefaultsModel, String>? {
+    if (active == null || !active.isGroupAdmin) return null
+    LaunchedEffect(active.groupId) { model.groupDefaults.open(active.groupId) }
+    return model.groupDefaults to active.groupName
 }

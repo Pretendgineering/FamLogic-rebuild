@@ -43,7 +43,7 @@ object SafetyPositionWords {
     fun line(p: SafetyPosition, zone: ZoneId = ZoneId.systemDefault()): String {
         val spot = "%.5f, %.5f".format(java.util.Locale.ROOT, p.lat, p.lng)
         val near = if (p.accuracyM > 0) ", within about ${p.accuracyM.toLong()} metres" else ""
-        val at = runCatching { OffsetDateTime.parse(p.at).atZoneSameInstant(zone).format(DateTimeFormatter.ofPattern("HH:mm")) }.getOrDefault("")
+        val at = runCatching { OffsetDateTime.parse(p.at).atZoneSameInstant(zone).format(org.famlogic.core.clock.ClockFormat.formatter()) }.getOrDefault("")
         return if (p.live) "Where they are now: $spot$near, as of $at." else "Last known position: $spot$near, from $at. They may be somewhere else now."
     }
 }

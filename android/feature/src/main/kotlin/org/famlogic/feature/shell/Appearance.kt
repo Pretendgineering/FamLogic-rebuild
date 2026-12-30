@@ -26,7 +26,7 @@ import org.famlogic.core.ui.isDark
 
 /** View, Theme and Colors: the same three choices as the web client, with the same names and order. */
 @Composable
-fun AppearanceCard(prefs: UiPrefs, systemDark: Boolean, clock: org.famlogic.core.clock.ClockModel? = null, onChange: (UiPrefs) -> Unit) {
+fun AppearanceCard(prefs: UiPrefs, systemDark: Boolean, clock: org.famlogic.core.clock.ClockModel? = null, defaults: Pair<org.famlogic.core.groupdefaults.GroupDefaultsModel, String>? = null, onChange: (UiPrefs) -> Unit) {
     FamCard(title = "Appearance") {
         FamText("Changes how things look on this device. It never changes what anyone is allowed to do.", color = Fam.colors.muted, style = FamTextStyle.Hint)
         Section("View") {
@@ -50,6 +50,7 @@ fun AppearanceCard(prefs: UiPrefs, systemDark: Boolean, clock: org.famlogic.core
                 FamChoice(name, prefs.theme == id, { onChange(prefs.copy(theme = id)) }, leading = { Swatch(colours) })
             }
         }
+        if (defaults != null) org.famlogic.feature.groupdefaults.GroupDefaultsSection(defaults.first, defaults.second)
     }
 }
 

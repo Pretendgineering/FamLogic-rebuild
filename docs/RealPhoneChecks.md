@@ -200,3 +200,7 @@ Use a phone with an installed FamLogic test build (`org.famlogic.app.dev`) signe
 
 1. Groups, Report a problem. Type a sentence, make the report, then tap Copy and paste it into any app: it should be the whole text. Tap Save as a file and choose a place: the file should open as plain text with the same words, and no names, messages or family records in it.
 2. Appearance, Clock: choose 24-hour, then open Home. The clock tile should show 24 hours. Choose This device's choice, switch the phone's own clock between 12 and 24 hours, and check the tile follows it. A tile set to 24 hours by itself keeps it whatever is chosen.
+
+## Clock everywhere (Android)
+
+Appearance, Clock: choose 24-hour, then look at a chat message time, a calendar event, a task due time and a safety check-in time: all should read 24 hours (for example 21:05). Choose This device's choice and switch the phone's own clock between 12 and 24 hours: they should follow it. As a Group Admin, set the group's clock default under Appearance; a second person who has not chosen should see it, and one who has chosen keeps their own.

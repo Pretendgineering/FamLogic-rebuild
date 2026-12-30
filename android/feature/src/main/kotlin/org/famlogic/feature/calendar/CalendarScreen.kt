@@ -363,5 +363,5 @@ private fun inviteWhen(i: CalendarInvitation): String {
     val day = runCatching { LocalDate.parse(i.start.take(10)) }.getOrNull() ?: return i.start
     if (i.allDay) return CalDates.dayLabel(day)
     val time = runCatching { java.time.LocalTime.parse(i.start.drop(11).take(5)) }.getOrNull() ?: return CalDates.dayLabel(day)
-    return CalDates.dayLabel(day) + ", " + java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).format(time)
+    return CalDates.dayLabel(day) + ", " + org.famlogic.core.clock.ClockFormat.formatter().format(time)
 }

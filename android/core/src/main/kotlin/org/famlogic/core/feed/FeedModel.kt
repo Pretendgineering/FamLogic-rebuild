@@ -122,7 +122,7 @@ object FeedWords {
     fun commentsLabel(n: Int) = if (n == 0) "Comment" else if (n == 1) "1 comment" else "$n comments"
 
     fun timeOf(posted: OffsetDateTime, zone: ZoneId): String =
-        posted.atZoneSameInstant(zone).format(java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT))
+        posted.atZoneSameInstant(zone).format(org.famlogic.core.clock.ClockFormat.formatter())
 }
 
 /** A page of posts, and whether this person may post. */

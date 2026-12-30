@@ -161,7 +161,7 @@ object TileRules {
             diff == 1L -> "Tomorrow"
             else -> at.format(DateTimeFormatter.ofPattern("EEE d MMM", locale))
         }
-        return "$day, " + at.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
+        return "$day, " + at.format(org.famlogic.core.clock.ClockFormat.formatter(locale = locale))
     }
 
     /** What is on today, in time order; all-day events lead. */
@@ -170,7 +170,7 @@ object TileRules {
 
     /** The clock time of an event today, or "All day". */
     fun todayTime(o: CalendarOccurrence, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()) =
-        if (o.allDay) "All day" else o.start.atZoneSameInstant(zone).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
+        if (o.allDay) "All day" else o.start.atZoneSameInstant(zone).format(org.famlogic.core.clock.ClockFormat.formatter(locale = locale))
 
     /** How many rows the Locations and Today tiles show. */
     fun listRows(w: Int, h: Int) = if (h < 2) 1 else if (w >= 4) 6 else 4
@@ -187,7 +187,7 @@ object TileRules {
             diff == 1L -> "Tomorrow"
             else -> d.format(DateTimeFormatter.ofPattern("EEE d MMM", locale))
         }
-        return if (o.allDay) day else "$day, " + d.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
+        return if (o.allDay) day else "$day, " + d.format(org.famlogic.core.clock.ClockFormat.formatter(locale = locale))
     }
 
 

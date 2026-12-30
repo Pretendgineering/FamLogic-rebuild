@@ -142,7 +142,7 @@ class SafeJourneyModel(
     fun hasActive(s: SafeJourneyState = _state.value) = s.journeys.any { it.mine && it.state == "active" }
 
     /** Clock time of an instant, in this phone's zone; empty when not a time. */
-    fun clock(iso: String): String = runCatching { OffsetDateTime.parse(iso).atZoneSameInstant(zone()).format(DateTimeFormatter.ofPattern("HH:mm")) }.getOrDefault("")
+    fun clock(iso: String): String = runCatching { OffsetDateTime.parse(iso).atZoneSameInstant(zone()).format(org.famlogic.core.clock.ClockFormat.formatter()) }.getOrDefault("")
 
     private fun reload(keepNote: Boolean) {
         val g = groupId ?: return
