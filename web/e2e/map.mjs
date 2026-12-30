@@ -57,7 +57,7 @@ await page.route('**/v1/**', (route) => {
     return json(places[places.length - 1], 201);
   }
   if (u.pathname === '/v1/groups/g1/location/history/days') { calls.push(`DAYS ${u.searchParams.get('person')} ${u.searchParams.get('month')}`); return json(u.searchParams.get('person') === 'm1' ? { days: [{ day: '2026-12-22', points: 2, distanceM: 1100, stays: 1, placeMinutes: 45 }] } : {}, u.searchParams.get('person') === 'm1' ? 200 : 404); }
-  if (u.pathname === '/v1/groups/g1/location/history' && req.method() === 'GET') { calls.push(`HISTORY ${u.searchParams.get('person')} ${u.searchParams.get('day')}`); if (u.searchParams.get('person') === 'm3') return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'Not found.' }) }); return json({ points: [{ at: '2026-12-22T08:15:00Z', lat: 10.5, lng: 20.25, accuracyM: 8, precision: 'exact' }] }); }
+  if (u.pathname === '/v1/groups/g1/location/history' && req.method() === 'GET') { calls.push(`HISTORY ${u.searchParams.get('person')} ${u.searchParams.get('day')}`); if (u.searchParams.get('person') === 'm3') return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'Not found.' }) }); return json({ points: [{ at: '2026-12-22T08:15:00Z', lat: 10.5, lng: 20.25, accuracyM: 8, precision: 'exact' }, { at: '2026-12-22T08:45:00Z', lat: 10.51, lng: 20.26, accuracyM: 8, precision: 'exact' }] }); }
   if (u.pathname === '/v1/groups/g1/location/history') { calls.push(`HISTORY DELETE ${u.searchParams.get('from') ?? 'all'}`); return route.fulfill({ status: 204 }); }
   if (u.pathname === '/v1/groups/g1/location/settings' && req.method() === 'GET') return json(settings);
   if (u.pathname === '/v1/groups/g1/location/settings') {
@@ -233,6 +233,9 @@ check(calls.includes('DAYS m1 2026-12'), 'the month was asked for');
 await hist.getByRole('button', { name: /^Tue, Dec 22/ }).click();
 await page.waitForSelector(`text=08:15 UTC, ${(10.5).toFixed(5)}, ${(20.25).toFixed(5)} (exact)`);
 check(calls.includes('HISTORY m1 2026-12-22'), 'my own day was replayed');
+check(await hist.locator('figure[aria-label="Map picture"] polyline').count() === 1, 'the day is drawn as a route on the map picture');
+await hist.getByLabel(/Move along the day/).fill('1');
+check((await hist.locator('figure[aria-label="Map picture"] .tag').innerText()) === '08:45 UTC', 'moving the slider moves the marker to that time');
 await hist.getByLabel('Whose day').selectOption({ label: 'Sam' });
 await hist.getByRole('button', { name: 'Show that day' }).click();
 await page.waitForSelector('text=No history is shared with you for that person on that day.');
