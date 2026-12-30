@@ -23,7 +23,11 @@ class SharedPrefsSettings(context: Context) : DeviceSettings {
         get() = p.getString("heldCards", null)
         set(v) { p.edit().putString("heldCards", v).apply() }
 
-    override fun load() = UiPrefs.from(p.getString("mode", null), p.getString("theme", null), p.getString("scheme", null))
+    override var startMode: String?
+        get() = p.getString("startMode", null)
+        set(v) { p.edit().putString("startMode", v).apply() }
+
+    override fun load() = UiPrefs.from(p.getString("mode", null) ?: p.getString("startMode", null), p.getString("theme", null), p.getString("scheme", null))
 
     override fun save(prefs: UiPrefs) {
         p.edit().putString("mode", prefs.mode.id).putString("theme", prefs.theme).putString("scheme", prefs.scheme.id).apply()

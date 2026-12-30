@@ -377,10 +377,19 @@ class ShellModel(
         _state.update { it.copy(prefs = prefs) }
     }
 
+    /** A younger child starts with picture icons until they choose a view of their own. */
+    private fun startLook(groups: List<GroupMembership>, groupId: String?) {
+        val start = if (groups.firstOrNull { it.groupId == groupId }?.preset == "younger_child") "easy" else "standard"
+        settings.startMode = start
+        val now = settings.load()
+        if (now != _state.value.prefs) _state.update { it.copy(prefs = now) }
+    }
+
     fun choose(groupId: String) {
         val g = _state.value.groups.firstOrNull { it.groupId == groupId } ?: return
         if (!GroupRules.usable(g)) return
         settings.activeGroupId = groupId
+        startLook(_state.value.groups, groupId)
         home.reset()
         _state.update { it.copy(notice = "", activeGroupId = groupId, unread = it.unread + (groupId to 0)) }
         val b = backend ?: return
@@ -425,6 +434,7 @@ class ShellModel(
                 val chosen = GroupRules.chooseActive(gs, settings.activeGroupId)?.groupId
                 val cleared = if (chosen != null) un + (chosen to 0) else un
                 _state.update { it.copy(groups = gs, unread = cleared, activeGroupId = chosen, groupsLoading = false, error = "") }
+                startLook(gs, chosen)
                 if (chosen != null) runCatching { b.openGroup(chosen) }
             } catch (e: ShellProblem) {
                 if (e.signedOut) signedOutElsewhere() else problem(e)
