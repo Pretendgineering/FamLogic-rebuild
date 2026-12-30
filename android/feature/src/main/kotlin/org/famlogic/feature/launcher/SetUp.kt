@@ -212,6 +212,9 @@ class ThisDevice(
     val model: LauncherModel? = null,
     val groupId: String? = null,
     val isAdmin: Boolean = true,
+    /** The gentle sunrise on a bedside tablet: off unless switched on here. Null where the device cannot do it. */
+    val sunrise: Boolean? = null,
+    val onSunrise: (Boolean) -> Unit = {},
 )
 
 /** Set by the launcher only; the phone app has no Home screen of its own to set up, so it shows nothing there. */
@@ -230,6 +233,10 @@ fun ThisDeviceCard(d: ThisDevice) {
         } else {
             FamButton("Choose the Home app", d.onHomeSettings, kind = ButtonKind.Secondary)
             FamButton("Change what this device is", d.onChangeKind, kind = ButtonKind.Secondary)
+            d.sunrise?.let { on ->
+                FamText(if (on) "Gentle sunrise is on. The screen brightens slowly from Nearly time until the wake time, and stays awake while it does." else "Gentle sunrise is off. For a bedside tablet, it brightens the screen slowly before the wake time.")
+                FamButton(if (on) "Turn the gentle sunrise off" else "Turn the gentle sunrise on", { d.onSunrise(!on) }, kind = ButtonKind.Secondary)
+            }
             FamText("Changing it asks again after you confirm. A child's tablet leaves its list of rules until it is picked again.", style = FamTextStyle.Hint, color = Fam.colors.muted)
         }
     }

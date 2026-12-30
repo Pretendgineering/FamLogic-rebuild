@@ -14,6 +14,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"github.com/pretendgineering/famlogic/server/internal/health"
+	"github.com/pretendgineering/famlogic/server/internal/ledger"
 	"io"
 	"strings"
 	"testing"
@@ -533,5 +535,134 @@ func TestAPasswordLocksEveryFileAndOnlyThePasswordOpensIt(t *testing.T) {
 	// A password that is too short is refused before anything is made.
 	if _, err := s.Write(context.Background(), records.Actor{AccountID: "acc", GroupID: "g"}, Request{Modules: []string{ModTasks}, Password: "short"}, &bytes.Buffer{}); !errors.Is(err, ErrPassword) {
 		t.Errorf("a short password: %v", err)
+	}
+}
+
+type fakeLedger struct{ off bool }
+
+func (f fakeLedger) Accounts(context.Context, records.Actor) ([]ledger.Account, []ledger.CurrencyTotal, error) {
+	if f.off {
+		return nil, nil, ledger.ErrOff
+	}
+	return []ledger.Account{{ID: "a1", Name: "=Current", Kind: "checking", Currency: "USD", Opening: 5000, Balance: 3766}}, nil, nil
+}
+func (fakeLedger) Categories(context.Context, records.Actor) ([]ledger.Category, error) {
+	return []ledger.Category{{ID: "c1", Name: "Food", Flow: "out"}}, nil
+}
+func (fakeLedger) Transactions(_ context.Context, _ records.Actor, _, from, to string, limit int) ([]ledger.Transaction, error) {
+	if limit != ledger.AllTransactions {
+		return nil, errors.New("an export is whole: it must ask for every transaction")
+	}
+	all := []ledger.Transaction{
+		{ID: "x1", AccountID: "a1", Currency: "USD", Date: "2026-12-01", Amount: -1234, Payee: "@Corner shop", Note: "weekly", Status: "cleared", Splits: []ledger.Split{{CategoryID: "c1", Amount: -1234}}},
+		{ID: "x2", AccountID: "a1", Currency: "USD", Date: "2026-12-20", Amount: 20000, Payee: "Pay", Status: "pending"},
+	}
+	var out []ledger.Transaction
+	for _, t := range all {
+		if (from == "" || t.Date >= from) && (to == "" || t.Date <= to) {
+			out = append(out, t)
+		}
+	}
+	return out, nil
+}
+
+type fakeHealth struct{}
+
+func (fakeHealth) List(_ context.Context, _ records.Actor, f health.Filter) ([]health.Entry, error) {
+	return []health.Entry{{ID: "e1", Kind: "measure", Metric: "weight", Value: "72.5", Unit: "kg", At: "2026-12-10T08:00:00Z"}}, nil
+}
+func (fakeHealth) ListMedicines(context.Context, records.Actor) ([]health.Medicine, error) {
+	return []health.Medicine{{ID: "m1", Name: "Vitamin D", Dose: "1 tablet"}}, nil
+}
+func (fakeHealth) ListDoses(_ context.Context, _ records.Actor, id string) ([]health.Dose, error) {
+	return []health.Dose{{ID: "d1", MedicineID: id, At: "2026-12-11T08:00:00Z", Outcome: "taken"}}, nil
+}
+func (fakeHealth) ListConditions(context.Context, records.Actor) ([]health.Condition, error) {
+	return []health.Condition{{ID: "k1", Kind: "allergy", Name: "Peanuts"}}, nil
+}
+func (fakeHealth) ListAppointments(context.Context, records.Actor) ([]health.Appointment, error) {
+	return nil, nil
+}
+func (fakeHealth) ListIllnesses(context.Context, records.Actor) ([]health.Illness, error) {
+	return nil, nil
+}
+
+func TestBudgetAndHealthAreOnlyExportedLockedAndNothingElseIsLeftIn(t *testing.T) {
+	s := svc()
+	s.Ledger, s.Health = fakeLedger{}, fakeHealth{}
+	a := records.Actor{AccountID: "acc", GroupID: "g"}
+	// Without a password they are refused, before anything is written.
+	for _, mod := range []string{ModBudget, ModHealth} {
+		var buf bytes.Buffer
+		if _, err := s.Write(context.Background(), a, Request{Modules: []string{mod}}, &buf); !errors.Is(err, ErrNeedsPassword) {
+			t.Errorf("%s without a password: %v", mod, err)
+		}
+		if buf.Len() != 0 {
+			t.Errorf("%s without a password wrote %d bytes", mod, buf.Len())
+		}
+	}
+	// A preview still says what they hold, and that they are locked.
+	pv, err := s.Preview(context.Background(), a, Request{Modules: []string{ModBudget, ModHealth}})
+	if err != nil || len(pv.Included) != 2 || !strings.Contains(pv.Included[0].Note, "password") {
+		t.Fatalf("preview: %v %+v", err, pv)
+	}
+	// Locked, the archive holds every file and nothing readable.
+	var buf bytes.Buffer
+	if _, err := s.Write(context.Background(), a, Request{Modules: []string{ModBudget, ModHealth}, Password: "a long quiet password"}, &buf); err != nil {
+		t.Fatal(err)
+	}
+	for _, word := range []string{"Corner shop", "Vitamin", "Peanuts"} {
+		if bytes.Contains(buf.Bytes(), []byte(word)) {
+			t.Errorf("%q can be read in the locked archive", word)
+		}
+	}
+	got, err := ReadLocked(buf.Bytes(), "a long quiet password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ReadLocked(buf.Bytes(), "another quiet password"); !errors.Is(err, ErrWrongPassword) {
+		t.Errorf("a wrong password: %v", err)
+	}
+	tx := string(got["budget/transactions.csv"])
+	if !strings.Contains(tx, "-1234") || !strings.Contains(tx, "'@Corner shop") || strings.Contains(tx, ",@Corner") {
+		t.Errorf("transactions.csv: %s", tx)
+	}
+	if !strings.Contains(string(got["budget/accounts.csv"]), "'=Current") {
+		t.Errorf("a name that opens as a formula was not made safe: %s", got["budget/accounts.csv"])
+	}
+	if !strings.Contains(string(got["budget/splits.csv"]), "x1,c1,-1234") {
+		t.Errorf("splits.csv: %s", got["budget/splits.csv"])
+	}
+	var h struct {
+		Medicines []struct {
+			Name  string
+			Doses []struct{ Outcome string }
+		}
+		Conditions []struct{ Name string }
+	}
+	if err := json.Unmarshal(got["health/health.json"], &h); err != nil || len(h.Medicines) != 1 || len(h.Medicines[0].Doses) != 1 || h.Conditions[0].Name != "Peanuts" {
+		t.Errorf("health.json: %v %s", err, got["health/health.json"])
+	}
+	if !strings.Contains(string(got["health/entries.csv"]), "72.5") {
+		t.Errorf("entries.csv: %s", got["health/entries.csv"])
+	}
+	// The dates limit the transactions.
+	buf.Reset()
+	if _, err := s.Write(context.Background(), a, Request{Modules: []string{ModBudget}, From: "2026-12-15", Password: "a long quiet password"}, &buf); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = ReadLocked(buf.Bytes(), "a long quiet password")
+	if strings.Contains(string(got["budget/transactions.csv"]), "x1") || !strings.Contains(string(got["budget/transactions.csv"]), "x2") {
+		t.Errorf("dates did not limit the transactions: %s", got["budget/transactions.csv"])
+	}
+	// Budget switched off is said, not an error.
+	s.Ledger = fakeLedger{off: true}
+	buf.Reset()
+	if _, err := s.Write(context.Background(), a, Request{Modules: []string{ModBudget}, Password: "a long quiet password"}, &buf); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = ReadLocked(buf.Bytes(), "a long quiet password")
+	if !strings.Contains(string(got["budget/README.txt"]), "switched off") {
+		t.Errorf("budget off: %v", got)
 	}
 }
