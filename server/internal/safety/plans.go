@@ -3,6 +3,7 @@ package safety
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"strconv"
 	"strings"
@@ -27,24 +28,29 @@ type PlanInput struct {
 	GraceMin    int
 	EscalateMin int // 0 for no escalation
 	Practice    bool
+	// OnlyKinds and ExceptKinds limit the window to kinds of day (day profile ids): only on these, or never on these. Empty means every day.
+	OnlyKinds   []string
+	ExceptKinds []string
 }
 
 // Plan is an arrival window as it is shown.
 type Plan struct {
-	ID          string `json:"id"`
-	Subject     string `json:"subject"`
-	SubjectID   string `json:"subjectId"`
-	SetBy       string `json:"setBy"`
-	SetByID     string `json:"setById"`
-	Label       string `json:"label"`
-	Days        []int  `json:"days"`
-	StartMin    int    `json:"startMin"`
-	EndMin      int    `json:"endMin"`
-	Zone        string `json:"zone"`
-	GraceMin    int    `json:"graceMin"`
-	EscalateMin int    `json:"escalateMin"`
-	Practice    bool   `json:"practice"`
-	Today       string `json:"today"` // today's state: waiting, nudged, arrived, missed, escalated, or "" when not today
+	ID          string   `json:"id"`
+	Subject     string   `json:"subject"`
+	SubjectID   string   `json:"subjectId"`
+	SetBy       string   `json:"setBy"`
+	SetByID     string   `json:"setById"`
+	Label       string   `json:"label"`
+	Days        []int    `json:"days"`
+	StartMin    int      `json:"startMin"`
+	EndMin      int      `json:"endMin"`
+	Zone        string   `json:"zone"`
+	GraceMin    int      `json:"graceMin"`
+	EscalateMin int      `json:"escalateMin"`
+	Practice    bool     `json:"practice"`
+	OnlyKinds   []string `json:"onlyKinds"`
+	ExceptKinds []string `json:"exceptKinds"`
+	Today       string   `json:"today"` // today's state: waiting, nudged, arrived, missed, escalated, or "" when not today
 }
 
 func joinDays(d []int) string {
@@ -104,6 +110,14 @@ func (s *Service) CreatePlan(ctx context.Context, a records.Actor, in PlanInput)
 	if _, err := time.LoadLocation(in.Zone); err != nil || in.Zone == "" {
 		return Plan{}, ErrBad
 	}
+	for _, k := range append(append([]string{}, in.OnlyKinds...), in.ExceptKinds...) {
+		var known int
+		if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM day_profiles WHERE id = ? AND group_id = ? AND retired_at IS NULL`, k, a.GroupID).Scan(&known); err != nil || known != 1 {
+			return Plan{}, ErrBad
+		}
+	}
+	onlyJSON, _ := json.Marshal(nonNil(in.OnlyKinds))
+	exceptJSON, _ := json.Marshal(nonNil(in.ExceptKinds))
 	var n int
 	if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM safety_plans WHERE group_id = ? AND subject = ? AND removed_at IS NULL`, a.GroupID, subject).Scan(&n); err != nil {
 		return Plan{}, err
@@ -113,8 +127,8 @@ func (s *Service) CreatePlan(ctx context.Context, a records.Actor, in PlanInput)
 	}
 	now := s.now()
 	id := ids.New("sfp", now)
-	if _, err := s.DB.ExecContext(ctx, `INSERT INTO safety_plans (id, group_id, subject, set_by, label, days, start_min, end_min, zone, grace_min, escalate_min, practice, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, a.GroupID, subject, me, label, joinDays(in.Days), in.StartMin, in.EndMin, in.Zone, in.GraceMin, in.EscalateMin, b(in.Practice), stamp(now)); err != nil {
+	if _, err := s.DB.ExecContext(ctx, `INSERT INTO safety_plans (id, group_id, subject, set_by, label, days, start_min, end_min, zone, grace_min, escalate_min, practice, only_kinds, except_kinds, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, a.GroupID, subject, me, label, joinDays(in.Days), in.StartMin, in.EndMin, in.Zone, in.GraceMin, in.EscalateMin, b(in.Practice), string(onlyJSON), string(exceptJSON), stamp(now)); err != nil {
 		return Plan{}, err
 	}
 	return s.plan(ctx, id)
@@ -132,7 +146,7 @@ func (s *Service) plan(ctx context.Context, id string) (Plan, error) {
 }
 
 func (s *Service) queryPlans(ctx context.Context, where string, args ...any) ([]Plan, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT p.id, sm.display_name, p.subject, bm.display_name, p.set_by, p.label, p.days, p.start_min, p.end_min, p.zone, p.grace_min, p.escalate_min, p.practice
+	rows, err := s.DB.QueryContext(ctx, `SELECT p.id, sm.display_name, p.subject, bm.display_name, p.set_by, p.label, p.days, p.start_min, p.end_min, p.zone, p.grace_min, p.escalate_min, p.practice, p.only_kinds, p.except_kinds
 		FROM safety_plans p JOIN memberships sm ON sm.id = p.subject JOIN memberships bm ON bm.id = p.set_by WHERE p.removed_at IS NULL AND `+where+` ORDER BY p.start_min, p.id`, args...)
 	if err != nil {
 		return nil, err
@@ -141,12 +155,15 @@ func (s *Service) queryPlans(ctx context.Context, where string, args ...any) ([]
 	out := []Plan{}
 	for rows.Next() {
 		var p Plan
-		var days string
+		var days, onlyK, exceptK string
 		var pr int
-		if err := rows.Scan(&p.ID, &p.Subject, &p.SubjectID, &p.SetBy, &p.SetByID, &p.Label, &days, &p.StartMin, &p.EndMin, &p.Zone, &p.GraceMin, &p.EscalateMin, &pr); err != nil {
+		if err := rows.Scan(&p.ID, &p.Subject, &p.SubjectID, &p.SetBy, &p.SetByID, &p.Label, &days, &p.StartMin, &p.EndMin, &p.Zone, &p.GraceMin, &p.EscalateMin, &pr, &onlyK, &exceptK); err != nil {
 			return nil, err
 		}
 		p.Days, p.Practice = splitDays(days), pr == 1
+		_ = json.Unmarshal([]byte(onlyK), &p.OnlyKinds)
+		_ = json.Unmarshal([]byte(exceptK), &p.ExceptKinds)
+		p.OnlyKinds, p.ExceptKinds = nonNil(p.OnlyKinds), nonNil(p.ExceptKinds)
 		out = append(out, p)
 	}
 	return out, rows.Err()
@@ -197,6 +214,7 @@ type dbPlan struct {
 	days                                   []int
 	start, end, grace, escalate            int
 	practice                               bool
+	onlyKinds, exceptKinds                 []string
 }
 
 // Sweep moves every arrival window forward: nudge the subject at the start, mark the day arrived when
@@ -209,20 +227,22 @@ func (s *Service) Sweep(ctx context.Context) error {
 	if err := s.sweepJourneys(ctx); err != nil {
 		return err
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT id, group_id, subject, set_by, label, zone, days, start_min, end_min, grace_min, escalate_min, practice FROM safety_plans WHERE removed_at IS NULL`)
+	rows, err := s.DB.QueryContext(ctx, `SELECT id, group_id, subject, set_by, label, zone, days, start_min, end_min, grace_min, escalate_min, practice, only_kinds, except_kinds FROM safety_plans WHERE removed_at IS NULL`)
 	if err != nil {
 		return err
 	}
 	var plans []dbPlan
 	for rows.Next() {
 		var p dbPlan
-		var days string
+		var days, onlyK, exceptK string
 		var pr int
-		if err := rows.Scan(&p.id, &p.group, &p.subject, &p.setBy, &p.label, &p.zone, &days, &p.start, &p.end, &p.grace, &p.escalate, &pr); err != nil {
+		if err := rows.Scan(&p.id, &p.group, &p.subject, &p.setBy, &p.label, &p.zone, &days, &p.start, &p.end, &p.grace, &p.escalate, &pr, &onlyK, &exceptK); err != nil {
 			rows.Close()
 			return err
 		}
 		p.days, p.practice = splitDays(days), pr == 1
+		_ = json.Unmarshal([]byte(onlyK), &p.onlyKinds)
+		_ = json.Unmarshal([]byte(exceptK), &p.exceptKinds)
 		plans = append(plans, p)
 	}
 	rows.Close()
@@ -241,6 +261,9 @@ func (s *Service) Sweep(ctx context.Context) error {
 			if !contains(p.days, int(d.Weekday())) {
 				continue
 			}
+			if !s.followsDay(ctx, p, d.Format("2006-01-02")) {
+				continue
+			}
 			midnight := time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, loc)
 			if err := s.step(ctx, p, midnight.Format("2006-01-02"), midnight, now); err != nil {
 				return err
@@ -248,6 +271,44 @@ func (s *Service) Sweep(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// followsDay says whether a window applies on a date, given the subject's kind of day that date. A window with no limits applies every
+// day. Only the kind of day is asked about: being away never switches an arrival window off, because someone away is still someone
+// a family may want to hear from. If the kind of day cannot be found, the window applies, so a failure never silences a safety check.
+func (s *Service) followsDay(ctx context.Context, p dbPlan, date string) bool {
+	if len(p.onlyKinds) == 0 && len(p.exceptKinds) == 0 {
+		return true
+	}
+	kind := ""
+	if s.Kind != nil {
+		k, _, err := s.Kind(ctx, p.group, p.subject, date)
+		if err != nil {
+			return true
+		}
+		kind = k
+	}
+	for _, k := range p.exceptKinds {
+		if k == kind {
+			return false
+		}
+	}
+	if len(p.onlyKinds) == 0 {
+		return true
+	}
+	for _, k := range p.onlyKinds {
+		if k == kind {
+			return true
+		}
+	}
+	return false
+}
+
+func nonNil(l []string) []string {
+	if l == nil {
+		return []string{}
+	}
+	return l
 }
 
 func contains(l []int, v int) bool {

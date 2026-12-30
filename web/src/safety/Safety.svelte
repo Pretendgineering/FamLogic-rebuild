@@ -58,6 +58,11 @@
   let end = $state('16:00');
   let grace = $state('15');
   let escalate = $state('0');
+  let onlyKinds = $state<string[]>([]);
+  let exceptKinds = $state<string[]>([]);
+  let dayKinds = $state<{ id: string; name: string }[]>([]);
+  const flip = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+  const kindNames = (ids: string[] | undefined) => (ids ?? []).map((id) => dayKinds.find((k) => k.id === id)?.name ?? 'a kind of day').join(', ');
   let planPractice = $state(false);
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
@@ -74,6 +79,7 @@
       nudges = n.nudges;
       rides = r.rides;
       sosList = so.sos;
+      dayKinds = (await api.dayKinds(group.groupId).catch(() => ({ profiles: [] as { id: string; name: string }[] }))).profiles.map((k) => ({ id: k.id, name: k.name }));
       cards = (await api.contacts(group.groupId).catch(() => ({ contacts: [] as Contact[] }))).contacts;
       roles = Object.fromEntries(contacts.map((x) => [x.membershipId, x.role]));
     } catch (e) {
@@ -196,7 +202,7 @@
       return;
     }
     void act('plan', async () => {
-      await api.addSafetyPlan(group.groupId, { subject: subject || undefined, label: label.trim(), days, startMin: s, endMin: e, zone, graceMin: Number(grace), escalateMin: Number(escalate), practice: planPractice });
+      await api.addSafetyPlan(group.groupId, { subject: subject || undefined, label: label.trim(), days, startMin: s, endMin: e, zone, graceMin: Number(grace), escalateMin: Number(escalate), practice: planPractice, onlyKinds, exceptKinds });
       label = '';
     }, 'Arrival window added.');
   }
@@ -306,7 +312,7 @@
             <li class="row">
               <span>
                 <strong>{p.label}</strong> for {p.subject}
-                <span class="quiet">{p.days.map((d) => dayNames[d]).join(', ')}, {minutesToTime(p.startMin)} to {minutesToTime(p.endMin)}{p.practice ? ', practice' : ''}{p.today ? `. Today: ${p.today}` : ''}</span>
+                <span class="quiet">{p.days.map((d) => dayNames[d]).join(', ')}, {minutesToTime(p.startMin)} to {minutesToTime(p.endMin)}{p.practice ? ', practice' : ''}{(p.onlyKinds ?? []).length > 0 ? `, only on ${kindNames(p.onlyKinds)}` : ''}{(p.exceptKinds ?? []).length > 0 ? `, not on ${kindNames(p.exceptKinds)}` : ''}{p.today ? `. Today: ${p.today}` : ''}</span>
               </span>
               {#if p.setById === group.membershipId}
                 <Button variant="secondary" busy={busy === `rm${p.id}`} onclick={() => void act(`rm${p.id}`, () => api.removeSafetyPlan(group.groupId, p.id), 'Arrival window removed.')}>Remove {p.label}</Button>
@@ -329,6 +335,21 @@
           <label class="check"><input type="checkbox" checked={days.includes(i)} onchange={(e) => toggleDay(i, e.currentTarget.checked)} /> {dn}</label>
         {/each}
       </fieldset>
+      {#if dayKinds.length > 0}
+        <fieldset>
+          <legend>Only on these kinds of day (none ticked means every day)</legend>
+          {#each dayKinds as k (k.id)}
+            <label class="check"><input type="checkbox" checked={onlyKinds.includes(k.id)} onchange={() => (onlyKinds = flip(onlyKinds, k.id))} /> {k.name}</label>
+          {/each}
+        </fieldset>
+        <fieldset>
+          <legend>Not on these kinds of day</legend>
+          {#each dayKinds as k (k.id)}
+            <label class="check"><input type="checkbox" checked={exceptKinds.includes(k.id)} onchange={() => (exceptKinds = flip(exceptKinds, k.id))} /> {k.name}</label>
+          {/each}
+        </fieldset>
+        <p class="quiet">Being away never switches an arrival window off.</p>
+      {/if}
       <label class="f">From <input type="time" bind:value={start} /></label>
       <label class="f">Until <input type="time" bind:value={end} /></label>
       <label class="f">Extra minutes before anyone is told <input type="number" min="0" max="240" bind:value={grace} /></label>

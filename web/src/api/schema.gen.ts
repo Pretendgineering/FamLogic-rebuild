@@ -19882,6 +19882,10 @@ export interface components {
             /** @description Minutes after the grace period before escalation contacts hear; 0 for none. */
             escalateMin?: number;
             practice?: boolean;
+            /** @description Day profile ids: the window applies only on these kinds of day. Empty or left out: every day. */
+            onlyKinds?: string[];
+            /** @description Day profile ids: the window never applies on these kinds of day. */
+            exceptKinds?: string[];
         };
         SafetyPlan: {
             id: string;
@@ -19899,6 +19903,8 @@ export interface components {
             practice: boolean;
             /** @description waiting, nudged, arrived, missed or escalated; empty when the window is not today. */
             today: string;
+            onlyKinds?: string[];
+            exceptKinds?: string[];
         };
         SafetyPlanList: {
             plans: components["schemas"]["SafetyPlan"][];

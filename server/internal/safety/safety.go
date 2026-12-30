@@ -72,7 +72,9 @@ type Service struct {
 	Nearby Nearby
 	// PlaceName says whether a person may see a saved place, and its name; a Safe Journey can only head for one they can. Nil accepts none.
 	PlaceName func(ctx context.Context, a records.Actor, place string) (string, bool)
-	Clock     func() time.Time
+	// Kind says a person's kind of day on a date (a day profile id, or empty); nil means windows never wait for it.
+	Kind  func(ctx context.Context, group, member, date string) (string, string, error)
+	Clock func() time.Time
 }
 
 func (s *Service) now() time.Time {

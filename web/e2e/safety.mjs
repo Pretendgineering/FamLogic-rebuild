@@ -55,10 +55,12 @@ await page.route('**/v1/**', (route) => {
   }
   if (u.pathname === '/v1/groups/g1/safety/alerts') return json({ alerts });
   if (u.pathname === '/v1/groups/g1/safety/alerts/a1/acknowledge') { calls.push('ACK'); alerts[0].recipients[0].acknowledgedAt = new Date().toISOString(); return route.fulfill({ status: 204 }); }
+  if (u.pathname === '/v1/groups/g1/day-profiles/kinds') return json({ profiles: [{ id: 'dp1', name: 'School day', color: 'blue' }, { id: 'dp2', name: 'Holiday', color: 'green' }] });
   if (u.pathname === '/v1/groups/g1/safety/plans' && req.method() === 'GET') return json({ plans });
   if (u.pathname === '/v1/groups/g1/safety/plans') {
     const b = req.postDataJSON();
     calls.push(`PLAN ${b.label} ${b.days.join('')} ${b.startMin}-${b.endMin} ${b.graceMin} ${b.escalateMin} ${b.practice}`);
+    calls.push(`KINDS ${(b.onlyKinds ?? []).join()} / ${(b.exceptKinds ?? []).join()}`);
     plans = [{ id: 'p1', subject: 'Robin', subjectId: 'm1', setBy: 'Robin', setById: 'm1', label: b.label, days: b.days, startMin: b.startMin, endMin: b.endMin, zone: b.zone, graceMin: b.graceMin, escalateMin: b.escalateMin, practice: b.practice, today: 'waiting' }];
     return json(plans[0], 201);
   }
@@ -116,9 +118,12 @@ check(!(await text()).includes('delivered'), 'nothing claims delivery');
 await tab('Watch over me');
 await safety.getByLabel('Name').fill('Home from school');
 await safety.getByLabel('Extra minutes before anyone is told').fill('15');
+await safety.getByRole('group', { name: /^Only on these kinds of day/ }).getByLabel('School day').check();
+await safety.getByRole('group', { name: 'Not on these kinds of day' }).getByLabel('Holiday').check();
 await safety.getByRole('button', { name: 'Add arrival window' }).click();
 await page.waitForSelector('text=Arrival window added.');
 check(calls.includes('PLAN Home from school 12345 900-960 15 0 false'), 'the window was saved: ' + calls.join('|'));
+check(calls.includes('KINDS dp1 / dp2'), 'the kinds of day were saved: ' + calls.join('|'));
 check((await text()).includes('Today: waiting'), "today's state is shown");
 await safety.getByRole('button', { name: 'Remove Home from school' }).click();
 await page.waitForSelector('text=Arrival window removed.');

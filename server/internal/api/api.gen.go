@@ -13282,18 +13282,20 @@ type SafetyPerson struct {
 
 // SafetyPlan defines model for SafetyPlan.
 type SafetyPlan struct {
-	Days        []int  `json:"days"`
-	EndMin      int    `json:"endMin"`
-	EscalateMin int    `json:"escalateMin"`
-	GraceMin    int    `json:"graceMin"`
-	Id          string `json:"id"`
-	Label       string `json:"label"`
-	Practice    bool   `json:"practice"`
-	SetBy       string `json:"setBy"`
-	SetById     string `json:"setById"`
-	StartMin    int    `json:"startMin"`
-	Subject     string `json:"subject"`
-	SubjectId   string `json:"subjectId"`
+	Days        []int     `json:"days"`
+	EndMin      int       `json:"endMin"`
+	EscalateMin int       `json:"escalateMin"`
+	ExceptKinds *[]string `json:"exceptKinds,omitempty"`
+	GraceMin    int       `json:"graceMin"`
+	Id          string    `json:"id"`
+	Label       string    `json:"label"`
+	OnlyKinds   *[]string `json:"onlyKinds,omitempty"`
+	Practice    bool      `json:"practice"`
+	SetBy       string    `json:"setBy"`
+	SetById     string    `json:"setById"`
+	StartMin    int       `json:"startMin"`
+	Subject     string    `json:"subject"`
+	SubjectId   string    `json:"subjectId"`
 
 	// Today waiting, nudged, arrived, missed or escalated; empty when the window is not today.
 	Today string `json:"today"`
@@ -13312,10 +13314,16 @@ type SafetyPlanRequest struct {
 	EndMin int   `json:"endMin"`
 
 	// EscalateMin Minutes after the grace period before escalation contacts hear; 0 for none.
-	EscalateMin *int   `json:"escalateMin,omitempty"`
-	GraceMin    *int   `json:"graceMin,omitempty"`
-	Label       string `json:"label"`
-	Practice    *bool  `json:"practice,omitempty"`
+	EscalateMin *int `json:"escalateMin,omitempty"`
+
+	// ExceptKinds Day profile ids: the window never applies on these kinds of day.
+	ExceptKinds *[]string `json:"exceptKinds,omitempty"`
+	GraceMin    *int      `json:"graceMin,omitempty"`
+	Label       string    `json:"label"`
+
+	// OnlyKinds Day profile ids: the window applies only on these kinds of day. Empty or left out: every day.
+	OnlyKinds *[]string `json:"onlyKinds,omitempty"`
+	Practice  *bool     `json:"practice,omitempty"`
 
 	// StartMin Minutes after midnight in the zone.
 	StartMin int `json:"startMin"`
