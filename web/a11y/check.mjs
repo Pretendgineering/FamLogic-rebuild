@@ -86,16 +86,17 @@ const failures = [];
 const fail = (where, msg) => failures.push(`${where}: ${msg}`);
 
 const maxReading = { font: 'dyslexia', size: 'largest', spacing: 'wider', weight: 'bold', align: 'left', width: 'narrow' };
-async function open(name, theme, scheme, mode, width, extra = {}, reading = null, vision = null) {
+async function open(name, theme, scheme, mode, width, extra = {}, reading = null, vision = null, input = null) {
   const ctx = await browser.newContext({ viewport: { width, height: 800 }, ...extra });
   const page = await ctx.newPage();
   const s = screens[name];
-  await page.addInitScript(([t, sc, m, signedIn, rd, vi]) => {
+  await page.addInitScript(([t, sc, m, signedIn, rd, vi, inp]) => {
     localStorage.setItem('famlogic.ui', JSON.stringify({ theme: t, scheme: sc, mode: m }));
     if (rd) localStorage.setItem('famlogic.reading', JSON.stringify(rd));
     if (vi) localStorage.setItem('famlogic.vision', vi);
+    if (inp) localStorage.setItem('famlogic.input', JSON.stringify(inp));
     if (signedIn) localStorage.setItem('famlogic.session', JSON.stringify({ token: 't', deviceId: 'd', accountId: 'a' }));
-  }, [theme, scheme, mode, !!s.signedIn, reading, vision]);
+  }, [theme, scheme, mode, !!s.signedIn, reading, vision, input]);
   await page.route('**/v1/**', (route) => {
     const u = new URL(route.request().url()).pathname;
     if (u === '/v1/setup') return json(route, s.status ?? { needsSetup: false, setupEnabled: true });
@@ -207,10 +208,14 @@ for (const vision of ['red-green', 'blue-yellow', 'mono'])
     for (const name of ['login', 'groups', 'home-arrange', 'tasks', 'calendar'])
       if (screens[name]) jobs.push([name, themeList[0], scheme, 'standard', 390, null, vision]);
 
-for (const [name, theme, scheme, mode, width, reading, vision] of jobs) {
-  const where = `${name}/${theme}/${scheme}/${mode}/${width}${reading ? '/reading' : ''}${vision ? '/' + vision : ''}`;
-  const { ctx, page } = await open(name, theme, scheme, mode, width, {}, reading ?? null, vision ?? null);
-  const min = mode === 'easy' ? 56 : 48;
+// Larger targets at their most: every control must reach the bigger minimum and nothing may run off the screen.
+const biggest = { targets: 'largest', focus: 'thick', guard: true, calm: true };
+for (const name of Object.keys(screens)) for (const mode of ['standard', 'easy']) jobs.push([name, themeList[0], 'light', mode, 390, null, null, biggest]);
+
+for (const [name, theme, scheme, mode, width, reading, vision, input] of jobs) {
+  const where = `${name}/${theme}/${scheme}/${mode}/${width}${reading ? '/reading' : ''}${vision ? '/' + vision : ''}${input ? '/targets' : ''}`;
+  const { ctx, page } = await open(name, theme, scheme, mode, width, {}, reading ?? null, vision ?? null, input ?? null);
+  const min = input ? (mode === 'easy' ? 72 : 64) : mode === 'easy' ? 56 : 48;
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   if (overflow > 0) {
@@ -273,5 +278,5 @@ if (selftest) {
   console.error(`${failures.length} accessibility problems:\n` + failures.join('\n'));
   process.exit(1);
 } else {
-  console.log(`accessibility checks passed: ${jobs.length} screen views across 12 themes, light and dark, plus large text, the reading settings at their most, the colour-vision palettes and reduced motion`);
+  console.log(`accessibility checks passed: ${jobs.length} screen views across 12 themes, light and dark, plus large text, the reading settings at their most, the colour-vision palettes, the largest targets and reduced motion`);
 }
