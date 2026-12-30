@@ -11058,6 +11058,56 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/feed/posts/{postId}/photos/{fileId}:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: postId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: fileId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getFeedPhoto
+      summary: Download a picture on a post
+      description: "Only someone who can read the post right now, and not once it has expired or been removed."
+      tags: [feed]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The picture.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/feed/posts/{postId}/comments:
     parameters:
       - name: groupId
@@ -40284,6 +40334,25 @@ components:
           description: How many people left each reaction, in a fixed order, and whether I am one of them.
           items:
             $ref: '#/components/schemas/FeedReaction'
+        photos:
+          type: array
+          description: The post's pictures in the order the author chose, up to 5. Open one with the post's photo route. A shared screen is never told of them.
+          items:
+            $ref: '#/components/schemas/FeedPhoto'
+    FeedPhoto:
+      type: object
+      required: [id, name, contentType, size]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        contentType:
+          type: string
+          enum: [image/jpeg, image/png, image/gif, image/webp]
+        size:
+          type: integer
+          format: int64
     FeedActivity:
       type: object
       required: [seq, at, kind, recordId, title, actor]
@@ -40384,8 +40453,8 @@ components:
       properties:
         text:
           type: string
-          minLength: 1
           maxLength: 4000
+          description: The words. May be empty only when the post has pictures.
         pinned:
           type: boolean
         expires:
@@ -40393,6 +40462,12 @@ components:
           format: date-time
         changeId:
           type: string
+        photoIds:
+          type: array
+          maxItems: 5
+          description: Pictures uploaded first with purpose feed_photo (JPEG, PNG, GIF or WebP). Location and camera details are removed when they are uploaded. They are removed with the post.
+          items:
+            type: string
     Board:
       type: object
       required: [id, revision, name, owner, private, audience, canPost, canRemove]

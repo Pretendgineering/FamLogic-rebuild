@@ -8,10 +8,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"sort"
 	"strings"
 	"time"
 
+	"github.com/pretendgineering/famlogic/server/internal/blobs"
 	"github.com/pretendgineering/famlogic/server/internal/policy"
 	"github.com/pretendgineering/famlogic/server/internal/records"
 )
@@ -32,10 +34,26 @@ var (
 // Actor is who is acting, in one group.
 type Actor = records.Actor
 
+// MaxPhotos is how many pictures one post may carry, the same as one chat message.
+const MaxPhotos = 5
+
+// PhotoKinds are the picture types a post accepts (Proposed: the same pictures Chat accepts; video is not built).
+var PhotoKinds = map[string]bool{"image/jpeg": true, "image/png": true, "image/gif": true, "image/webp": true}
+
+// Files is where a post's pictures are kept: sealed, owned by the post record, so they follow the post's own
+// reading rules and are removed with it. Nil turns pictures off.
+type Files interface {
+	Info(ctx context.Context, a records.Actor, id string) (blobs.Blob, error)
+	Attach(ctx context.Context, a records.Actor, id, recordID string) error
+	OpenAttachedFor(ctx context.Context, groupID, recordID, id string) (blobs.Blob, io.ReadCloser, error)
+}
+
 // Service holds the feed.
 type Service struct {
 	Records *records.Service
-	Now     func() time.Time
+	// Files keeps post pictures; nil means posts carry no pictures.
+	Files Files
+	Now   func() time.Time
 	// DB holds the per-group Feed settings; without it every group keeps the default window.
 	DB *sql.DB
 }
@@ -63,6 +81,16 @@ type Post struct {
 	// Comments is how many comments the post has; Reactions says how many people left each reaction.
 	Comments  int
 	Reactions []ReactionCount
+	// Photos are the post's pictures, in the order the author chose.
+	Photos []Photo
+}
+
+// Photo is a picture on a post.
+type Photo struct {
+	ID          string
+	Name        string
+	ContentType string
+	Size        int64
 }
 
 // PostInput is a new post. Pinned and Expires need the same permission as
@@ -72,14 +100,20 @@ type PostInput struct {
 	Pinned   bool
 	Expires  string
 	ChangeID string
+	// PhotoIDs are pictures the author uploaded for a feed post first (purpose blobs.PurposeFeedPhoto), up to MaxPhotos.
+	PhotoIDs []string
 }
 
 // CreatePost adds a post for the whole group, visible to every member who can
 // read the feed. A post for fewer people is a later task.
 func (s *Service) CreatePost(ctx context.Context, a Actor, in PostInput) (Post, error) {
 	text := strings.TrimSpace(in.Text)
-	if text == "" || len([]rune(text)) > MaxPostLength {
+	if (text == "" && len(in.PhotoIDs) == 0) || len([]rune(text)) > MaxPostLength {
 		return Post{}, fmt.Errorf("%w: write between 1 and %d characters", ErrBad, MaxPostLength)
+	}
+	photos, err := s.checkPhotos(ctx, a, in.PhotoIDs)
+	if err != nil {
+		return Post{}, err
 	}
 	if in.Expires != "" {
 		t, err := time.Parse(time.RFC3339, in.Expires)
@@ -92,9 +126,18 @@ func (s *Service) CreatePost(ctx context.Context, a Actor, in PostInput) (Post, 
 	}
 	res, err := s.Records.Create(ctx, a, records.CreateInput{Family: Family, Schema: 1, Class: records.ClassShared,
 		Audience: policy.Audience{Kind: policy.AudienceEveryone}, ChangeID: in.ChangeID,
-		Payload: map[string]any{"kind": "post", "text": text, "pinned": in.Pinned, "expires": in.Expires}})
+		Payload: map[string]any{"kind": "post", "text": text, "pinned": in.Pinned, "expires": in.Expires, "photos": photoPayload(photos)}})
 	if err != nil {
 		return Post{}, err
+	}
+	for _, ph := range photos {
+		if err := s.Files.Attach(ctx, a, ph.ID, res.Record.ID); err != nil {
+			_ = s.Records.Delete(ctx, a, res.Record.ID)
+			if errors.Is(err, blobs.ErrNotFound) || errors.Is(err, blobs.ErrNotPending) {
+				return Post{}, fmt.Errorf("%w: upload the pictures again", ErrBad)
+			}
+			return Post{}, err
+		}
 	}
 	p := postOf(res.Record)
 	p.CanRemove = true // the author may always remove their own post
@@ -105,7 +148,84 @@ func postOf(r records.Record) Post {
 	p := r.Payload
 	str := func(k string) string { v, _ := p[k].(string); return v }
 	pinned, _ := p["pinned"].(bool)
-	return Post{ID: r.ID, Revision: r.Revision, Author: r.OwnerID, Text: str("text"), Pinned: pinned, Expires: str("expires"), Posted: r.CreatedAt}
+	post := Post{ID: r.ID, Revision: r.Revision, Author: r.OwnerID, Text: str("text"), Pinned: pinned, Expires: str("expires"), Posted: r.CreatedAt}
+	if list, ok := p["photos"].([]any); ok {
+		for _, it := range list {
+			m, _ := it.(map[string]any)
+			id, _ := m["id"].(string)
+			if id == "" {
+				continue
+			}
+			name, _ := m["name"].(string)
+			ct, _ := m["type"].(string)
+			size, _ := m["size"].(float64)
+			post.Photos = append(post.Photos, Photo{ID: id, Name: name, ContentType: ct, Size: int64(size)})
+		}
+	}
+	return post
+}
+
+func photoPayload(ps []Photo) []any {
+	out := make([]any, 0, len(ps))
+	for _, p := range ps {
+		out = append(out, map[string]any{"id": p.ID, "name": p.Name, "type": p.ContentType, "size": p.Size})
+	}
+	return out
+}
+
+// checkPhotos makes sure each file is the author's own pending upload for a post and a picture of an accepted kind.
+func (s *Service) checkPhotos(ctx context.Context, a Actor, ids []string) ([]Photo, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	if s.Files == nil || len(ids) > MaxPhotos {
+		return nil, fmt.Errorf("%w: a post takes up to %d pictures", ErrBad, MaxPhotos)
+	}
+	seen := map[string]bool{}
+	out := make([]Photo, 0, len(ids))
+	for _, id := range ids {
+		if seen[id] {
+			return nil, fmt.Errorf("%w: the same picture twice", ErrBad)
+		}
+		seen[id] = true
+		b, err := s.Files.Info(ctx, a, id)
+		if err != nil || b.State != "pending" || b.Uploader != a.AccountID || b.Purpose != blobs.PurposeFeedPhoto || !PhotoKinds[b.ContentType] {
+			return nil, fmt.Errorf("%w: upload each picture for a post first", ErrBad)
+		}
+		out = append(out, Photo{ID: b.ID, Name: b.Name, ContentType: b.ContentType, Size: b.Size})
+	}
+	return out, nil
+}
+
+// OpenPhoto opens one picture of a post, for someone who may read that post right now. Anything else, including a
+// post that has expired or been removed, is "not found".
+func (s *Service) OpenPhoto(ctx context.Context, a Actor, postID, fileID string) (blobs.Blob, io.ReadCloser, error) {
+	if s.Files == nil {
+		return blobs.Blob{}, nil, ErrNotFound
+	}
+	r, err := s.Records.Get(ctx, a, postID)
+	if err != nil || r.Family != Family {
+		return blobs.Blob{}, nil, ErrNotFound
+	}
+	if k, _ := r.Payload["kind"].(string); k != "post" {
+		return blobs.Blob{}, nil, ErrNotFound
+	}
+	p := postOf(r)
+	if p.Expires != "" {
+		if t, err := time.Parse(time.RFC3339, p.Expires); err == nil && !t.After(s.now()) {
+			return blobs.Blob{}, nil, ErrNotFound
+		}
+	}
+	for _, ph := range p.Photos {
+		if ph.ID == fileID {
+			b, rc, err := s.Files.OpenAttachedFor(ctx, a.GroupID, postID, fileID)
+			if errors.Is(err, blobs.ErrNotFound) {
+				return blobs.Blob{}, nil, ErrNotFound
+			}
+			return b, rc, err
+		}
+	}
+	return blobs.Blob{}, nil, ErrNotFound
 }
 
 // Posts lists the posts this member may read, pinned first and then newest
@@ -215,6 +335,7 @@ func (s *Service) ScreenPosts(ctx context.Context, groupID string) ([]Post, erro
 		}
 		p.AuthorName = names[p.Author]
 		p.Author = ""
+		p.Photos = nil // a shared screen is never shown a member's pictures
 		out = append(out, p)
 	}
 	sort.SliceStable(out, func(i, j int) bool {

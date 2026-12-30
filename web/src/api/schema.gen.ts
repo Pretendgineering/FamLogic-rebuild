@@ -4389,6 +4389,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/feed/posts/{postId}/photos/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                postId: string;
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Download a picture on a post
+         * @description Only someone who can read the post right now, and not once it has expired or been removed.
+         */
+        get: operations["getFeedPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups/{groupId}/feed/posts/{postId}/comments": {
         parameters: {
             query?: never;
@@ -16355,6 +16379,16 @@ export interface components {
             comments: number;
             /** @description How many people left each reaction, in a fixed order, and whether I am one of them. */
             reactions: components["schemas"]["FeedReaction"][];
+            /** @description The post's pictures in the order the author chose, up to 5. Open one with the post's photo route. A shared screen is never told of them. */
+            photos?: components["schemas"]["FeedPhoto"][];
+        };
+        FeedPhoto: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            contentType: "image/jpeg" | "image/png" | "image/gif" | "image/webp";
+            /** Format: int64 */
+            size: number;
         };
         FeedActivity: {
             /** Format: int64 */
@@ -16408,11 +16442,14 @@ export interface components {
             mine: boolean;
         };
         CreateFeedPostRequest: {
+            /** @description The words. May be empty only when the post has pictures. */
             text: string;
             pinned?: boolean;
             /** Format: date-time */
             expires?: string;
             changeId: string;
+            /** @description Pictures uploaded first with purpose feed_photo (JPEG, PNG, GIF or WebP). Location and camera details are removed when they are uploaded. They are removed with the post. */
+            photoIds?: string[];
         };
         Board: {
             id: string;
@@ -34165,6 +34202,57 @@ export interface operations {
                 };
             };
             /** @description No such group or post, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getFeedPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                postId: string;
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

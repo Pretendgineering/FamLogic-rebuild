@@ -486,6 +486,13 @@ export class Api {
   deleteFeedComment = (groupId: string, commentId: string) => this.call<void>('DELETE', `/v1/groups/${encodeURIComponent(groupId)}/feed/comments/${encodeURIComponent(commentId)}`);
   addFeedReaction = (groupId: string, postId: string, kind: FeedReactionKind) => this.call<void>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/feed/posts/${encodeURIComponent(postId)}/reactions/${kind}`);
   removeFeedReaction = (groupId: string, postId: string, kind: FeedReactionKind) => this.call<void>('DELETE', `/v1/groups/${encodeURIComponent(groupId)}/feed/posts/${encodeURIComponent(postId)}/reactions/${kind}`);
+  /** Fetches a picture on a Feed post with the person's sign-in. */
+  async feedPhoto(groupId: string, postId: string, fileId: string): Promise<Blob> {
+    const t = this.token();
+    const res = await this.fetcher(`/v1/groups/${encodeURIComponent(groupId)}/feed/posts/${encodeURIComponent(postId)}/photos/${encodeURIComponent(fileId)}`, { headers: t ? { Authorization: `Bearer ${t}` } : {} });
+    if (!res.ok) throw new ApiError('Could not open the picture.', res.status);
+    return res.blob();
+  }
   createFeedPost = (groupId: string, body: components['schemas']['CreateFeedPostRequest']) => this.call<FeedPost>('POST', `/v1/groups/${encodeURIComponent(groupId)}/feed/posts`, body);
   deleteFeedPost = (groupId: string, postId: string) => this.call<void>('DELETE', `/v1/groups/${encodeURIComponent(groupId)}/feed/posts/${encodeURIComponent(postId)}`);
   boards = (groupId: string) => this.call<{ boards: Board[]; canMakeShared: boolean; canMakePrivate: boolean }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/boards`);

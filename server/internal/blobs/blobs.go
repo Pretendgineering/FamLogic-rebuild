@@ -61,7 +61,10 @@ const (
 
 	// PurposeChat marks a file uploaded to go in a chat message.
 	PurposeChat = "chat"
-	tmpDir      = ".tmp"
+	// PurposeFeedPhoto marks a picture uploaded to go on a Family Feed post. It is attached to the post record, so
+	// it is removed with the post; it is cleaned of location and camera details like a chat picture.
+	PurposeFeedPhoto = "feed_photo"
+	tmpDir           = ".tmp"
 )
 
 // selfManaged lists the purposes whose files belong to something that is not a row in records (a chat message, a
@@ -249,7 +252,7 @@ func (s *Service) Put(ctx context.Context, a records.Actor, purpose, name string
 	}
 	// A picture shared in Chat leaves with no location, time or camera details: they are cut out of the bytes
 	// before anything is stored, and a picture that cannot be cleaned is refused.
-	if purpose == PurposeChat {
+	if purpose == PurposeChat || purpose == PurposeFeedPhoto {
 		if raw, ok := map[string]bool{"image/jpeg": true, "image/png": true, "image/webp": true}[kind]; ok && raw {
 			all, err := io.ReadAll(io.LimitReader(br, s.max()+1))
 			if err != nil {

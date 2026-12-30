@@ -130,3 +130,7 @@ export function oldestDay(posts: FeedPost[], activity: FeedActivity[], view: 'co
   if (view !== 'posts') for (const a of activity) days.push(dayOf(a.at));
   return days.length ? days.reduce((a, b) => (a < b ? a : b)) : '';
 }
+
+/** How many pictures one post takes, the same as a chat message. */
+export const photoLimit = 5;
+export const photoExplainer = 'Up to 5 pictures a post. Pictures are cleaned of their location, time and camera details before anyone else can see them.';

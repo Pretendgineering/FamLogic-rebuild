@@ -1,11 +1,16 @@
 package api
 
 import (
+	"bytes"
 	"encoding/json"
+	"image"
+	"image/png"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/pretendgineering/famlogic/server/internal/blobs"
 	"github.com/pretendgineering/famlogic/server/internal/board"
 	"github.com/pretendgineering/famlogic/server/internal/feed"
 	"github.com/pretendgineering/famlogic/server/internal/groups"
@@ -208,5 +213,42 @@ func TestFeedSettingsKindDaysAPI(t *testing.T) {
 	}
 	if rec := do(h, "PUT", g+"/feed/settings", fx.rt.Token, map[string]any{"activityDays": 7, "kindDays": map[string]any{}}); rec.Code != 403 {
 		t.Fatalf("a non-admin changed it: %d", rec.Code)
+	}
+}
+
+func TestFeedPhotosAPI(t *testing.T) {
+	fx := newCalFx(t)
+	bs := &blobs.Service{DB: fx.cal.DB, Dir: filepath.Join(t.TempDir(), "blobs"), Seal: fx.cal.Records.Seal, Records: fx.cal.Records}
+	h := Handler(Deps{Version: "v", Identity: fx.ids, Groups: groups.NewService(fx.cal.DB, time.Now), Blobs: bs,
+		Feed: &feed.Service{Records: fx.cal.Records, Files: bs}})
+	g := fx.g
+	var img bytes.Buffer
+	_ = png.Encode(&img, image.NewRGBA(image.Rect(0, 0, 4, 4)))
+	up := upload(h, fx.rt.Token, strings.TrimPrefix(g, "/v1/groups/"), "purpose=feed_photo&name=lake.png", img.Bytes())
+	var b struct{ Id string }
+	_ = json.Unmarshal(up.Body.Bytes(), &b)
+	if up.Code != 201 || b.Id == "" {
+		t.Fatalf("%d %s", up.Code, up.Body)
+	}
+	var p FeedPost
+	rec := do(h, "POST", g+"/feed/posts", fx.rt.Token, map[string]any{"text": "", "changeId": "p1", "photoIds": []string{b.Id}})
+	_ = json.Unmarshal(rec.Body.Bytes(), &p)
+	if rec.Code != 201 || p.Photos == nil || len(*p.Photos) != 1 || (*p.Photos)[0].Id != b.Id {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	// A younger child can read the post and open the picture; the bytes are served as a picture, not a download page.
+	get := do(h, "GET", g+"/feed/posts/"+p.Id+"/photos/"+b.Id, fx.ct.Token, nil)
+	if get.Code != 200 || get.Header().Get("Content-Type") != "image/png" || get.Header().Get("X-Content-Type-Options") != "nosniff" || get.Header().Get("Cache-Control") != "private, no-store" {
+		t.Fatalf("%d %v", get.Code, get.Header())
+	}
+	if rec := do(h, "GET", g+"/feed/posts/"+p.Id+"/photos/"+b.Id, "", nil); rec.Code != 401 {
+		t.Fatalf("%d", rec.Code)
+	}
+	if rec := do(h, "GET", g+"/feed/posts/"+p.Id+"/photos/blob_nope", fx.ct.Token, nil); rec.Code != 404 {
+		t.Fatalf("%d", rec.Code)
+	}
+	// Nothing in the words and no pictures is still refused.
+	if rec := do(h, "POST", g+"/feed/posts", fx.rt.Token, map[string]any{"text": "", "changeId": "p2"}); rec.Code != 400 {
+		t.Fatalf("%d", rec.Code)
 	}
 }
