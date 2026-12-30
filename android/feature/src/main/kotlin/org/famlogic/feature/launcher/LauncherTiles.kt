@@ -1,6 +1,7 @@
 package org.famlogic.feature.launcher
 
 import androidx.compose.foundation.clickable
+import org.famlogic.core.ui.famClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,7 +58,7 @@ fun AppsTile(item: TileItem, tiles: LauncherTiles) {
     val openCount = entries.count { !it.locked }
     Column(
         Modifier.fillMaxSize()
-            .clickable(onClickLabel = "Open the app list", onClick = tiles.openDrawer)
+            .famClickable(onClickLabel = "Open the app list", onClick = tiles.openDrawer)
             .semantics { role = Role.Button; contentDescription = "Apps, $openCount open" },
         verticalArrangement = Arrangement.spacedBy(Fam.space(2)),
     ) {
@@ -82,7 +83,7 @@ fun FolderTileView(item: TileItem, tiles: LauncherTiles, empty: String) {
     var closed by remember { mutableStateOf<Entry?>(null) }
     Column(
         Modifier.fillMaxSize()
-            .clickable(onClickLabel = "Open the folder", onClick = { open = true })
+            .famClickable(onClickLabel = "Open the folder", onClick = { open = true })
             .semantics { role = Role.Button; contentDescription = "$name folder, ${entries.size} apps" },
         verticalArrangement = Arrangement.spacedBy(Fam.space(2)),
     ) {

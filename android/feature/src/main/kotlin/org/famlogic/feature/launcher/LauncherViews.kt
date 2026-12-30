@@ -1,6 +1,7 @@
 package org.famlogic.feature.launcher
 
 import androidx.compose.foundation.BorderStroke
+import org.famlogic.core.ui.famClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -103,7 +104,7 @@ internal fun AppRow(entry: Entry, favourite: Boolean, onOpen: () -> Unit, onExpl
             .shadow(1.dp, shape, clip = false)
             .border(BorderStroke(if (entry.locked) 2.dp else 1.dp, if (entry.locked) c.secondary else c.line), shape)
             .background(c.surface, shape)
-            .clickable { if (entry.locked) onExplain() else onOpen() }
+            .famClickable { if (entry.locked) onExplain() else onOpen() }
             .padding(Fam.space(4))
             .semantics { contentDescription = entry.app.label + if (entry.locked) ", closed. ${entry.reason}" else "" },
         horizontalArrangement = Arrangement.spacedBy(Fam.space(3)),
@@ -128,7 +129,7 @@ internal fun AppRow(entry: Entry, favourite: Boolean, onOpen: () -> Unit, onExpl
         if (placed) {
             Box(Modifier.defaultMinSize(Fam.sizes.controlMin, Fam.sizes.controlMin), contentAlignment = Alignment.Center) { FamText("On Home", style = FamTextStyle.Hint, color = c.secondary, weight = FontWeight.SemiBold) }
         } else Box(
-            Modifier.defaultMinSize(Fam.sizes.controlMin, Fam.sizes.controlMin).clickable(onClickLabel = if (favourite) "Take off favourites" else "Add to favourites", onClick = onFavourite),
+            Modifier.defaultMinSize(Fam.sizes.controlMin, Fam.sizes.controlMin).famClickable(onClickLabel = if (favourite) "Take off favourites" else "Add to favourites", onClick = onFavourite),
             contentAlignment = Alignment.Center,
         ) { FamText(if (favourite) "Favourite" else "Pin", style = FamTextStyle.Hint, color = if (favourite) c.secondary else c.muted, weight = FontWeight.SemiBold) }
     }

@@ -167,6 +167,17 @@ class HomeEditor(
         commit(res.layout, describeMove(id, res.layout))
     }
 
+    /** Put a tile at a page, column and row (all counted from 1) with a size, as an alternative to dragging. A tile in the way moves down. */
+    fun place(id: String, page: Int, col: Int, row: Int, w: Int, h: Int) {
+        val r = ready() ?: return
+        if (!r.arranging) return
+        val rows = r.grid.pageRows
+        val res = HomeGridEngine.place(r.grid, id, col - 1, (page - 1) * rows + (row - 1), w, h)
+        if (res.mode == MoveMode.Unchanged || res.mode == MoveMode.Refused) { edit { it.copy(announce = "Already there.") }; return }
+        val item = res.layout.items.first { it.id == id }
+        commit(res.layout, "${describeMove(id, res.layout)} Size ${item.w} by ${item.h}.")
+    }
+
     fun remove(id: String) {
         val r = ready() ?: return
         val label = labelOf(r.grid.items.firstOrNull { it.id == id }?.tile ?: return)

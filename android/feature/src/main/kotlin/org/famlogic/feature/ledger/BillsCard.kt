@@ -52,6 +52,17 @@ fun BillsPanel(model: BillsModel, ledger: LedgerModel, family: Boolean) {
             FamDateTimeField("First due date", f.start, { model.edit(f.copy(start = it)) }, dateOnly = true)
             FamText("Repeats", weight = FontWeight.SemiBold)
             FamChoiceRow { for ((rule, label) in BillWords.repeats) FamChoice(label, f.rule == rule, { model.edit(f.copy(rule = rule)) }) }
+            FamText("Make a chore ahead of each due date", weight = FontWeight.SemiBold)
+            FamChoiceRow { for ((days, label) in BillWords.chorePlans) FamChoice(label, f.choreLead == days, { model.edit(f.copy(choreLead = days)) }) }
+            if (f.choreLead > 0) {
+                if (s.people.isNotEmpty()) {
+                    FamText("Who the chore is for", weight = FontWeight.SemiBold)
+                    for ((id, name) in s.people) FamCheckLine(id in f.choreWho, { on -> model.edit(f.copy(choreWho = if (on) f.choreWho + id else f.choreWho - id)) }, name, name)
+                    FamText(BillWords.CHORE_FAMILY, style = FamTextStyle.Hint, color = c.muted)
+                } else {
+                    FamText(BillWords.CHORE_MINE, style = FamTextStyle.Hint, color = c.muted)
+                }
+            }
             Buttons("Add the bill", ok, s.busy, { model.cancel() }, { model.save() })
         }
         f is BillForm.Pay -> {

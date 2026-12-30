@@ -53,6 +53,8 @@ private fun msg(id: String, text: String, mine: Boolean, at: String = "2026-12-2
 
 internal class FakeChat : ChatBackend {
     val log = mutableListOf<String>()
+    val ids = mutableListOf<String>()
+    var sendFails: org.famlogic.core.session.ShellProblem? = null
     var conversations = listOf(conv("c1", "channel", "Cedar family", unread = 2), conv("c2"))
     var messages = listOf(msg("a", "Dinner at six", false, "2026-12-23T09:00:00Z"), msg("b", "On my way", true, "2026-12-23T10:00:00Z", reactions = listOf(ChatReaction("\uD83D\uDC4D", 1, false))))
     var supervision: ChatSupervision? = ChatSupervision(emptyList(), emptyList())
@@ -61,7 +63,7 @@ internal class FakeChat : ChatBackend {
     override suspend fun conversations(groupId: String) = conversations
     override suspend fun messages(groupId: String, conversationId: String) = messages.reversed()
     override suspend fun markRead(groupId: String, conversationId: String) { log += "read $conversationId"; conversations = conversations.map { if (it.id == conversationId) it.copy(unread = null) else it } }
-    override suspend fun send(groupId: String, conversationId: String, text: String) { log += "send $conversationId $text" }
+    override suspend fun send(groupId: String, conversationId: String, text: String, changeId: String?) { sendFails?.let { throw it }; log += "send $conversationId $text"; ids += changeId.orEmpty() }
     override suspend fun start(groupId: String, with: List<String>, title: String): ChatConversation { log += "start $with [$title]"; return conv("c9") }
     override suspend fun edit(groupId: String, messageId: String, text: String) { log += "edit $messageId $text" }
     override suspend fun delete(groupId: String, messageId: String, everyone: Boolean) { log += "delete $messageId $everyone" }

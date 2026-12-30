@@ -229,7 +229,8 @@
   .flags { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: var(--s1); }
   .badge { background: var(--c-accent-soft); border-radius: var(--r-badge); padding: 0 var(--s2); font-size: var(--font-hint); }
   .prices { gap: 2px; }
-  .ext { display: inline-flex; align-items: center; min-height: var(--control-min); width: fit-content; color: var(--c-accent); font-weight: 500; padding: 0 var(--s3); text-decoration: underline; }
+  /* Keeps its touch size; its words line up with the text above. */
+  .ext { display: inline-flex; align-items: center; min-height: var(--control-min); width: fit-content; color: var(--c-accent); font-weight: 500; padding: 0 var(--s3); margin-inline-start: calc(var(--s3) * -1); text-decoration: underline; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .f { display: grid; gap: var(--s1); margin-bottom: var(--s3); min-width: 0; }
   select { width: 100%; box-sizing: border-box; }

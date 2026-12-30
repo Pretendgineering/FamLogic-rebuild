@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onRoot
@@ -51,7 +52,7 @@ class ReadingTest {
         rule.setContent { FamTheme(prefs) { AppearanceCard(prefs, false, null) { prefs = it } } }
         rule.onNodeWithText("Back to standard").assertIsNotEnabled()
         rule.onNodeWithText("Atkinson Hyperlegible (clear letters)", substring = true).performClick()
-        rule.onNodeWithText("Largest", substring = true).performClick()
+        rule.onAllNodesWithText("Largest", substring = true)[0].performClick()
         rule.onNodeWithText("Wider", substring = true).performClick()
         rule.onNodeWithText("Bolder", substring = true).performClick()
         rule.onNodeWithText("Always from the left", substring = true).performClick()

@@ -252,6 +252,28 @@ for (const [name, theme, scheme, mode, width, reading, vision, input] of jobs) {
   // No name in the navigation may be cut short with an ellipsis (the longest, Maintenance, once was).
   const cut = await page.$$eval('nav .name', (els) => els.filter((e) => e.getBoundingClientRect().width > 0 && e.scrollWidth > e.clientWidth + 0.5).map((e) => e.textContent.trim()));
   for (const c of cut) fail(where, `navigation name "${c}" is cut short`);
+  // A link-style button keeps its touch size, but its words must line up with the text around it: not pushed in by its own padding.
+  if (width === 390) {
+    const pushed = await page.evaluate(() => {
+      const open = document.querySelector('dialog[open]');
+      const out = [];
+      for (const b of (open ?? document).querySelectorAll('button, a[href]')) {
+        const cs = getComputedStyle(b);
+        if (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || cs.textDecorationLine !== 'underline') continue;
+        const r = b.getBoundingClientRect();
+        const before = b.previousSibling;
+        if (before && before.nodeType === 3 && before.textContent.trim()) continue; // inside a line of text
+        if (r.width < 8 || !b.parentElement || getComputedStyle(b.parentElement).display === 'inline') continue;
+        const pcs = getComputedStyle(b.parentElement);
+        if (!['block', 'grid', 'flow-root', 'list-item'].includes(pcs.display)) continue;
+        const pr = b.parentElement.getBoundingClientRect();
+        const inset = r.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth) - (pr.left + parseFloat(pcs.paddingLeft) + parseFloat(pcs.borderLeftWidth));
+        if (inset > 6) out.push(`${b.tagName.toLowerCase()} "${(b.textContent || '').trim().slice(0, 20)}" is ${Math.round(inset)}px in from its text`);
+      }
+      return out.slice(0, 5);
+    });
+    for (const t of pushed) fail(where, `link pushed in: ${t}`);
+  }
 
   const small = await page.$$eval(interactive, (els, min) =>
     els.filter((e) => e.getBoundingClientRect().width > 0 && !e.disabled || (e.getBoundingClientRect().width > 0 && e.disabled))
