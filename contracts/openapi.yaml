@@ -20265,6 +20265,140 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/wrapup:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getWrapUp
+      summary: My end-of-day wrap-up setting
+      description: Off until the person turns it on.
+      tags: [wrapup]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WrapUpSetting'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: setWrapUp
+      summary: Turn my end-of-day wrap-up on or off
+      description: Needs create_shared on tasks to turn on. At the hour, in the person's home time zone, they get one notice a day that carries no content.
+      tags: [wrapup]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WrapUpSetting'
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WrapUpSetting'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/wrapup/today:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getWrapUpToday
+      summary: How today went
+      description: Counts and titles from what the person may already read. Nothing is changed.
+      tags: [wrapup]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WrapUpToday'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/meals/shopping-preview:
     parameters:
       - name: groupId
@@ -43397,6 +43531,21 @@ components:
         enabled: {type: boolean}
         askHour: {type: integer, minimum: 0, maximum: 22}
         closeHour: {type: integer, minimum: 1, maximum: 23}
+    WrapUpSetting:
+      type: object
+      required: [enabled, hour]
+      properties:
+        enabled: {type: boolean}
+        hour: {type: integer, minimum: 0, maximum: 23}
+    WrapUpToday:
+      type: object
+      required: [day, done, stillDue, tomorrow]
+      properties:
+        day: {type: string, description: "The person's own day, 2026-12-20"}
+        done: {type: integer, description: Tasks and chores finished today}
+        stillDue: {type: integer, description: Open tasks due today or earlier}
+        tomorrow: {type: array, items: {type: string}, description: Up to three titles}
+        moreAfter: {type: integer, description: How many more events there are tomorrow}
     MealPreviewLine:
       type: object
       required: [name, meals]
