@@ -148,6 +148,7 @@
     if (shown === 'home' && active) return { title: active.groupName, hint: `You are ${active.displayName}` };
     if (shown === 'calendar') return { title: 'Calendar', hint: "The family's shared calendar, with outside calendars too" };
     if (shown === 'tasks') return { title: 'Tasks', hint: 'To-dos and checklists, chores with stars, and routines that come round at their times' };
+    if (openFeature === 'appearance') return { title: 'Settings', hint: 'How FamLogic looks in this browser: view, colors and the bar on the left' };
     if (openFeature) return { title: featureLabel, hint: features.find((f) => f.id === openFeature)?.hint ?? '' };
     return { title: 'Groups', hint: active ? `Everything in ${active.groupName}, and your groups` : '' };
   });
