@@ -13,6 +13,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 	"time"
@@ -29,6 +30,9 @@ const (
 	HouseholdFamily = "householdbills"
 	Area            = "ledger"
 	Tool            = "ledger"
+
+	// AllTransactions asks Transactions for every match, with no cap; an export is whole.
+	AllTransactions = -1
 )
 
 // Record types inside the family.
@@ -800,7 +804,10 @@ func (s *Service) Transactions(ctx context.Context, a records.Actor, account, fr
 	if (from != "" && !validDay(from)) || (to != "" && !validDay(to)) {
 		return nil, bad("from and to are days")
 	}
-	if limit <= 0 || limit > 500 {
+	switch {
+	case limit == AllTransactions:
+		limit = math.MaxInt
+	case limit <= 0 || limit > 500:
 		limit = 500
 	}
 	sn, err := s.load(ctx, a)

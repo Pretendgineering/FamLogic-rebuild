@@ -1963,8 +1963,10 @@ func (e EditTripStopRequestKind) Valid() bool {
 // Defines values for ExportRequestModules.
 const (
 	ExportRequestModulesAlbums      ExportRequestModules = "albums"
+	ExportRequestModulesBudget      ExportRequestModules = "budget"
 	ExportRequestModulesCalendars   ExportRequestModules = "calendars"
 	ExportRequestModulesContacts    ExportRequestModules = "contacts"
+	ExportRequestModulesHealth      ExportRequestModules = "health"
 	ExportRequestModulesMeetings    ExportRequestModules = "meetings"
 	ExportRequestModulesPreferences ExportRequestModules = "preferences"
 	ExportRequestModulesRecipes     ExportRequestModules = "recipes"
@@ -1977,9 +1979,13 @@ func (e ExportRequestModules) Valid() bool {
 	switch e {
 	case ExportRequestModulesAlbums:
 		return true
+	case ExportRequestModulesBudget:
+		return true
 	case ExportRequestModulesCalendars:
 		return true
 	case ExportRequestModulesContacts:
+		return true
+	case ExportRequestModulesHealth:
 		return true
 	case ExportRequestModulesMeetings:
 		return true
@@ -7342,6 +7348,9 @@ type ChatScheduleNew struct {
 	// AttachmentIds Files uploaded for chat (up to 5) to send with it. The file kinds the sender may send are checked again when it goes out. A repeating message cannot carry files.
 	AttachmentIds *[]string `json:"attachmentIds,omitempty"`
 
+	// ChangeId Optional, used when scheduling. A repeat with the same id from the same person returns the first scheduled message and schedules nothing more.
+	ChangeId *string `json:"changeId,omitempty"`
+
 	// ConversationId Needed when scheduling, ignored when changing.
 	ConversationId *string `json:"conversationId,omitempty"`
 
@@ -7372,7 +7381,7 @@ type ChatScheduled struct {
 	RepeatUntil *string `json:"repeatUntil,omitempty"`
 	SendAt      string  `json:"sendAt"`
 
-	// State pending, held (waiting for the sender to look at it) or failed.
+	// State pending, held (waiting for the sender to look at it) or failed. A repeat of a send that has already gone out answers sent.
 	State string `json:"state"`
 	Text  string `json:"text"`
 }
@@ -7386,6 +7395,9 @@ type ChatScheduledList struct {
 type ChatSend struct {
 	// AttachmentIds Files uploaded first with the purpose chat. Pictures are cleaned of location and camera details on upload.
 	AttachmentIds *[]string `json:"attachmentIds,omitempty"`
+
+	// ChangeId Optional. An id the sender makes for this send. A repeat from the same person with the same id returns the first message and posts nothing, so a queued send can be tried again safely. A 409 means the first is still being made; try again shortly.
+	ChangeId *string `json:"changeId,omitempty"`
 
 	// Text May be empty when files are sent.
 	Text string `json:"text"`
@@ -9210,7 +9222,7 @@ type ExportRequest struct {
 	// From A day such as 2026-12-01. Limits tasks to those made on or after it. Calendars and contacts are always whole.
 	From *string `json:"from,omitempty"`
 
-	// Modules What to export. Tasks include checklists, chores and routines.
+	// Modules What to export. Tasks include checklists, chores and routines. Budget and health are only exported with a password: asking for either without one is refused with 400.
 	Modules []ExportRequestModules `json:"modules"`
 
 	// Password Locks every file in the archive with this password (WinZip AES-256; 7-Zip and most archive programs open it). At least 12 characters. File names stay readable. Left out means no lock. Nothing keeps the password: lose it and the archive cannot be opened.
@@ -11841,6 +11853,13 @@ type MealCookable struct {
 // MealCookableList defines model for MealCookableList.
 type MealCookableList struct {
 	Recipes []MealCookable `json:"recipes"`
+}
+
+// MealDinnerPoll defines model for MealDinnerPoll.
+type MealDinnerPoll struct {
+	AskHour   int  `json:"askHour"`
+	CloseHour int  `json:"closeHour"`
+	Enabled   bool `json:"enabled"`
 }
 
 // MealList defines model for MealList.
@@ -16338,6 +16357,9 @@ type SetMealCookChoreJSONRequestBody = MealCookChore
 
 // FillMealCooksJSONRequestBody defines body for FillMealCooks for application/json ContentType.
 type FillMealCooksJSONRequestBody = FillMealCooksRequest
+
+// SetMealDinnerPollJSONRequestBody defines body for SetMealDinnerPoll for application/json ContentType.
+type SetMealDinnerPollJSONRequestBody = MealDinnerPoll
 
 // SendMealsToChecklistJSONRequestBody defines body for SendMealsToChecklist for application/json ContentType.
 type SendMealsToChecklistJSONRequestBody = SendToChecklistRequest

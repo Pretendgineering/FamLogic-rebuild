@@ -7652,6 +7652,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/meals/dinner-poll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The daily dinner poll setting
+         * @description Needs view on meals.
+         */
+        get: operations["getMealDinnerPoll"];
+        /**
+         * Turn the daily dinner poll on or off
+         * @description Needs create_shared. When on, the day's Dinner meal gets a Who's home for dinner poll from the ask hour until the close hour, in the home time zone of the person who turned it on.
+         */
+        put: operations["setMealDinnerPoll"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups/{groupId}/meals/shopping-preview": {
         parameters: {
             query?: never;
@@ -17762,6 +17788,11 @@ export interface components {
         MealSlots: {
             slots: string[];
         };
+        MealDinnerPoll: {
+            enabled: boolean;
+            askHour: number;
+            closeHour: number;
+        };
         MealPreviewLine: {
             name: string;
             /** Format: double */
@@ -19776,8 +19807,8 @@ export interface components {
             cooldownMin?: number;
         };
         ExportRequest: {
-            /** @description What to export. Tasks include checklists, chores and routines. */
-            modules: ("tasks" | "calendars" | "contacts" | "albums" | "meetings" | "recipes" | "trips" | "preferences")[];
+            /** @description What to export. Tasks include checklists, chores and routines. Budget and health are only exported with a password: asking for either without one is refused with 400. */
+            modules: ("tasks" | "calendars" | "contacts" | "albums" | "meetings" | "recipes" | "trips" | "preferences" | "budget" | "health")[];
             /** @description A day such as 2026-12-01. Limits tasks to those made on or after it. Calendars and contacts are always whole. */
             from?: string;
             /** @description A day such as 2026-12-31. Limits tasks to those made on or before it. */
@@ -20482,6 +20513,8 @@ export interface components {
             text: string;
             /** @description Files uploaded first with the purpose chat. Pictures are cleaned of location and camera details on upload. */
             attachmentIds?: string[];
+            /** @description Optional. An id the sender makes for this send. A repeat from the same person with the same id returns the first message and posts nothing, so a queued send can be tried again safely. A 409 means the first is still being made; try again shortly. */
+            changeId?: string;
         };
         ChatAttachment: {
             id: string;
@@ -20660,13 +20693,15 @@ export interface components {
             repeat?: string;
             /** @description RFC 3339. When a repeating message stops. At most a year ahead, and a year if left out. */
             repeatUntil?: string;
+            /** @description Optional, used when scheduling. A repeat with the same id from the same person returns the first scheduled message and schedules nothing more. */
+            changeId?: string;
         };
         ChatScheduled: {
             id: string;
             conversationId: string;
             text: string;
             sendAt: string;
-            /** @description pending, held (waiting for the sender to look at it) or failed. */
+            /** @description pending, held (waiting for the sender to look at it) or failed. A repeat of a send that has already gone out answers sent. */
             state: string;
             /** @description Why it is held or failed, in plain words. */
             reason?: string;
@@ -44924,6 +44959,126 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MealSlots"];
+                };
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getMealDinnerPoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealDinnerPoll"];
+                };
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setMealDinnerPoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MealDinnerPoll"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealDinnerPoll"];
                 };
             };
             /** @description Not valid. */
