@@ -91,6 +91,16 @@ await page.route('**/v1/**', (route) => {
 await page.goto(base + '#/groups/chat');
 await page.waitForSelector('text=Pizza tonight?');
 check(calls.includes('READ'), 'opening a conversation marks it read');
+{
+  // Spacing: the new-conversation button never touches the list above it, and a link button's words line up with the text around it.
+  const list = await page.locator('nav[aria-label="Conversations"]').boundingBox();
+  const btn = await page.getByRole('button', { name: 'New conversation' }).boundingBox();
+  check(btn.y - (list.y + list.height) >= 8, `New conversation touches the list: gap ${btn.y - (list.y + list.height)}px`);
+  const note = await page.getByText('Messages are sealed on the server').boundingBox();
+  const how = await page.getByRole('button', { name: 'How messages are kept' }).boundingBox();
+  const word = await page.getByRole('button', { name: 'How messages are kept' }).evaluate((el) => parseFloat(getComputedStyle(el).paddingInlineStart));
+  check(Math.abs(how.x + word - note.x) <= 1.5, `How messages are kept is indented: text at ${how.x + word}, note at ${note.x}`);
+}
 await page.getByRole('button', { name: 'How messages are kept' }).click();
 await page.getByRole('button', { name: /^Attach, record, poll or schedule/ }).click();
 const text = async () => page.locator('body').innerText();
