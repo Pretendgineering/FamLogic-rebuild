@@ -35,7 +35,7 @@ async function start(viewport, repeating = false) {
   const event = repeating ? { ...baseEvent, rule: 'FREQ=WEEKLY' } : baseEvent;
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
-  const state = { leave: null, leaveDeleted: false, proposals: [], proposed: [], votes: [], applied: [], accepted: [], offers: [], leaveBody: null };
+  const state = { leave: null, leaveDeleted: false, proposals: [], proposed: [], votes: [], applied: [], accepted: [], offers: [], leaveBody: null, attendance: [], marked: [] };
   state.proposals = repeating ? [] : [{ id: 'p1', eventId: 'e1', start: `${day}T17:00:00`, end: `${day}T18:00:00`, proposedBy: 'm1', createdAt: new Date().toISOString(), yesCount: 1, noCount: 0, myClash: true, votes: [{ memberId: 'm2', vote: 'yes', clash: true }] }];
   await page.addInitScript(() => localStorage.setItem('famlogic.session', JSON.stringify({ token: 't', deviceId: 'd', accountId: 'a' })));
   await page.route('**/v1/**', (route) => {
@@ -57,6 +57,16 @@ async function start(viewport, repeating = false) {
     if (u.pathname === '/v1/groups/g1/events' && m === 'POST') return json({ ...event, id: 'e2', uid: 'u2@famlogic', title: body().title, category: body().category ?? '' }, 201);
     if (u.pathname.endsWith('/invites')) return json({ invites: [{ member: 'm2', required: false, responses: [], response: 'awaiting', guests: 0 }] });
     if (u.pathname.endsWith('/rsvp-by')) return json({});
+    if (u.pathname.endsWith('/attendance')) {
+      if (m === 'PUT') {
+        const b = body();
+        state.marked.push(b);
+        state.attendance = state.attendance.filter((a) => !(a.member === b.member && a.occurrence === (b.occurrence ?? '')));
+        if (b.status) state.attendance.push({ member: b.member, occurrence: b.occurrence ?? '', status: b.status });
+        return route.fulfill({ status: 204 });
+      }
+      return json({ attendance: state.attendance });
+    }
     if (u.pathname.endsWith('/rides')) return json({ rides: [] });
     if (u.pathname.endsWith('/leave-by')) {
       if (m === 'PUT') { state.leaveBody = body(); state.leave = { travelMinutes: body().travelMinutes ?? 20, prepMinutes: body().prepMinutes ?? 10, bufferMinutes: body().bufferMinutes ?? 5 }; return json(state.leave); }
@@ -93,6 +103,18 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
     check(await page.getByText('overlaps something on your calendar', { exact: false }).count() > 0, `${label}: the clash is not told`);
     check(await page.getByText('Casey: yes, overlaps something of theirs').count() === 1, `${label}: the organiser's list is missing`);
     check(!(await overflow(page)), `${label}: sideways scroll in the event form`);
+    // Who came: private note for editors, marked, changed and cleared with the same buttons.
+    await page.getByText('Who came').waitFor();
+    check(await page.getByText('Nobody is told', { exact: false }).count() === 1, `${label}: the privacy line is missing`);
+    if (shots) await page.locator('fieldset', { hasText: 'Who came' }).screenshot({ path: path.join(shots, `${label}-who-came.png`) });
+    await page.getByRole('button', { name: 'Came' }).click();
+    await page.waitForFunction(() => document.querySelector('button.primary, button[class*="primary"]') !== null);
+    check(state.marked.length === 1 && state.marked[0].member === 'm2' && state.marked[0].status === 'came' && state.marked[0].occurrence === undefined, `${label}: the mark was not sent right ${JSON.stringify(state.marked)}`);
+    await page.getByRole('button', { name: 'Did not come' }).click();
+    await page.waitForFunction(() => true);
+    await page.getByRole('button', { name: 'Did not come' }).click();
+    await page.waitForTimeout(300);
+    check(state.marked.length === 3 && state.marked[1].status === 'did_not_come' && state.marked[2].status === '', `${label}: change and clear were not sent ${JSON.stringify(state.marked)}`);
     // Reachable by keyboard: Tab from the leave-by field reaches Save when to leave.
     await page.getByLabel('Minutes to get there').fill('0');
     await page.getByRole('button', { name: 'Save when to leave' }).click();

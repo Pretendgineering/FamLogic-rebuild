@@ -265,6 +265,7 @@ export type Calendar = components['schemas']['Calendar'];
 export type CalendarRide = components['schemas']['CalendarRide'];
 export type CalendarRides = components['schemas']['CalendarRides'];
 export type CalendarInvite = components['schemas']['CalendarInvite'];
+export type CalendarAttendance = components['schemas']['CalendarAttendance'];
 export type CalendarProposal = components['schemas']['CalendarProposal'];
 export type CalendarInvitation = components['schemas']['CalendarInvitation'];
 export type AppPassword = components['schemas']['AppPassword'];
@@ -431,6 +432,9 @@ export class Api {
   eventInvites = (groupId: string, eventId: string) => this.call<{ invites: CalendarInvite[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/invites`);
   setEventInvites = (groupId: string, eventId: string, invites: { member: string; required: boolean }[]) =>
     this.call<{ invites: CalendarInvite[] }>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/invites`, { invites });
+  eventAttendance = (groupId: string, eventId: string) => this.call<{ attendance: CalendarAttendance[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/attendance`);
+  setEventAttendance = (groupId: string, eventId: string, body: { member: string; status: CalendarAttendance['status'] | ''; occurrence?: string }) =>
+    this.call<void>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/attendance`, body);
   answerInvite = (groupId: string, eventId: string, body: { response: CalendarInvite['response']; guests?: number; occurrence?: string }) =>
     this.call<void>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/rsvp`, body);
   calendarInvitations = (groupId: string) => this.call<{ invitations: CalendarInvitation[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/calendar/invitations`);

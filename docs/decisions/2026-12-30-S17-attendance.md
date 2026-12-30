@@ -1,0 +1,1 @@
+| 2026-12-30 | Calendar attendance tracking (06Q), smallest version: after an event or date has started, people who may edit it note which invitees came or did not; private to them (invitees never read it), nobody notified, no RSVP changes. Proposed; Taylor has not confirmed. | [S17 task 29](status/S17-calendar.md) |

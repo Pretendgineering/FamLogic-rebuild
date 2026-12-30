@@ -65,6 +65,8 @@ type CalendarService interface {
 	GuestView(ctx context.Context, token string) (calendar.GuestView, error)
 	GuestRSVP(ctx context.Context, token, response string, extra int, answer string) error
 	GuestICS(ctx context.Context, token string) (string, error)
+	SetAttendance(ctx context.Context, a calendar.Actor, eventID, occurrence, memberID, status string) error
+	Attendance(ctx context.Context, a calendar.Actor, eventID string) ([]calendar.Attendance, error)
 	SourceOf(ctx context.Context, a records.Actor, calendarID string) (calendar.SourceInfo, error)
 	RefreshSource(ctx context.Context, a records.Actor, calendarID string) (calendar.SourceInfo, error)
 	RevokeFeed(ctx context.Context, a records.Actor, id string) error
@@ -770,6 +772,42 @@ func calendarRoutes(mux *http.ServeMux, id Identity, gs Groups, cs CalendarServi
 			return
 		}
 		writeJSON(w, http.StatusOK, apiInvites(list))
+	})
+	route("GET "+g+"/events/{eventId}/attendance", false, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		list, err := cs.Attendance(r.Context(), a, r.PathValue("eventId"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		out := CalendarAttendanceList{Attendance: make([]CalendarAttendance, 0, len(list))}
+		for _, x := range list {
+			o := CalendarAttendance{Member: x.MemberID, Occurrence: x.Occurrence, Status: CalendarAttendanceStatus(x.Status)}
+			if x.MarkedBy != "" {
+				by := x.MarkedBy
+				o.MarkedBy = &by
+			}
+			if !x.MarkedAt.IsZero() {
+				at := x.MarkedAt
+				o.MarkedAt = &at
+			}
+			out.Attendance = append(out.Attendance, o)
+		}
+		writeJSON(w, http.StatusOK, out)
+	})
+	route("PUT "+g+"/events/{eventId}/attendance", true, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		var in SetCalendarAttendanceRequest
+		if !decode(w, r, &in) {
+			return
+		}
+		occ := ""
+		if in.Occurrence != nil {
+			occ = *in.Occurrence
+		}
+		if err := cs.SetAttendance(r.Context(), a, r.PathValue("eventId"), occ, in.Member, string(in.Status)); err != nil {
+			fail(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	})
 	route("PUT "+g+"/events/{eventId}/invites", true, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
 		var in SetCalendarInvitesRequest

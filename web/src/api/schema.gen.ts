@@ -4955,6 +4955,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/events/{eventId}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Who came to an event, as noted by its organisers
+         * @description Only people who may edit the event can read this. It is a private note, and invitees and people who can merely see the event never read it, not even their own mark.
+         */
+        get: operations["getCalendarEventAttendance"];
+        /**
+         * Note that an invitee came or did not come, or clear the note
+         * @description Needs the right to edit the event, and the event or that date must have started. Only someone invited can be marked. For a repeating event give the date. Nobody is told and no answer changes.
+         */
+        put: operations["setCalendarEventAttendance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups/{groupId}/events/{eventId}/invites": {
         parameters: {
             query?: never;
@@ -16102,6 +16129,30 @@ export interface components {
             /** @enum {string} */
             response: "awaiting" | "attending" | "not_attending" | "maybe";
             guests: number;
+        };
+        CalendarAttendance: {
+            /** @description A membership id. */
+            member: string;
+            /** @description The wall-clock start of the date this is for; empty for a single event. */
+            occurrence: string;
+            /** @enum {string} */
+            status: "came" | "did_not_come";
+            markedBy?: string;
+            /** Format: date-time */
+            markedAt?: string;
+        };
+        CalendarAttendanceList: {
+            attendance: components["schemas"]["CalendarAttendance"][];
+        };
+        SetCalendarAttendanceRequest: {
+            member: string;
+            /** @description The wall-clock start of one date of a repeating event; leave out for a single event. */
+            occurrence?: string;
+            /**
+             * @description Came, did not come, or empty to clear the note.
+             * @enum {string}
+             */
+            status: "" | "came" | "did_not_come";
         };
         CalendarInviteList: {
             invites: components["schemas"]["CalendarInvite"][];
@@ -36221,6 +36272,117 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Calendar"];
                 };
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, calendar or event, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getCalendarEventAttendance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The marks. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarAttendanceList"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, calendar or event, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setCalendarEventAttendance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCalendarAttendanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not valid. */
             400: {
