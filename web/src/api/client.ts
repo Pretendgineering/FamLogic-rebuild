@@ -776,6 +776,8 @@ export class Api {
   createAlbum = (groupId: string, name: string, shared: boolean, changeId: string) => this.call<Album>('POST', `/v1/groups/${encodeURIComponent(groupId)}/albums`, { name, changeId, ...(shared ? { audience: { kind: 'everyone' } } : {}) });
   deleteAlbum = (groupId: string, albumId: string) => this.call<void>('DELETE', `/v1/groups/${encodeURIComponent(groupId)}/albums/${encodeURIComponent(albumId)}`);
   albumPhotos = (groupId: string, albumId: string) => this.call<{ photos: AlbumPhoto[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/albums/${encodeURIComponent(albumId)}/photos`);
+  // A deliberate copy of a picture the person sent in chat. Nothing is ever copied unless they ask.
+  addChatPhotoToAlbum = (groupId: string, messageId: string, fileId: string, albumId: string, caption: string, changeId: string) => this.call<AlbumPhoto>('POST', `/v1/groups/${encodeURIComponent(groupId)}/chat/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(fileId)}/album`, { albumId, caption, changeId });
   addAlbumPhoto = (groupId: string, albumId: string, fileId: string, caption: string, changeId: string) => this.call<AlbumPhoto>('POST', `/v1/groups/${encodeURIComponent(groupId)}/albums/${encodeURIComponent(albumId)}/photos`, { fileId, caption, changeId });
   screenPin = (groupId: string) => this.call<{ set: boolean; style?: 'digits' | 'pictures' }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/shared-screen-pin`);
   setScreenPin = (groupId: string, pin: string, style: 'digits' | 'pictures' = 'digits') => this.call<{ set: boolean; style?: 'digits' | 'pictures' }>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/shared-screen-pin`, { pin, style });

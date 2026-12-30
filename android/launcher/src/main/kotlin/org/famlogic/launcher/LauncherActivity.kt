@@ -123,6 +123,8 @@ class LauncherActivity : ComponentActivity() {
     private val vm: LauncherViewModel by viewModels()
     private lateinit var installed: InstalledApps
     private var launched: Pair<String, Instant>? = null
+    // Words shared to FamLogic from another app, waiting for a signed-in person on an ordinary Home. Held in memory only.
+    private var shared by androidx.compose.runtime.mutableStateOf<String?>(null)
     private lateinit var dayWatch: DayWatch
     private val homeTick = androidx.compose.runtime.mutableIntStateOf(0)
     private val homeRole = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { homeTick.intValue++ }
@@ -147,13 +149,20 @@ class LauncherActivity : ComponentActivity() {
         installed = InstalledApps(this)
         org.famlogic.launcher.updates.LauncherUpdateSetup.registerJob()
         dayWatch = DayWatch(this, vm.launcher) { installed.list() }
+        takeShare(intent)
         setContent { LauncherRoot() }
+    }
+
+    private fun takeShare(intent: Intent?) {
+        intent ?: return
+        org.famlogic.core.share.ShareIntake.text(intent.action, intent.type, intent.getCharSequenceExtra(Intent.EXTRA_TEXT), intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT))?.let { shared = it }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Pressing Home again returns to the home screen, not to whatever was open on top of it.
         if (intent.hasCategory(Intent.CATEGORY_HOME)) vm.launcher.tick()
+        takeShare(intent)
     }
 
     override fun onResume() {
@@ -263,6 +272,17 @@ class LauncherActivity : ComponentActivity() {
             onSunrise = { vm.settings.sunrise = it; sunriseOn = it },
         )
         SunriseEffect(this, sunriseOn, vm.settings.serverUrl, shell.activeGroupId, shell.groups.firstOrNull { it.groupId == shell.activeGroupId }?.membershipId)
+        // A share opens Quick add on Home once someone is signed in with a group and setup is over; the preview comes first.
+        val share = shared
+        LaunchedEffect(share, main != null, shell.activeGroupId, step) {
+            if (share != null && main != null && shell.activeGroupId != null && step == SetupStep.Done) {
+                vm.shell.quickAdd.clear()
+                vm.shell.quickAdd.text(share)
+                vm.shell.openHome.value = "quick"
+                apps = false
+                shared = null
+            }
+        }
         val tiles = LauncherTiles(vm.launcher, { prefs }, ::open, { apps = true })
         // The server decides what is on offer, so the updater is built again when this device is pointed at another server.
         val serverUrl = vm.settings.serverUrl

@@ -13793,6 +13793,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/chat/messages/{messageId}/attachments/{fileId}/album": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                messageId: string;
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a copy of a picture you sent in chat in an album
+         * @description Only the person who sent the picture, and only on purpose: nothing is ever copied automatically. The copy takes the album's audience, so the app shows who that is before asking. It is a new file in the album, so removing it there leaves the message alone and removing the message leaves the album alone. The picture was already cleaned of location and camera details when it was sent, and is kept at its original quality. No conversation text or name comes with it.
+         */
+        post: operations["addChatPhotoToAlbum"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups/{groupId}/chat/messages/{messageId}/attachments/{fileId}": {
         parameters: {
             query?: never;
@@ -17521,6 +17545,11 @@ export interface components {
             caption?: string;
             /** @description A date such as 2026-12-25. */
             taken?: string;
+            changeId: string;
+        };
+        AddChatPhotoToAlbumRequest: {
+            albumId: string;
+            caption?: string;
             changeId: string;
         };
         CreateBoardRequest: {
@@ -66208,6 +66237,70 @@ export interface operations {
                 };
             };
             /** @description Not found, or I may not read it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    addChatPhotoToAlbum: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                messageId: string;
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddChatPhotoToAlbumRequest"];
+            };
+        };
+        responses: {
+            /** @description Added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlbumPhoto"];
+                };
+            };
+            /** @description Invalid input, or the file is not a picture. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description You did not send this picture, or may not add to that album. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such message, picture or album, or I may not see it. */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -5325,6 +5325,8 @@ Show the chosen album or screensaver without confusing photo metadata with actua
 
 Acceptance example: a participant who did not send a photo cannot add it without the sender’s permission. After adding, an album viewer outside the chat sees the photo but not the conversation, and removing it from the album leaves the message intact.
 
+**Built in S24 task 30 (Proposed): the first slice of photo albums from chat (IDEA-066).** On the web, the sender of a chat picture can choose "Add … to an album", pick an album they may add to, read who will see it (the album's audience, not the chat's), add a caption and confirm. The copy is a new file in the album, so removing it there leaves the message alone and deleting the message leaves the album alone; no conversation text or name goes with it. The picture is the one already cleaned of location and camera details when it was sent, at its original quality. Only the sender may in this slice; nothing is copied automatically. Not built yet: Android, several photos or a whole set at once, someone the sender authorizes, and the optional back-link visible to the chat.
+
 [Decision finder](#decisions)
 
 ##### What the prototype does
@@ -6297,6 +6299,8 @@ Reach FamLogic from the rest of the phone: share into it, glance at it from anot
 - Add notes here…
 
 **Rules.** Applies to FamLogic Android in both editions. A share is held as a draft bound to its account and group until the preview is confirmed; on sync, access is rechecked and nothing goes to a revoked audience. Widgets render under current permission and redact on loss of access; changing a widget never rearranges FamLogic Home. A Quick Settings tile is a shortcut into an existing action and carries that action's safeguards; it never grants standing microphone or location permission.
+
+**Built in XC-ANDROID task 8 (Proposed): the first slice of the share target.** Plain words or a link shared from another app open Quick add on Home with the words filled in; the person sees what was understood and saves from there, so nothing is saved, sent or opened without the preview. A page shared from a browser keeps its title and address; the words are capped at 300 characters. It waits in memory for a signed-in person on an ordinary Home. Not built yet: images, receipts, documents, other destinations (Recipes, Board, Chat, lists), a group and audience choice on the share itself, image metadata removal and offline capture.
 
 **Build:** slice [S10](#slices) ([§12.9](#ideas-slices)) · **Linked from:** [06BE platforms](#d-06be) · [Home](#area-home) · [Safety](#area-safety) · [Launcher](#area-launch)
 

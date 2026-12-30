@@ -237,6 +237,7 @@ In Settings, Reading, choose OpenDyslexic, Largest text and Wider spacing. Home,
 
 With flight mode on, add an event and edit another. Both should close with the calendar showing Waiting to send and their titles. Switch flight mode off: within a minute both should appear on the calendar once, and the waiting line should go. Edit an event on another device first, then edit it offline here: when the connection returns the change should appear in the changes to review with the reason, not vanish. Not yet run on a real phone.
 
+- Share target (XC-ANDROID-T8): from a browser, share a page to FamLogic Launcher, and from a notes app share some words ("Dentist Friday at 3pm"). Check Quick add opens on Home with the words filled in, nothing is saved before Preview and Save, and a share made while signed out waits and opens after sign-in. Check a shared image is not offered FamLogic. Not passed: never run on a real phone.
 ## Colours for colour vision (Android)
 
 In Settings, Reading, choose Red-green safe, then Black and white. Buttons, SOS and the danger colour should change with the palette, calendar colours should show their own shapes, and everything should be grey in Black and white. Close the app and open it again: the choice should stay. Not yet run on a real phone.

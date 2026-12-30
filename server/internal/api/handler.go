@@ -465,6 +465,9 @@ func Handler(d Deps) http.Handler {
 		if d.Albums != nil && d.Groups != nil {
 			albumRoutes(mux, d.Identity, d.Groups, d.Albums)
 		}
+		if cp, ok := d.Chat.(ChatPictureService); ok && d.Albums != nil && d.Blobs != nil && d.Groups != nil {
+			chatAlbumRoutes(mux, d.Identity, d.Groups, cp, d.Blobs, d.Albums)
+		}
 		if d.Polls != nil && d.Groups != nil {
 			pollRoutes(mux, d.Identity, d.Groups, d.Polls)
 		}
