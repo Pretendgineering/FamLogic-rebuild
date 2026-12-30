@@ -5743,6 +5743,13 @@ type AddCameraRequest struct {
 	Username *string `json:"username,omitempty"`
 }
 
+// AddChatPhotoToAlbumRequest defines model for AddChatPhotoToAlbumRequest.
+type AddChatPhotoToAlbumRequest struct {
+	AlbumId  string  `json:"albumId"`
+	Caption  *string `json:"caption,omitempty"`
+	ChangeId string  `json:"changeId"`
+}
+
 // AddChoreAbsenceRequest defines model for AddChoreAbsenceRequest.
 type AddChoreAbsenceRequest struct {
 	From     string  `json:"from"`
@@ -16102,6 +16109,9 @@ type SetChatFileKindsJSONRequestBody = ChatFileKindsSet
 
 // EditChatMessageJSONRequestBody defines body for EditChatMessage for application/json ContentType.
 type EditChatMessageJSONRequestBody = ChatEdit
+
+// AddChatPhotoToAlbumJSONRequestBody defines body for AddChatPhotoToAlbum for application/json ContentType.
+type AddChatPhotoToAlbumJSONRequestBody = AddChatPhotoToAlbumRequest
 
 // ReactToChatMessageJSONRequestBody defines body for ReactToChatMessage for application/json ContentType.
 type ReactToChatMessageJSONRequestBody = ChatReact
