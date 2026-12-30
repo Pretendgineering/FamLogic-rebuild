@@ -3,8 +3,14 @@ package export
 import (
 	"archive/zip"
 	"bytes"
+	"compress/flate"
 	"context"
+	"crypto/aes"
+	"crypto/hmac"
+	"crypto/pbkdf2"
+	"crypto/sha1"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -428,5 +434,104 @@ func TestPreferencesAndHomesComeOutAsJSON(t *testing.T) {
 	p, err := s.Preview(context.Background(), records.Actor{}, Request{Modules: []string{ModPrefs}})
 	if err != nil || p.Included[0].Count != 2 {
 		t.Fatalf("preview: %+v %v", p, err)
+	}
+}
+
+// readEncrypted opens a WinZip AES-256 (AE-2) archive the way the format defines it, written here from the
+// description of the format and not from the code that makes the archive.
+func readEncrypted(t *testing.T, data []byte, password string) (map[string][]byte, error) {
+	t.Helper()
+	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string][]byte{}
+	for _, f := range zr.File {
+		if f.Method != 99 {
+			t.Fatalf("%s is stored with method %d, not as an encrypted file", f.Name, f.Method)
+		}
+		raw, err := f.OpenRaw()
+		if err != nil {
+			t.Fatal(err)
+		}
+		all, _ := io.ReadAll(raw)
+		salt, rest := all[:16], all[16:]
+		verify, rest := rest[:2], rest[2:]
+		body, auth := rest[:len(rest)-10], rest[len(rest)-10:]
+		key, err := pbkdf2.Key(sha1.New, password, salt, 1000, 66)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(key[64:], verify) {
+			return nil, errors.New("wrong password")
+		}
+		mac := hmac.New(sha1.New, key[32:64])
+		mac.Write(body)
+		if !hmac.Equal(mac.Sum(nil)[:10], auth) {
+			return nil, errors.New("damaged")
+		}
+		block, _ := aes.NewCipher(key[:32])
+		plain := make([]byte, len(body))
+		var ctr, ks [16]byte
+		for i := range body {
+			if i%16 == 0 {
+				n := uint64(i/16 + 1)
+				binary.LittleEndian.PutUint64(ctr[:8], n)
+				block.Encrypt(ks[:], ctr[:])
+			}
+			plain[i] = body[i] ^ ks[i%16]
+		}
+		if len(f.Extra) < 11 || binary.LittleEndian.Uint16(f.Extra[0:]) != 0x9901 || f.Extra[8] != 3 {
+			t.Fatalf("%s has no AES-256 extra field", f.Name)
+		}
+		if binary.LittleEndian.Uint16(f.Extra[9:]) == zip.Deflate {
+			plain, _ = io.ReadAll(flate.NewReader(bytes.NewReader(plain)))
+		}
+		out[f.Name] = plain
+	}
+	return out, nil
+}
+
+func TestAPasswordLocksEveryFileAndOnlyThePasswordOpensIt(t *testing.T) {
+	s := svc()
+	plain := build(t, s, Request{Modules: []string{ModTasks, ModContacts}})
+	var buf bytes.Buffer
+	if _, err := s.Write(context.Background(), records.Actor{AccountID: "acc", GroupID: "g"}, Request{Modules: []string{ModTasks, ModContacts}, Password: "a long quiet password"}, &buf); err != nil {
+		t.Fatal(err)
+	}
+	// Nothing readable is in the archive itself.
+	for name, content := range plain {
+		if len(content) > 12 && bytes.Contains(buf.Bytes(), content[:12]) && name != "manifest.json" {
+			t.Errorf("the start of %s can be read in the locked archive", name)
+		}
+	}
+	// The right password gives back every file, and each matches the checksum in its own manifest.
+	got, err := readEncrypted(t, buf.Bytes(), "a long quiet password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var man struct {
+		Encrypted bool
+		Files     []fileEntry
+	}
+	if err := json.Unmarshal(got["manifest.json"], &man); err != nil || !man.Encrypted || len(man.Files) == 0 {
+		t.Fatalf("manifest: %v %+v", err, man)
+	}
+	for _, f := range man.Files {
+		sum := sha256.Sum256(got[f.Path])
+		if hex.EncodeToString(sum[:]) != f.SHA256 || len(got[f.Path]) != f.Size {
+			t.Errorf("%s does not match its checksum after unlocking", f.Path)
+		}
+	}
+	if !strings.Contains(string(got["README.txt"]), "encrypted with the password") {
+		t.Error("the README does not say the archive is locked")
+	}
+	// A wrong password opens nothing.
+	if _, err := readEncrypted(t, buf.Bytes(), "another quiet password"); err == nil {
+		t.Error("a wrong password opened the archive")
+	}
+	// A password that is too short is refused before anything is made.
+	if _, err := s.Write(context.Background(), records.Actor{AccountID: "acc", GroupID: "g"}, Request{Modules: []string{ModTasks}, Password: "short"}, &bytes.Buffer{}); !errors.Is(err, ErrPassword) {
+		t.Errorf("a short password: %v", err)
 	}
 }

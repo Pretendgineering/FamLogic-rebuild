@@ -85,6 +85,17 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
   check(await page.getByRole('button', { name: 'Save when to leave' }).count() === 0 && await page.getByLabel('Title').count() === 0, `${label}: another group's event opened for editing`);
   check(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), `${label}: sideways scroll`);
   if (shots) await page.screenshot({ path: path.join(shots, `${label}-other-groups.png`), fullPage: true });
+  // Each other group can be switched off on its own; a hidden group is not read at all.
+  const lake = page.getByRole('button', { name: /Lake/ }).and(page.locator('.group-toggle'));
+  check(await lake.getAttribute('aria-pressed') === 'true' && (await lake.innerText()).startsWith('Shown'), `${label}: the Lake toggle did not say it was shown`);
+  const before = asked.length;
+  await lake.click();
+  await page.waitForFunction(() => !document.body.innerText.includes('Soccer practice'));
+  check(await lake.getAttribute('aria-pressed') === 'false' && (await lake.innerText()).startsWith('Hidden'), `${label}: the Lake toggle did not say it was hidden`);
+  check(asked.length === before, `${label}: a hidden group was still read`);
+  if (shots) await page.screenshot({ path: path.join(shots, `${label}-group-hidden.png`), fullPage: false });
+  await lake.click();
+  await page.getByText('Lake: Soccer practice').first().waitFor();
   // Adding an event while other groups show: the person chooses where it goes, starting on the active group.
   await page.getByRole('button', { name: 'Add event' }).first().click();
   await page.getByLabel('Add it to').waitFor();

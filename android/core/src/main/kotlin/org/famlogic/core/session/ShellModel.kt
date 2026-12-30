@@ -107,7 +107,11 @@ class ShellModel(
         override fun add(groupId: String, occurrenceId: String) = sync.queue(org.famlogic.core.chores.CHORE_COMPLETE, groupId, emptyMap(), occurrenceId, null)
         override fun waiting(groupId: String) = sync.waiting(groupId).filter { it.kind == org.famlogic.core.chores.CHORE_COMPLETE }.mapNotNull { it.recordId }.toSet()
     })
-    val routines = org.famlogic.core.routines.RoutinesModel({ backend?.routines }, scope, onSignedOut = { signedOutElsewhere() })
+    val routines = org.famlogic.core.routines.RoutinesModel({ backend?.routines }, scope, onSignedOut = { signedOutElsewhere() }, queue = object : org.famlogic.core.routines.RoutineQueue {
+        override val offline get() = sync.state.value.offline
+        override fun add(groupId: String, runId: String, position: Int) = sync.queue(org.famlogic.core.routines.ROUTINE_STEP, groupId, mapOf("position" to position), runId, null)
+        override fun waiting(groupId: String) = sync.waiting(groupId).filter { it.kind == org.famlogic.core.routines.ROUTINE_STEP }.mapNotNull { c -> c.recordId?.let { r -> (c.payload["position"] as? Number)?.toInt()?.let { p -> org.famlogic.core.routines.stepKey(r, p) } } }.toSet()
+    })
     val careCards = org.famlogic.core.profiles.CareCardsModel({ backend?.profiles }, scope, onSignedOut = { signedOutElsewhere() })
     val progress = org.famlogic.core.progress.ProgressModel({ backend?.progress }, scope, onSignedOut = { signedOutElsewhere() })
     val layoutShare = org.famlogic.core.home.LayoutShareModel({ backend?.layoutShare }, scope, onSignedOut = { signedOutElsewhere() })
@@ -121,6 +125,7 @@ class ShellModel(
         val b = backend ?: return org.famlogic.core.sync.SendResult.Retry
         return if (c.kind.startsWith("task.")) org.famlogic.core.tasks.sendTaskChange(b.tasks, c)
         else if (c.kind == org.famlogic.core.chores.CHORE_COMPLETE) org.famlogic.core.chores.sendChoreCompletion(b.chores, c)
+        else if (c.kind == org.famlogic.core.routines.ROUTINE_STEP) org.famlogic.core.routines.sendRoutineStep(b.routines, c)
         else org.famlogic.core.sync.SendResult.Refused("This change could not be sent from this device.")
     }
     val dietary = org.famlogic.core.dietary.DietaryModel({ backend?.dietary }, scope, onSignedOut = { signedOutElsewhere() })

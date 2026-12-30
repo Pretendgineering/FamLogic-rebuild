@@ -141,6 +141,8 @@ type Service struct {
 type Request struct {
 	Modules  []string
 	From, To string
+	// Password, when set, encrypts every file in the archive (WinZip AES-256). At least MinPassword characters.
+	Password string
 }
 
 // Line is one module in a preview.
@@ -196,6 +198,9 @@ func (r Request) check(s *Service) (map[string]bool, error) {
 			return nil, ErrBad
 		}
 		want[m] = true
+	}
+	if r.Password != "" && len([]rune(r.Password)) < MinPassword {
+		return nil, ErrPassword
 	}
 	for _, d := range []string{r.From, r.To} {
 		if d != "" {
@@ -332,21 +337,40 @@ type fileEntry struct {
 }
 
 type bundle struct {
-	zw    *zip.Writer
-	files []fileEntry
-	now   time.Time
+	zw       *zip.Writer
+	files    []fileEntry
+	now      time.Time
+	password string // when set, every file is encrypted with it
+}
+
+// put writes one file, encrypted when the export has a password, and answers its size and sha256 as read.
+func (b *bundle) put(path string, method uint16, src io.Reader) (int64, string, error) {
+	h := sha256.New()
+	tee := io.TeeReader(src, h)
+	var n int64
+	if b.password != "" {
+		var err error
+		if n, err = addEncrypted(b.zw, path, method, b.now, tee, b.password); err != nil {
+			return 0, "", err
+		}
+	} else {
+		w, err := b.zw.CreateHeader(&zip.FileHeader{Name: path, Method: method, Modified: b.now})
+		if err != nil {
+			return 0, "", err
+		}
+		if n, err = io.Copy(w, tee); err != nil {
+			return 0, "", err
+		}
+	}
+	return n, hex.EncodeToString(h.Sum(nil)), nil
 }
 
 func (b *bundle) add(path, note string, data []byte) error {
-	w, err := b.zw.CreateHeader(&zip.FileHeader{Name: path, Method: zip.Deflate, Modified: b.now})
+	n, sum, err := b.put(path, zip.Deflate, bytes.NewReader(data))
 	if err != nil {
 		return err
 	}
-	if _, err := w.Write(data); err != nil {
-		return err
-	}
-	sum := sha256.Sum256(data)
-	b.files = append(b.files, fileEntry{Path: path, Size: len(data), SHA256: hex.EncodeToString(sum[:]), Note: note})
+	b.files = append(b.files, fileEntry{Path: path, Size: int(n), SHA256: sum, Note: note})
 	return nil
 }
 
@@ -413,7 +437,7 @@ func (s *Service) write(ctx context.Context, a records.Actor, r Request, w io.Wr
 			return err
 		}
 	}
-	b := &bundle{zw: zip.NewWriter(w), now: s.now()}
+	b := &bundle{zw: zip.NewWriter(w), now: s.now(), password: r.Password}
 	counts := map[string]int{}
 
 	if want[ModTasks] {
@@ -645,19 +669,16 @@ func (s *Service) write(ctx context.Context, a records.Actor, r Request, w io.Wr
 	if err := b.add("index.html", "", []byte(index)); err != nil {
 		return err
 	}
-	if err := b.add("README.txt", "", []byte(readme(made, res.Skipped))); err != nil {
+	if err := b.add("README.txt", "", []byte(readme(made, res.Skipped, r.Password != ""))); err != nil {
 		return err
 	}
 	sort.Slice(b.files, func(i, j int) bool { return b.files[i].Path < b.files[j].Path })
 	man, _ := json.MarshalIndent(map[string]any{
 		"format": "famlogic-export", "version": 1, "made": made, "modules": mods, "from": r.From, "to": r.To,
-		"counts": counts, "excluded": excluded, "notIncluded": skippedOrEmpty(res.Skipped), "files": b.files, "checksum": "sha256 of each file's bytes, as stored in this archive",
+		"counts": counts, "encrypted": r.Password != "", "excluded": excluded, "notIncluded": skippedOrEmpty(res.Skipped), "files": b.files, "checksum": "sha256 of each file's bytes, as stored in this archive",
 	}, "", "  ")
-	mw, err := b.zw.CreateHeader(&zip.FileHeader{Name: "manifest.json", Method: zip.Deflate, Modified: b.now}) // last, so it lists every other file
-	if err != nil {
-		return err
-	}
-	if _, err := mw.Write(append(man, '\n')); err != nil {
+	// last, so it lists every other file; it is not listed in itself
+	if _, _, err := b.put("manifest.json", zip.Deflate, bytes.NewReader(append(man, '\n'))); err != nil {
 		return err
 	}
 	return b.zw.Close()
@@ -671,7 +692,7 @@ func skippedOrEmpty(sk []Skipped) []map[string]string {
 	return out
 }
 
-func readme(made string, sk []Skipped) string {
+func readme(made string, sk []Skipped, locked bool) string {
 	missing := ""
 	if len(sk) > 0 {
 		missing = "\nNOT INCLUDED: these could not be put in this export, and everything else was:\n"
@@ -680,10 +701,19 @@ func readme(made string, sk []Skipped) string {
 		}
 	}
 	return "This folder is an export from FamLogic, made " + made + ".\n" + missing + "\n" +
+		lockedNote(locked) +
 		"Open index.html in a web browser to see what is here. Nothing needs the internet or FamLogic to be read.\n" +
 		"manifest.json lists every file with a SHA-256 checksum so you can tell if one has changed.\n" +
 		"It holds your own records and the shared records you could read when it was made. It does not hold other people's private records, passwords, encryption keys or integration secrets.\n" +
 		"It is not a backup. To keep a copy of the whole server, use the server's backups.\n"
+}
+
+// lockedNote says how a password-protected archive was made, for the person who opens it later.
+func lockedNote(locked bool) string {
+	if !locked {
+		return ""
+	}
+	return "Every file in this archive is encrypted with the password chosen when it was made (WinZip AES-256). 7-Zip, WinZip and most archive programs open it with that password; the plain unzip command on Linux does not. The file names are not hidden.\n"
 }
 
 func indexHTML(made string, r Request, counts map[string]int, sk []Skipped) string {
@@ -773,16 +803,11 @@ func (s *Service) addPicture(ctx context.Context, a records.Actor, b *bundle, na
 
 // addStream writes a file stored as it is (pictures are already compressed) and records its checksum as it goes.
 func (b *bundle) addStream(path, note string, src io.Reader) error {
-	w, err := b.zw.CreateHeader(&zip.FileHeader{Name: path, Method: zip.Store, Modified: b.now})
+	n, sum, err := b.put(path, zip.Store, src)
 	if err != nil {
 		return err
 	}
-	h := sha256.New()
-	n, err := io.Copy(io.MultiWriter(w, h), src)
-	if err != nil {
-		return err
-	}
-	b.files = append(b.files, fileEntry{Path: path, Size: int(n), SHA256: hex.EncodeToString(h.Sum(nil)), Note: note})
+	b.files = append(b.files, fileEntry{Path: path, Size: int(n), SHA256: sum, Note: note})
 	return nil
 }
 

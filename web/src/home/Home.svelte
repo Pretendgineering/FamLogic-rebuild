@@ -688,6 +688,7 @@
   }
   .starter label {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s1);
   }
   .hint {
