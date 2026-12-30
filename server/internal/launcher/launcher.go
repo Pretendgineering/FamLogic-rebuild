@@ -786,6 +786,14 @@ func (s *Service) facts(ctx context.Context, group, subject string, at time.Time
 // reports. The device's own person or a guardian may ask (a guardian asking is
 // "what does Sam see?"); usage is recorded only when the person asks.
 func (s *Service) Evaluate(ctx context.Context, a records.Actor, deviceID string, apps []string, usage Usage) (Evaluation, error) {
+	return s.EvaluateAt(ctx, a, deviceID, apps, usage, time.Time{})
+}
+
+// EvaluateAt is Evaluate for a chosen moment, so a guardian can see what a child's launcher will allow at, say,
+// 07:30 tomorrow ("What does Sam see?", IDEA-321). A zero time means now. A chosen moment only reads: it
+// records no usage and changes nothing, and it uses the rules and the person's Timeline, Wake Up Clock and
+// routines as they are now, never anyone's private records.
+func (s *Service) EvaluateAt(ctx context.Context, a records.Actor, deviceID string, apps []string, usage Usage, when time.Time) (Evaluation, error) {
 	me, err := s.member(ctx, a)
 	if err != nil {
 		return Evaluation{}, err
@@ -800,6 +808,10 @@ func (s *Service) Evaluate(ctx context.Context, a records.Actor, deviceID string
 	}
 	loc, _ := time.LoadLocation(d.Zone)
 	at := s.now()
+	if !when.IsZero() {
+		at = when
+		usage = nil // looking at another time never records what the device used
+	}
 	if !d.Managed {
 		pv.Policy = Policy{Default: AccessAllowed, Apps: []AppRule{}}
 	} else {

@@ -44099,6 +44099,7 @@ components:
       properties:
         apps: {type: array, maxItems: 500, items: {type: string}}
         usage: {type: object, additionalProperties: {type: integer}, description: Minutes used per app so far today.}
+        at: {type: string, format: date-time, description: 'Look at another moment instead of now ("What does Sam see?"). It records no usage and changes nothing.'}
     LauncherEvaluation:
       type: object
       required: [device, policy, facts, grants, global, decisions, usedTotal, used, at, level]

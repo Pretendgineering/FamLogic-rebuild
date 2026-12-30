@@ -308,3 +308,32 @@ func TestAGrownUpPlacesAppsAndThePlaceReachesTheDevice(t *testing.T) {
 		t.Fatalf("an app on Home stays allowed: %+v", ev.Decisions[0])
 	}
 }
+
+// "What does Sam see?" looks at another moment, reads only, and records nothing the device used.
+func TestEvaluateAtAChosenMomentOnlyReads(t *testing.T) {
+	f, ctx := newFx(t)
+	d, _ := f.c.SaveDevice(ctx, f.robin, device(f, "Casey tablet", true, f.caseyMem))
+	p := DefaultPolicy()
+	p.Bedtime = Bedtime{Enabled: true, Start: 20 * 60, End: 7 * 60}
+	if _, err := f.c.SavePolicy(ctx, f.robin, d.ID, 0, p); err != nil {
+		t.Fatal(err)
+	}
+	*f.now = time.Date(2026, 12, 26, 10, 0, 0, 0, time.UTC)
+	ev, err := f.c.Evaluate(ctx, f.casey, d.ID, []string{"games"}, nil)
+	if err != nil || ev.Global.Bedtime {
+		t.Fatalf("not bedtime at ten in the morning: %+v %v", ev.Global, err)
+	}
+	evening := time.Date(2026, 12, 26, 21, 30, 0, 0, time.UTC)
+	ev, err = f.c.EvaluateAt(ctx, f.casey, d.ID, []string{"games"}, Usage{"video": 50}, evening)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ev.Global.Bedtime || ev.At != evening.UTC().Format(time.RFC3339) {
+		t.Fatalf("bedtime at half past nine in the evening: %+v %s", ev.Global, ev.At)
+	}
+	// What the device appeared to use at the chosen time is not kept, and now is untouched.
+	ev, _ = f.c.Evaluate(ctx, f.casey, d.ID, nil, nil)
+	if ev.UsedTotal != 0 || ev.Global.Bedtime {
+		t.Fatalf("looking ahead changed nothing: %+v", ev)
+	}
+}

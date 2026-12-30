@@ -10334,6 +10334,9 @@ type LauncherDeviceList struct {
 type LauncherEvaluateRequest struct {
 	Apps []string `json:"apps"`
 
+	// At Look at another moment instead of now ("What does Sam see?"). It records no usage and changes nothing.
+	At *time.Time `json:"at,omitempty"`
+
 	// Usage Minutes used per app so far today.
 	Usage *map[string]int `json:"usage,omitempty"`
 }
