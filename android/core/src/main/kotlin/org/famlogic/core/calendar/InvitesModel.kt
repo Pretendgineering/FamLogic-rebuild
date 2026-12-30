@@ -27,7 +27,7 @@ fun answerByText(due: java.time.OffsetDateTime?, zone: java.time.ZoneId = java.t
     if (due == null) return ""
     val t = due.atZoneSameInstant(zone)
     val day = java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.getDefault()).format(t)
-    val time = java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).withLocale(java.util.Locale.getDefault()).format(t)
+    val time = org.famlogic.core.clock.ClockFormat.formatter().format(t)
     return "Answer by $day, $time"
 }
 

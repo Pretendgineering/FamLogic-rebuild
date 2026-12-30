@@ -62,7 +62,7 @@ object BoardWords {
     /** A blank date stays up; "2026-12-24" is taken down at the start of that day, as on the web. */
     /** "23 Dec 2026, 9:00 AM" for an acknowledge-by time. */
     fun ackBy(t: OffsetDateTime): String =
-        DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.MEDIUM, java.time.format.FormatStyle.SHORT).withLocale(Locale.getDefault()).format(t.atZoneSameInstant(java.time.ZoneId.systemDefault()))
+        org.famlogic.core.clock.ClockFormat.formatter("MMM d, yyyy, ").format(t.atZoneSameInstant(java.time.ZoneId.systemDefault()))
 
     fun expiry(date: String): OffsetDateTime? =
         runCatching { LocalDate.parse(date.trim()).atStartOfDay().atOffset(ZoneOffset.UTC) }.getOrNull()

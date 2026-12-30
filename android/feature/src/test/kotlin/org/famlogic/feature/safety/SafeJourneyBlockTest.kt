@@ -77,7 +77,7 @@ class SafeJourneyBlockTest {
         val b = FakeJourney(listOf(journey("j1", true, watchers = listOf(watcher("m2", "Birch Cedar", "acknowledged"), watcher("m3", "Cleo Lake", "requested")), watching = "watched", every = 10)))
         show(b)
         rule.onNodeWithText("Your journey to the library: On now.").assertExists()
-        rule.onNodeWithText("Due by 08:30.").assertExists()
+        rule.onNodeWithText("Due by 8:30 AM.").assertExists()
         rule.onNodeWithText("Watched by Birch Cedar.").assertExists()
         rule.onNodeWithText("Not answered yet: Cleo Lake.").assertExists()
         rule.onNodeWithText("Start a Safe Journey").assertDoesNotExist()
@@ -140,7 +140,7 @@ class SafeJourneyBlockTest {
         rule.waitForIdle()
         assertEquals(1, b.shared.size)
         val spot = listOf(51.5, -1.25).joinToString(", ") { "%.5f".format(java.util.Locale.ROOT, it) }
-        rule.onNodeWithText("Last known position: $spot, within about 12 metres, from 08:10. They may be somewhere else now.").assertExists()
+        rule.onNodeWithText("Last known position: $spot, within about 12 metres, from 8:10 AM. They may be somewhere else now.").assertExists()
         m.clear()
     }
 }

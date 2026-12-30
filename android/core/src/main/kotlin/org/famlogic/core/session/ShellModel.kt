@@ -135,6 +135,7 @@ class ShellModel(
     val budget = org.famlogic.core.ledger.BudgetSuite(scope, { backend?.ledger }, { backend?.budgets }, { backend?.goals }, { backend?.bills }, { backend?.householdBills }, { backend?.subscriptions }, { backend?.householdSubscriptions }, { backend?.forecast }, { backend?.householdForecast }, onSignedOut = { signedOutElsewhere() })
     val support = org.famlogic.core.support.SupportModel({ backend?.support }, scope, onSignedOut = { signedOutElsewhere() })
     val clock = org.famlogic.core.clock.ClockModel({ backend?.clock }, scope, onSignedOut = { signedOutElsewhere() })
+    val groupDefaults = org.famlogic.core.groupdefaults.GroupDefaultsModel({ backend?.groupDefaults }, scope, onSignedOut = { signedOutElsewhere() })
     val stores = org.famlogic.core.stores.StoresModel({ backend?.stores }, scope, onSignedOut = { signedOutElsewhere() })
     val pictures = org.famlogic.core.photos.PicturesModel({ backend?.pictures }, scope, onSignedOut = { signedOutElsewhere() })
     val board = org.famlogic.core.board.BoardModel({ backend?.board }, scope, onSignedOut = { signedOutElsewhere() })
@@ -228,7 +229,7 @@ class ShellModel(
             settings.activeGroupId = null
             backend = null
             home.reset()
-            tasks.clear(); budget.clear(); chores.clear(); rewards.clear(); fairness.clear(); routines.clear(); profiles.clear(); careCards.clear(); contacts.clear(); vaccines.clear(); emergency.clear(); safeJourney.clear(); trips.clear(); health.clear(); chat.clear(); tripPolls.clear(); cameras.clear(); map.clear(); history.clear(); journeys.clear(); notices.clear(); templates.clear(); safety.clear(); search.clear(); dayProfiles.clear(); quickAdd.clear(); exportData.clear(); vetVisit.clear(); managedHome.clear(); screenTime.clear(); meetings.clear(); sync.clear(); dietary.clear(); tileData.clear(); pictures.clear(); boardPolls.clear(); feedPolls.clear(); mealPolls.clear(); tools.clear(); timelines.clear(); wake.clear(); vault.clear(); maintenance.clear(); recipes.clear(); kudos.clear(); feed.clear(); meals.clear(); board.clear(); pantry.clear(); stores.clear(); clock.clear(); support.clear(); timers.clear(); calendar.clear(); people.clear()
+            tasks.clear(); budget.clear(); chores.clear(); rewards.clear(); fairness.clear(); routines.clear(); profiles.clear(); careCards.clear(); contacts.clear(); vaccines.clear(); emergency.clear(); safeJourney.clear(); trips.clear(); health.clear(); chat.clear(); tripPolls.clear(); cameras.clear(); map.clear(); history.clear(); journeys.clear(); notices.clear(); templates.clear(); safety.clear(); search.clear(); dayProfiles.clear(); quickAdd.clear(); exportData.clear(); vetVisit.clear(); managedHome.clear(); screenTime.clear(); meetings.clear(); sync.clear(); dietary.clear(); tileData.clear(); pictures.clear(); boardPolls.clear(); feedPolls.clear(); mealPolls.clear(); tools.clear(); timelines.clear(); wake.clear(); vault.clear(); maintenance.clear(); recipes.clear(); kudos.clear(); feed.clear(); meals.clear(); board.clear(); pantry.clear(); stores.clear(); clock.clear(); groupDefaults.clear(); support.clear(); timers.clear(); calendar.clear(); people.clear()
             _state.update { ShellState(prefs = it.prefs, screen = Screen.NeedsServer) }
         }
     }

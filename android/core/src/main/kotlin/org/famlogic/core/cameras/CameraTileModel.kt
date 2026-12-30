@@ -30,7 +30,7 @@ class CameraTileModel(
     private val _state = MutableStateFlow(CameraTileState())
     val state: StateFlow<CameraTileState> = _state
     private var groupId: String? = null
-    private val clock = DateTimeFormatter.ofPattern("h:mm a")
+    private val clock: DateTimeFormatter get() = org.famlogic.core.clock.ClockFormat.formatter()
     private val loops = mutableMapOf<String, Job>()
 
     /** Reads which cameras this person may view. A camera that stops being theirs loses its picture at once. */

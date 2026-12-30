@@ -83,7 +83,7 @@ object NoticeWords {
     fun muteEnd(until: Any?, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): String? {
         val t = (until as? String)?.takeIf { it.isNotEmpty() }?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: return null
         if (!t.isAfter(now)) return null
-        return DateTimeFormatter.ofPattern("EEE h:mm a", Locale.getDefault()).format(t.atZone(zone))
+        return org.famlogic.core.clock.ClockFormat.formatter("EEE ").format(t.atZone(zone))
     }
 }
 

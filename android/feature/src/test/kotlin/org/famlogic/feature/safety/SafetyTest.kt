@@ -393,7 +393,7 @@ class SafetyTest {
         val p = org.famlogic.core.api.models.SafetyPosition(lat = 51.5, lng = -1.25, accuracyM = 12.0, at = "2026-12-23T10:00:00Z", live = true)
         val zone = java.time.ZoneId.of("UTC")
         val spot = listOf(51.5, -1.25).joinToString(", ") { "%.5f".format(java.util.Locale.ROOT, it) }
-        assertEquals("Where they are now: $spot, within about 12 metres, as of 10:00.", org.famlogic.core.safety.SafetyPositionWords.line(p, zone))
-        assertEquals("Last known position: $spot, within about 12 metres, from 10:00. They may be somewhere else now.", org.famlogic.core.safety.SafetyPositionWords.line(p.copy(live = false), zone))
+        assertEquals("Where they are now: $spot, within about 12 metres, as of 10:00 AM.", org.famlogic.core.safety.SafetyPositionWords.line(p, zone))
+        assertEquals("Last known position: $spot, within about 12 metres, from 10:00 AM. They may be somewhere else now.", org.famlogic.core.safety.SafetyPositionWords.line(p.copy(live = false), zone))
     }
 }

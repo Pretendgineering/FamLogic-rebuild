@@ -49,6 +49,6 @@ object HealthWords {
 
     /** A local date and time for display. */
     fun whenText(iso: String, zone: ZoneId = ZoneId.systemDefault()): String = runCatching {
-        ZonedDateTime.ofInstant(Instant.parse(iso), zone).format(DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale.getDefault()))
+        ZonedDateTime.ofInstant(Instant.parse(iso), zone).format(org.famlogic.core.clock.ClockFormat.formatter("EEE d MMM, "))
     }.getOrDefault(iso)
 }

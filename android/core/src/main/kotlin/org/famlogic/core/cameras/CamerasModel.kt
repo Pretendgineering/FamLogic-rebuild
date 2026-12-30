@@ -184,7 +184,7 @@ class CamerasModel(
     private val _state = MutableStateFlow(CamerasState())
     val state: StateFlow<CamerasState> = _state
     private var groupId: String? = null
-    private val clock = DateTimeFormatter.ofPattern("h:mm a")
+    private val clock: DateTimeFormatter get() = org.famlogic.core.clock.ClockFormat.formatter()
 
     private var admin = false
 

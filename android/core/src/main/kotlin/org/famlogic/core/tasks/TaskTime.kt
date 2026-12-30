@@ -28,7 +28,7 @@ object TaskTime {
 
     /** For a card: `Dec 24, 2026, 6:00 PM`. */
     fun show(iso: String, zone: ZoneId = ZoneId.systemDefault()): String =
-        parse(iso)?.atZone(zone)?.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)) ?: ""
+        parse(iso)?.atZone(zone)?.format(org.famlogic.core.clock.ClockFormat.formatter("MMM d, yyyy, ")) ?: ""
 
     private fun parse(iso: String): Instant? = if (iso.isEmpty()) null else try { Instant.parse(iso) } catch (_: DateTimeParseException) { null }
 }

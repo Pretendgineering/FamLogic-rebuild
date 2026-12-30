@@ -55,3 +55,28 @@ class ClockModelTest {
         assertEquals("Could not save the clock choice.", m.state.value.error)
     }
 }
+
+class ClockFormatTest {
+    private val nine = java.time.LocalTime.of(21, 5)
+    @org.junit.After fun back() = ClockFormat.use(ClockStyle.Twelve, false)
+
+    @Test fun twelveHourIsTheStandardAndEveryTimeFollowsTheChoice() {
+        ClockFormat.use(ClockStyle.Twelve, true)
+        assertEquals("9:05 PM", ClockFormat.formatter(locale = java.util.Locale.ENGLISH).format(nine))
+        ClockFormat.use(ClockStyle.TwentyFour, false)
+        assertEquals("21:05", ClockFormat.formatter().format(nine))
+        assertEquals("Wed 23 Dec, 21:05", ClockFormat.formatter("EEE d MMM, ", java.util.Locale.ENGLISH).format(java.time.LocalDateTime.of(2026, 12, 23, 21, 5)))
+        ClockFormat.use(ClockStyle.Phone, true)
+        assertEquals("21:05", ClockFormat.formatter().format(nine))
+        ClockFormat.use(ClockStyle.Phone, false)
+        assertEquals("9:05 PM", ClockFormat.formatter(locale = java.util.Locale.ENGLISH).format(nine))
+    }
+
+    @Test fun chatTimesFollowTheChoiceToo() {
+        val at = "2026-12-23T21:05:00Z"
+        ClockFormat.use(ClockStyle.TwentyFour, false)
+        assertEquals("21:05", org.famlogic.core.chat.ChatWords.timeOfDay(at, java.time.ZoneOffset.UTC))
+        ClockFormat.use(ClockStyle.Twelve, false)
+        assertEquals("9:05 PM", org.famlogic.core.chat.ChatWords.timeOfDay(at, java.time.ZoneOffset.UTC, java.util.Locale.ENGLISH))
+    }
+}

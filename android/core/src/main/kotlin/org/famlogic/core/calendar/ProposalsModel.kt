@@ -25,7 +25,7 @@ object ProposalWords {
         val s = runCatching { parse(start) }.getOrNull() ?: return start
         val day = DateTimeFormatter.ofPattern("EEE d MMM").format(s)
         if (start.length == 10) return day
-        val t = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+        val t = org.famlogic.core.clock.ClockFormat.formatter()
         val e = end?.takeIf { it.length > 10 }?.let { runCatching { parse(it) }.getOrNull() }
         return if (e != null) "$day, ${t.format(s)} to ${t.format(e)}" else "$day, ${t.format(s)}"
     }

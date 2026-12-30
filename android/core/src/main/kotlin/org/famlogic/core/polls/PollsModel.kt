@@ -49,7 +49,7 @@ object PollWords {
         if (!multiple) (if (current.size == 1 && current[0] == id) emptyList() else listOf(id))
         else if (id in current) current - id else current + id
 
-    private val day: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM, h:mm a", Locale.getDefault())
+    private val day: DateTimeFormatter get() = org.famlogic.core.clock.ClockFormat.formatter("EEE d MMM, ")
 
     /** One plain line about when the poll ends or ended. */
     fun whenText(p: Poll, now: OffsetDateTime = OffsetDateTime.now(), zone: ZoneId = ZoneId.systemDefault()): String {

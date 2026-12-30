@@ -99,7 +99,7 @@ class MedicinesTest {
         val b = FakeMeds()
         show(b, "Medicines")
         rule.onNodeWithContentDescription("History of Ibuprofen").performClick(); rule.waitForIdle()
-        rule.onNodeWithContentDescription("Take back the dose from Thu 24 Dec, 07:00").performClick(); rule.waitForIdle()
+        rule.onNodeWithContentDescription("Take back the dose from Thu 24 Dec, 7:00 AM").performClick(); rule.waitForIdle()
         assertEquals("take back d1", b.log.single())
     }
 
