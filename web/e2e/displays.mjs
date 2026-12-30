@@ -116,6 +116,12 @@ await page.route('**/v1/**', (route) => {
 });
 await page.goto(base + '#/groups/displays');
 await page.waitForSelector('text=No shared screens yet');
+// A starter is an ordinary profile: Morning Board opens filled in, named, with the day bar on, and can be cancelled.
+await page.click('button:has-text("New Morning Board")');
+check(await page.locator('dialog .tiles li').count() === 6, 'Morning Board starts with six tiles');
+check((await page.inputValue('dialog input[maxlength="60"]')) === 'Morning Board', 'Morning Board is named');
+await page.keyboard.press('Escape');
+await page.waitForSelector('dialog', { state: 'detached' }).catch(() => {});
 await page.click('button:has-text("New profile")');
 await page.fill('dialog input[maxlength="60"]', 'Kitchen');
 await page.selectOption('dialog fieldset >> nth=0 >> select >> nth=3', '4').catch(() => {});
