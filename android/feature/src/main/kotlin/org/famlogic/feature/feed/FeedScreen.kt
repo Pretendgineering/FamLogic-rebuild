@@ -67,6 +67,7 @@ fun FeedScreen(
                 FamButton("Remove", { model.removePicture(i) }, kind = ButtonKind.Secondary, modifier = Modifier.semantics { contentDescription = org.famlogic.core.feed.FeedPictures.remove(f.name) })
             }
             FamChoice("Pin to the top", selected = s.pinned, onSelect = { model.pin(!s.pinned) })
+            org.famlogic.core.ui.FamDateTimeField("Publish later (leave empty to post now)", s.later, model::later)
             FamButton("Post", { model.post() }, busy = s.busy, enabled = (s.text.isNotBlank() || s.pictures.isNotEmpty()) && !s.busy)
         }
         val shownPosts = FeedWords.filterPosts(s.posts, s.from, zone, s.by)
@@ -110,11 +111,12 @@ fun FeedScreen(
 
 @Composable
 private fun PostRow(model: FeedModel, p: org.famlogic.core.api.models.FeedPost, s: org.famlogic.core.feed.FeedState, zone: ZoneId, polls: org.famlogic.core.polls.PollsModel?) {
-    FamText("${s.nameOf(p.author)}  ${FeedWords.timeOf(p.posted, zone)}", weight = FontWeight.Bold)
+    val scheduled = p.scheduled == true
+    FamText("${s.nameOf(p.author)}  " + if (scheduled) FeedWords.scheduledLine(p.posted, zone) else FeedWords.timeOf(p.posted, zone), weight = FontWeight.Bold)
     if (p.text.isNotBlank()) FamText(p.text)
     PostPhotos(model, p, s)
     if (p.canRemove) FamButton("Remove", { model.remove(p) }, kind = ButtonKind.Secondary, modifier = Modifier.semantics { contentDescription = "Remove post by ${s.nameOf(p.author)}" })
-    PostTalk(model, p, s, polls)
+    if (!scheduled) PostTalk(model, p, s, polls)
 }
 
 /** The pictures on a post. Each is read with the person's sign-in; one that cannot be opened says so and the rest still show. */

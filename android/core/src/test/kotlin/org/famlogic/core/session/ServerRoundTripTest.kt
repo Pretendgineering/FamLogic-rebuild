@@ -922,6 +922,11 @@ class ServerRoundTripTest {
         assertEquals(listOf("lake.png"), withPic.photos.orEmpty().map { it.name })
         assertTrue((f.photo(gid, withPic.id, withPic.photos!!.single().id) ?: ByteArray(0)).isNotEmpty())
         f.delete(gid, withPic.id)
+        // A post set to appear tomorrow is listed for its author as scheduled.
+        f.post(gid, "Happy new year", false, "feed-cid-later", emptyList(), java.time.OffsetDateTime.now().plusDays(1))
+        val later = f.posts(gid, null, 30).posts.first { it.text == "Happy new year" }
+        assertEquals(true, later.scheduled)
+        f.delete(gid, later.id)
     }
 
     /** A valid 4 by 3 grey PNG, built by hand because the Android test classpath has no image writer. */

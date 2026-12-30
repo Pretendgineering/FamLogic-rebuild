@@ -45,7 +45,7 @@ private class PicturesFeed : FeedBackend by org.famlogic.core.feed.NoFeedBackend
     override suspend fun posts(groupId: String, before: OffsetDateTime?, limit: Int) = org.famlogic.core.feed.FeedPage(listOf(withPictures), true, true)
     override suspend fun names(groupId: String) = mapOf("m-g1" to "Mira Cedar")
     override suspend fun photo(groupId: String, postId: String, fileId: String): ByteArray? = if (fileId == "f1") png(0xFF2E7D32.toInt()) else null
-    override suspend fun post(groupId: String, text: String, pinned: Boolean, changeId: String, pictures: List<PickedFile>) { posted += "$text ${pictures.map { it.name }}" }
+    override suspend fun post(groupId: String, text: String, pinned: Boolean, changeId: String, pictures: List<PickedFile>, publishAt: OffsetDateTime?) { posted += "$text ${pictures.map { it.name }}" + (publishAt?.let { " at $it" } ?: "") }
 }
 
 private class PickDevice(val files: List<PickedFile>) : ChatDevice {
@@ -98,5 +98,20 @@ class FeedPicturesTest {
         assertEquals(FeedPictures.ONLY_PICTURES, m.state.value.error)
         m.removePicture(0)
         assertEquals(listOf("p2.jpg", "p3.jpg", "p4.jpg", "p5.jpg"), m.state.value.pictures.map { it.name })
+    }
+
+    @Test fun aPostCanBeSetToAppearLaterAndAScheduledOneSaysSoAndOffersNoReplies() {
+        val b = PicturesFeed()
+        b.withPictures = b.withPictures.copy(photos = null, scheduled = true, posted = OffsetDateTime.parse("2026-12-24T09:00:00Z"))
+        val m = model(b)
+        rule.setContent { FamTheme(UiPrefs()) { FeedScreen(m, {}, ZoneOffset.UTC, { today }) } }
+        rule.onNodeWithText("Mira Cedar  Scheduled for Thu 24 Dec, 9:00 AM. Only you can see it until then").assertExists()
+        rule.onNodeWithContentDescription("Comment").assertDoesNotExist()
+        assertEquals(java.time.OffsetDateTime.parse("2026-12-24T09:00:00Z"), org.famlogic.core.feed.FeedWords.publishAt("2026-12-24 09:00", ZoneOffset.UTC))
+        assertEquals(null, org.famlogic.core.feed.FeedWords.publishAt("", ZoneOffset.UTC))
+        m.type("Happy new year"); m.later("2026-12-31 23:59"); m.post()
+        assertEquals(1, b.posted.size)
+        assertTrue(b.posted.single().startsWith("Happy new year [] at 2026-12-31T23:59"))
+        assertEquals("", m.state.value.later)
     }
 }
