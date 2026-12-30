@@ -15392,6 +15392,15 @@ type UpdateShopStoreRequest struct {
 	Name   string   `json:"name"`
 }
 
+// UsualJourneyTime defines model for UsualJourneyTime.
+type UsualJourneyTime struct {
+	// Minutes The middle of my last trips here, or zero when there are too few to say usually.
+	Minutes int `json:"minutes"`
+
+	// Trips How many finished trips it was worked out from, at most ten.
+	Trips int `json:"trips"`
+}
+
 // VaultEditorRequest defines model for VaultEditorRequest.
 type VaultEditorRequest struct {
 	MembershipId string `json:"membershipId"`
@@ -15760,6 +15769,12 @@ type ListHouseholdBillOccurrencesParams struct {
 
 	// To Last day, inclusive.
 	To *string `form:"to,omitempty" json:"to,omitempty"`
+}
+
+// GetUsualJourneyTimeParams defines parameters for GetUsualJourneyTime.
+type GetUsualJourneyTimeParams struct {
+	Destination *string `form:"destination,omitempty" json:"destination,omitempty"`
+	PlaceId     *string `form:"placeId,omitempty" json:"placeId,omitempty"`
 }
 
 // ListKudosParams defines parameters for ListKudos.

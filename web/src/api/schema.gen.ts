@@ -12160,6 +12160,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/journeys/usual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * How long my trips to one place usually take
+         * @description Worked out only from my own finished trips to the same destination, with no routing service and no positions. Minutes is zero when there are fewer than three trips.
+         */
+        get: operations["getUsualJourneyTime"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups/{groupId}/journeys/saved": {
         parameters: {
             query?: never;
@@ -20360,6 +20382,12 @@ export interface components {
             minutes: number;
             /** @description The saved place whose leaving starts this trip by itself, or empty. */
             startsOnLeaving?: string;
+        };
+        UsualJourneyTime: {
+            /** @description The middle of my last trips here, or zero when there are too few to say usually. */
+            minutes: number;
+            /** @description How many finished trips it was worked out from, at most ten. */
+            trips: number;
         };
         SavedJourneyList: {
             journeys: components["schemas"]["SavedJourney"][];
@@ -60956,6 +60984,58 @@ export interface operations {
             };
             /** @description Not found, or I may not see it. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getUsualJourneyTime: {
+        parameters: {
+            query?: {
+                destination?: string;
+                placeId?: string;
+            };
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsualJourneyTime"];
+                };
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
