@@ -240,3 +240,7 @@ With flight mode on, add an event and edit another. Both should close with the c
 ## Colours for colour vision (Android)
 
 In Settings, Reading, choose Red-green safe, then Black and white. Buttons, SOS and the danger colour should change with the palette, calendar colours should show their own shapes, and everything should be grey in Black and white. Close the app and open it again: the choice should stay. Not yet run on a real phone.
+
+## A server that answers badly (Android)
+
+Point the app at an address whose proxy refuses it (for example a server name behind a proxy that answers 403 to the app), then at one that answers with a web page. Each time the app should open to the page that says the server could not be reached, with Try again and Change server, and never close. Start the server again and Try again should carry on to sign-in.

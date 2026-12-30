@@ -1,5 +1,6 @@
 package org.famlogic.core.timers
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -86,7 +87,7 @@ object NoTimersBackend : TimersBackend {
     override suspend fun share(groupId: String, timerId: String, member: String, level: ShareTimerRequest.Level) = none()
 }
 
-class ApiTimersBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : TimersBackend {
+class ApiTimersBackend(baseUrl: String, client: Call.Factory = Hardened.client) : TimersBackend {
     private val api = TimersApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
     override suspend fun list(groupId: String) = guarded { api.listTimers(groupId).timers }

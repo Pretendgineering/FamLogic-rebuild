@@ -1,5 +1,6 @@
 package org.famlogic.core.recipes
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,7 +62,7 @@ object NoRecipesBackend : RecipesBackend {
     override suspend fun retire(groupId: String, recipeId: String) = error("no server")
 }
 
-class ApiRecipesBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : RecipesBackend {
+class ApiRecipesBackend(baseUrl: String, client: Call.Factory = Hardened.client) : RecipesBackend {
     private val api = RecipesApi(baseUrl, client)
     override suspend fun list(groupId: String) = guarded { api.listRecipes(groupId).recipes }
     override suspend fun scale(groupId: String, recipeId: String, servings: Int) = guarded { api.scaleRecipe(groupId, recipeId, servings).ingredients }

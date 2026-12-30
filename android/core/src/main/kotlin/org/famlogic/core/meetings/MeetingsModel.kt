@@ -1,5 +1,6 @@
 package org.famlogic.core.meetings
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,7 +67,7 @@ object NoMeetingsBackend : MeetingsBackend {
     override suspend fun choreChoices(groupId: String): List<Pair<String, String>> = emptyList()
 }
 
-class ApiMeetingsBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : MeetingsBackend {
+class ApiMeetingsBackend(baseUrl: String, client: Call.Factory = Hardened.client) : MeetingsBackend {
     private val api = MeetingsApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
     private val chores = ChoresApi(baseUrl, client)

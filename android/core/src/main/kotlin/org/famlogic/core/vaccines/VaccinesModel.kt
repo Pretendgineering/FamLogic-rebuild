@@ -1,5 +1,6 @@
 package org.famlogic.core.vaccines
 
+import org.famlogic.core.session.Hardened
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +34,7 @@ object NoVaccinesBackend : VaccinesBackend {
     override suspend fun remove(groupId: String, vaccineId: String) = error("no server")
 }
 
-class ApiVaccinesBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : VaccinesBackend {
+class ApiVaccinesBackend(baseUrl: String, client: Call.Factory = Hardened.client) : VaccinesBackend {
     private val api = ProfilesApi(baseUrl, client)
     override suspend fun list(groupId: String, profileId: String) = guarded { api.listProfileVaccines(groupId, profileId).vaccines }
     override suspend fun add(groupId: String, profileId: String, form: VaccineForm) {

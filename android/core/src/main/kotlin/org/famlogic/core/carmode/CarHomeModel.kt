@@ -1,5 +1,6 @@
 package org.famlogic.core.carmode
 
+import org.famlogic.core.session.Hardened
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +28,7 @@ interface CarBackend {
     suspend fun profile(groupId: String, deviceId: String): CarLookup
 }
 
-class ApiCarBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : CarBackend {
+class ApiCarBackend(baseUrl: String, client: Call.Factory = Hardened.client) : CarBackend {
     private val api = LauncherApi(baseUrl, client)
 
     override suspend fun profile(groupId: String, deviceId: String): CarLookup = try {

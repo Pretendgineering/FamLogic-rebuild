@@ -1,5 +1,6 @@
 package org.famlogic.core.quickadd
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -44,7 +45,7 @@ interface QuickAddBackend {
 
 object NoQuickAddBackend : QuickAddBackend
 
-class ApiQuickAddBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : QuickAddBackend {
+class ApiQuickAddBackend(baseUrl: String, client: Call.Factory = Hardened.client) : QuickAddBackend {
     private val calendar = CalendarApi(baseUrl, client)
     private val tasks = TasksApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)

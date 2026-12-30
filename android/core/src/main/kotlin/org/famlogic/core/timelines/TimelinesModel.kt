@@ -1,5 +1,6 @@
 package org.famlogic.core.timelines
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,7 +80,7 @@ object NoTimelinesBackend : TimelinesBackend {
     override suspend fun assign(groupId: String, timelineId: String, subject: String, weekdays: List<Int>) = error("no server")
 }
 
-class ApiTimelinesBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : TimelinesBackend {
+class ApiTimelinesBackend(baseUrl: String, client: Call.Factory = Hardened.client) : TimelinesBackend {
     private val api = TimelinesApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
     override suspend fun list(groupId: String) = guarded { api.listTimelines(groupId).timelines }

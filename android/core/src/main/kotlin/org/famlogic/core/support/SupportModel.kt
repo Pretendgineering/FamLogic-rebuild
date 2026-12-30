@@ -1,5 +1,6 @@
 package org.famlogic.core.support
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +39,7 @@ object NoSupportBackend : SupportBackend {
     override suspend fun reportApp(app: String, version: String) {}
 }
 
-class ApiSupportBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : SupportBackend {
+class ApiSupportBackend(baseUrl: String, client: Call.Factory = Hardened.client) : SupportBackend {
     private val system = SystemApi(baseUrl, client)
     private val identity = IdentityApi(baseUrl, client)
     override suspend fun report(words: String): String = guarded { system.makeSupportReport(SupportReportRequest(words = words.takeIf { it.isNotBlank() })).text }

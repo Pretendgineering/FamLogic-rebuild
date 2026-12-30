@@ -1,5 +1,6 @@
 package org.famlogic.core.screentime
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,7 +56,7 @@ object NoScreenTimeBackend : ScreenTimeBackend {
     override suspend fun answer(groupId: String, requestId: String, approve: Boolean) = none()
 }
 
-class ApiScreenTimeBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : ScreenTimeBackend {
+class ApiScreenTimeBackend(baseUrl: String, client: Call.Factory = Hardened.client) : ScreenTimeBackend {
     private val api = LauncherApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
 

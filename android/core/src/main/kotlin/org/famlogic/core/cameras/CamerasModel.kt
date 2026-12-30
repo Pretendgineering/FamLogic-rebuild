@@ -1,5 +1,6 @@
 package org.famlogic.core.cameras
 
+import org.famlogic.core.session.Hardened
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CoroutineScope
@@ -61,7 +62,7 @@ object NoCamerasBackend : CamerasBackend {
     override suspend fun snapshot(groupId: String, cameraId: String): ByteArray = error("no server")
 }
 
-class ApiCamerasBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : CamerasBackend {
+class ApiCamerasBackend(baseUrl: String, client: Call.Factory = Hardened.client) : CamerasBackend {
     private val api = CamerasApi(baseUrl, client)
     private val groups = org.famlogic.core.api.apis.GroupsApi(baseUrl, client)
 
@@ -89,6 +90,8 @@ class ApiCamerasBackend(baseUrl: String, client: Call.Factory = ApiClient.defaul
             val f = api.getCameraSnapshot(groupId, cameraId)
             // The generated client writes to a temporary file; read it and delete it at once so nothing stays on the phone.
             return try { f.readBytes() } finally { f.delete() }
+        } catch (e: org.famlogic.core.session.ServerRefused) {
+            throw SnapshotRefused(SnapshotRefusal.Unreachable)
         } catch (e: java.io.IOException) {
             throw ShellProblem("Cannot reach the server. Check the connection and try again.", offline = true)
         } catch (e: ClientException) {

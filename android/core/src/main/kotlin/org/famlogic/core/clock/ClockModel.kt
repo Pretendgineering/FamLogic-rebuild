@@ -1,5 +1,6 @@
 package org.famlogic.core.clock
 
+import org.famlogic.core.session.Hardened
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -60,7 +61,7 @@ object NoClockBackend : ClockBackend {
     override suspend fun setStyle(groupId: String, style: ClockStyle) = error("no server")
 }
 
-class ApiClockBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : ClockBackend {
+class ApiClockBackend(baseUrl: String, client: Call.Factory = Hardened.client) : ClockBackend {
     private val api = SettingsApi(baseUrl, client)
     override suspend fun style(groupId: String) = guarded { ClockStyle.from(api.listMySettings(groupId).settings.firstOrNull { it.key == ClockFormat.KEY }?.value) }
     override suspend fun setStyle(groupId: String, style: ClockStyle) { guarded { api.setMySetting(groupId, ClockFormat.KEY, SetMySettingRequest(style.id)) } }

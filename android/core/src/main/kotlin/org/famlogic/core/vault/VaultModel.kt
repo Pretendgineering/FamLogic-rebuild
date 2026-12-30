@@ -1,5 +1,6 @@
 package org.famlogic.core.vault
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +35,7 @@ object NoVaultBackend : VaultBackend {
     override suspend fun resolve(groupId: String, reviewId: String) = error("no server")
 }
 
-class ApiVaultBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : VaultBackend {
+class ApiVaultBackend(baseUrl: String, client: Call.Factory = Hardened.client) : VaultBackend {
     private val api = VaultApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
     override suspend fun status(groupId: String) = guarded { api.getVault(groupId) }

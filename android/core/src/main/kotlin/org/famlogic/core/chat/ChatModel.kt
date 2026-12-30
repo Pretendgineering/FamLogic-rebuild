@@ -1,5 +1,6 @@
 package org.famlogic.core.chat
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -92,7 +93,7 @@ interface ChatBackend {
 
 object NoChatBackend : ChatBackend
 
-class ApiChatBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : ChatBackend {
+class ApiChatBackend(baseUrl: String, client: Call.Factory = Hardened.client) : ChatBackend {
     private val api = ChatApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
     private val files = org.famlogic.core.api.apis.FilesApi(baseUrl, client)

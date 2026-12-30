@@ -1,5 +1,6 @@
 package org.famlogic.app.widget
 
+import org.famlogic.core.session.Hardened
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -31,7 +32,7 @@ import org.famlogic.core.widgets.UpcomingWidget
 class UpcomingEventsWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val pending = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
+        CoroutineScope(Dispatchers.IO + Hardened.quiet).launch {
             try {
                 val body = read(context)
                 val prefs = WidgetPrefs(context)

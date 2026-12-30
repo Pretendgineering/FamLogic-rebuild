@@ -1,5 +1,6 @@
 package org.famlogic.core.home
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +33,7 @@ object NoManagedHomeBackend : ManagedHomeBackend {
     override suspend fun save(groupId: String, membershipId: String, surface: Surface, mode: UiMode, baseVersion: Long, grid: HomeGrid, locked: Boolean): Long = error("no server")
 }
 
-class ApiManagedHomeBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : ManagedHomeBackend {
+class ApiManagedHomeBackend(baseUrl: String, client: Call.Factory = Hardened.client) : ManagedHomeBackend {
     private val api = HomeApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
 

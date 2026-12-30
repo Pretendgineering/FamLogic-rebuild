@@ -1,5 +1,6 @@
 package org.famlogic.core.maintenance
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -153,7 +154,7 @@ object NoMaintenanceBackend : MaintenanceBackend {
     override suspend fun addRule(groupId: String, assetId: String, request: CreateMaintenanceRuleRequest) = error("no server")
 }
 
-class ApiMaintenanceBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : MaintenanceBackend {
+class ApiMaintenanceBackend(baseUrl: String, client: Call.Factory = Hardened.client) : MaintenanceBackend {
     private val api = MaintenanceApi(baseUrl, client)
     override suspend fun due(groupId: String) = guarded { api.listMaintenanceDue(groupId).items }
     override suspend fun renewals(groupId: String, assetId: String) = guarded { api.listMaintenanceRenewals(groupId, assetId).renewals }

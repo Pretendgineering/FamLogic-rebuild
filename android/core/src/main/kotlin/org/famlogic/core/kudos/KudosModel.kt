@@ -1,5 +1,6 @@
 package org.famlogic.core.kudos
 
+import org.famlogic.core.session.Hardened
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +28,7 @@ interface KudosBackend {
 
 object NoKudosBackend : KudosBackend
 
-class ApiKudosBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : KudosBackend {
+class ApiKudosBackend(baseUrl: String, client: Call.Factory = Hardened.client) : KudosBackend {
     private val api = FeedApi(baseUrl, client)
     override suspend fun mine(groupId: String) = guarded { api.listKudos(groupId).kudos }
     override suspend fun waiting(groupId: String) = guarded { api.listKudosWaiting(groupId).kudos }
