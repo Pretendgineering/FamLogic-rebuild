@@ -7006,6 +7006,9 @@ type CameraAlertPrefs struct {
 // CameraDisplayList defines model for CameraDisplayList.
 type CameraDisplayList struct {
 	DisplayIds []string `json:"displayIds"`
+
+	// PopupDisplayIds The screens that may pop this camera up.
+	PopupDisplayIds *[]string `json:"popupDisplayIds,omitempty"`
 }
 
 // CameraFrigate defines model for CameraFrigate.
@@ -7027,6 +7030,11 @@ type CameraFrigateStatus string
 // CameraList defines model for CameraList.
 type CameraList struct {
 	Cameras []Camera `json:"cameras"`
+}
+
+// CameraPopupRequest defines model for CameraPopupRequest.
+type CameraPopupRequest struct {
+	On bool `json:"on"`
 }
 
 // CameraViewer defines model for CameraViewer.
@@ -14117,6 +14125,23 @@ type ScreenCamera struct {
 	Name string `json:"name"`
 }
 
+// ScreenCameraEvent defines model for ScreenCameraEvent.
+type ScreenCameraEvent struct {
+	At         time.Time `json:"at"`
+	CameraId   string    `json:"cameraId"`
+	CameraName string    `json:"cameraName"`
+	Id         int64     `json:"id"`
+
+	// Label The kind of object: person, doorbell, car and so on.
+	Label string `json:"label"`
+}
+
+// ScreenCameraEvents defines model for ScreenCameraEvents.
+type ScreenCameraEvents struct {
+	Cursor int64               `json:"cursor"`
+	Events []ScreenCameraEvent `json:"events"`
+}
+
 // ScreenCameraList defines model for ScreenCameraList.
 type ScreenCameraList struct {
 	Cameras []ScreenCamera `json:"cameras"`
@@ -15484,6 +15509,11 @@ type GetDisplayCalendarParams struct {
 	To   time.Time `form:"to" json:"to"`
 }
 
+// GetDisplayCameraEventsParams defines parameters for GetDisplayCameraEvents.
+type GetDisplayCameraEventsParams struct {
+	After *int64 `form:"after,omitempty" json:"after,omitempty"`
+}
+
 // GetScreenIdentityParams defines parameters for GetScreenIdentity.
 type GetScreenIdentityParams struct {
 	// Active True when the person just touched the screen; only then does it stay identified longer.
@@ -16060,6 +16090,9 @@ type SetCameraAlertsJSONRequestBody = CameraAlertPrefs
 
 // SetFrigateJSONRequestBody defines body for SetFrigate for application/json ContentType.
 type SetFrigateJSONRequestBody = SetFrigateRequest
+
+// SetCameraDisplayPopupJSONRequestBody defines body for SetCameraDisplayPopup for application/json ContentType.
+type SetCameraDisplayPopupJSONRequestBody = CameraPopupRequest
 
 // MatchFrigateCameraJSONRequestBody defines body for MatchFrigateCamera for application/json ContentType.
 type MatchFrigateCameraJSONRequestBody = MatchFrigateRequest

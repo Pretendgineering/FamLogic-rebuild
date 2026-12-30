@@ -20,6 +20,7 @@
   import MaintenanceDue from '../home/tiles/MaintenanceDue.svelte';
   import PictureFrame from './PictureFrame.svelte';
   import CameraTile from './CameraTile.svelte';
+  import CameraPopup from './CameraPopup.svelte';
   import catalogFile from '../home/catalog.gen.json';
 
   // A shared screen: TV, wall tablet or counter display. It signs in as itself,
@@ -335,6 +336,7 @@
           {#if announcements.length > 1}<small>{(announceAt % announcements.length) + 1} of {announcements.length}</small>{/if}
         </aside>
       {/if}
+      <CameraPopup {api} suppressed={night || quiet} />
       {#if profile.pages.length > 1}
         <p class="where">{page.name}{paused ? ', paused' : ''}</p>
       {/if}

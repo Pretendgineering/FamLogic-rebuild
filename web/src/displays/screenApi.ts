@@ -42,6 +42,14 @@ export class ScreenApi extends Api {
     if (!res.ok) throw new ApiError('Could not read the camera.', res.status);
     return res.blob();
   }
+  // Camera events an admin let pop up on this one screen. No point starts from now; 0 is a real point.
+  displayCameraEvents = (after?: number) => this.call<{ cursor: number; events: { id: number; cameraId: string; cameraName: string; label: string; at: string }[] }>('GET', `/v1/display/camera-events${after === undefined ? '' : `?after=${after}`}`);
+  async cameraEventPicture(cameraId: string): Promise<Blob> {
+    const t = this.token();
+    const res = await this.fetcher(`/v1/display/camera-events/${encodeURIComponent(cameraId)}/snapshot`, { headers: t ? { Authorization: `Bearer ${t}` } : {}, cache: 'no-store' });
+    if (!res.ok) throw new ApiError('Could not read the camera.', res.status);
+    return res.blob();
+  }
   // The Timeline the screen's own profile names for its day bar; not found when there is none.
   displayTimeline = () => this.call<Timeline>('GET', '/v1/display/timeline');
   // Urgent or required-reading notices on shared boards. Seeing one here never acknowledges it.

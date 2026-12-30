@@ -235,6 +235,25 @@ func TestDisplaysAPI(t *testing.T) {
 			t.Fatalf("%s: %d want %d", id, rec.Code, want)
 		}
 	}
+	// Camera pop-ups: a point to start from, then only what the screen was allowed; the picture is a second ask.
+	if rec := do(mux, "GET", "/v1/display/camera-events", *cl.Token, nil); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"cursor":7`) || !strings.Contains(rec.Body.String(), `"events":[]`) {
+		t.Fatalf("no point means none: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := do(mux, "GET", "/v1/display/camera-events?after=0", *cl.Token, nil); rec.Code != 200 || !strings.Contains(rec.Body.String(), "Front door") || !strings.Contains(rec.Body.String(), `"label":"person"`) || strings.Contains(rec.Body.String(), "http") {
+		t.Fatalf("an event: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := do(mux, "GET", "/v1/display/camera-events?after=-3", *cl.Token, nil); rec.Code != 400 {
+		t.Fatalf("a bad point: %d", rec.Code)
+	}
+	if rec := do(mux, "GET", "/v1/display/camera-events/cam_1/snapshot", *cl.Token, nil); rec.Code != 200 || rec.Body.String() != "JPEGBYTES" || rec.Header().Get("Cache-Control") != "private, no-store" {
+		t.Fatalf("the pop-up picture: %d %v", rec.Code, rec.Header())
+	}
+	if rec := do(mux, "GET", "/v1/display/camera-events/cam_other/snapshot", *cl.Token, nil); rec.Code != 404 {
+		t.Fatalf("a camera not allowed to pop up: %d", rec.Code)
+	}
+	if rec := do(mux, "GET", "/v1/display/camera-events", jt.Token, nil); rec.Code != 401 {
+		t.Fatalf("an account token is no screen: %d", rec.Code)
+	}
 	if rec := do(mux, "GET", "/v1/display/cameras", jt.Token, nil); rec.Code != 401 {
 		t.Fatalf("an account token is no screen: %d", rec.Code)
 	}
@@ -369,6 +388,20 @@ func (f fakeScreenCameras) ScreenCameras(_ context.Context, _, displayID string)
 		return []cameras.ScreenCamera{}, nil
 	}
 	return []cameras.ScreenCamera{{ID: "cam_1", Name: "Front door"}}, nil
+}
+
+func (f fakeScreenCameras) ScreenEvents(_ context.Context, _, displayID string, after int64) ([]cameras.ScreenEvent, int64, error) {
+	if after < 0 || displayID != f.screen {
+		return []cameras.ScreenEvent{}, 7, nil
+	}
+	return []cameras.ScreenEvent{{ID: 8, CameraID: "cam_1", CameraName: "Front door", Label: "person", At: "2026-12-30T10:00:00Z"}}, 8, nil
+}
+
+func (f fakeScreenCameras) PopupSnapshot(_ context.Context, _, displayID, cameraID string) (cameras.Snapshot, error) {
+	if displayID != f.screen || cameraID != "cam_1" {
+		return cameras.Snapshot{}, cameras.ErrNotFound
+	}
+	return cameras.Snapshot{ContentType: "image/jpeg", Data: []byte("JPEGBYTES")}, nil
 }
 
 func (f fakeScreenCameras) ScreenSnapshot(_ context.Context, _, displayID, cameraID string) (cameras.Snapshot, error) {
