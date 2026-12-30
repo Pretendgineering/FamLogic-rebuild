@@ -58,7 +58,7 @@ fun ProfilesCard(model: ProfilesModel, today: () -> LocalDate = { LocalDate.now(
             else -> {
                 for (p in s.people) Row(p, s.photos, model)
                 if (s.pets.isNotEmpty()) {
-                    FamText("Pets", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                    FamText("Pets", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
                     for (p in s.pets) Row(p, s.photos, model)
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
@@ -139,7 +139,7 @@ private fun Detail(p: Profile, sections: List<ProfileSection>, s: ProfilesState,
 private fun PetCare(p: Profile, s: ProfilesState, model: ProfilesModel, vet: org.famlogic.core.vet.VetVisitModel? = null) {
     val c = Fam.colors
     val visit = vet?.state?.collectAsState()?.value
-    FamText("Care", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText("Care", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     if (p.memorial) {
         FamText("This is a memorial profile. Care has stopped and the history is kept.", style = FamTextStyle.Hint, color = c.muted)
     } else if (vet != null && visit?.open == true) {

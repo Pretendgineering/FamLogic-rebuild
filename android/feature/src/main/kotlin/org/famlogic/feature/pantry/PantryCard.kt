@@ -67,7 +67,7 @@ fun PantryCard(model: PantryModel, stores: org.famlogic.core.stores.StoresModel?
                 FamText("What happened", weight = FontWeight.SemiBold)
                 for ((r, label) in PantryWords.reasons) FamChoice(label, f.reason == r, { model.edit(f.copy(reason = r)) })
                 FamField("How much", f.change, { model.edit(f.copy(change = it)) }, keyboardType = KeyboardType.Decimal)
-                FamText("Batches and dates", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                FamText("Batches and dates", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
                 for (l in s.lots.filter { it.itemId == f.item.id }) {
                     FamText(PantryWords.batchLine(l))
                     Closings(model, l, s.busy)
@@ -101,7 +101,7 @@ fun PantryCard(model: PantryModel, stores: org.famlogic.core.stores.StoresModel?
                 FamText(PantryWords.REMIND_NOTE, style = FamTextStyle.Hint, color = c.muted)
                 val soon = PantryWords.dueSoon(s.lots)
                 if (soon.isNotEmpty()) {
-                    FamText("Use soon", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                    FamText("Use soon", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
                     for (l in soon) {
                         FamText(l.name, weight = FontWeight.SemiBold)
                         FamText(PantryWords.soonLine(l), style = FamTextStyle.Hint, color = c.muted)

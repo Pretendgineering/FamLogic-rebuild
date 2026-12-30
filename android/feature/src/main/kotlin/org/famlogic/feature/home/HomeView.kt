@@ -342,7 +342,7 @@ private fun PageRulesCard(state: HomeState.Ready, editor: HomeEditor) {
         for ((id, label) in PageRulesLogic.MODES) FamChoice(label, now.mode == id, { editor.setRules(now.copy(mode = id)) })
         fun edit(i: Int, f: (PageRule) -> PageRule) = editor.setRules(now.copy(rules = now.rules.mapIndexed { j, r -> if (j == i) f(r) else r }))
         for ((i, r) in now.rules.withIndex()) {
-            FamText("Rule ${i + 1}", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            FamText("Rule ${i + 1}", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             FamText("Open", style = FamTextStyle.Hint, color = Fam.colors.muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
                 for (p in 0 until maxOf(total, r.page + 1)) FamButton(state.grid.pageLabel(p), { edit(i) { it.copy(page = p) } }, kind = if (r.page == p) ButtonKind.Primary else ButtonKind.Secondary, modifier = Modifier.semantics { contentDescription = "Rule ${i + 1} opens ${state.grid.pageLabel(p)}" + if (r.page == p) ", chosen" else "" })

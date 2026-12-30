@@ -84,7 +84,7 @@ private fun Week(model: MealsModel, s: MealsState) {
     }
     FamText("${MealWords.dayLabel(s.days.first())} to ${MealWords.dayLabel(s.days.last())}", weight = FontWeight.Bold)
     for (day in s.days) {
-        FamText(MealWords.dayLabel(day), weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText(MealWords.dayLabel(day), style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         for (slot in s.slots) {
             val key = "$day|$slot"
             val hot = over == key
@@ -110,7 +110,7 @@ private fun Week(model: MealsModel, s: MealsState) {
             }
         }
     }
-    FamText("Shopping preview for the week", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText("Shopping preview for the week", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     if (s.shopping.isEmpty()) FamText("Nothing to buy yet. Plan a meal with a recipe to see what it needs.", color = c.muted)
     for (l in s.shopping) FamText(MealWords.shoppingLine(l))
 }

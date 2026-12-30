@@ -53,7 +53,7 @@ fun StarsPanel(model: RewardsModel) {
             return@Column
         }
         FamText("${book.balance} ${if (book.balance == 1) "star" else "stars"} to spend", style = FamTextStyle.Title)
-        FamText("Rewards", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Rewards", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         if (book.items.isEmpty()) {
             FamText(if (book.powers.manage) "No rewards yet. Add one for the family to work towards." else "No rewards yet. A grown-up can add some.", color = c.muted)
         }
@@ -63,11 +63,11 @@ fun StarsPanel(model: RewardsModel) {
             if (book.powers.adjust) FamButton("Change someone's stars", model::startAdjust, kind = ButtonKind.Secondary)
         }
         if (book.requests.isNotEmpty()) {
-            FamText(if (book.powers.approve) "Requests" else "My requests", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            FamText(if (book.powers.approve) "Requests" else "My requests", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             for (r in book.requests) RequestRow(r, s, model)
         }
         if (book.powers.manage || (book.habitSettings.enabled && book.habits.isNotEmpty())) {
-            FamText("Habits", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            FamText("Habits", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             if (book.powers.manage) {
                 Row(Modifier.clickable { model.useHabits(!book.habitSettings.enabled) }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     FamSwitch(book.habitSettings.enabled, model::useHabits, label = "Use habits")
@@ -90,7 +90,7 @@ fun StarsPanel(model: RewardsModel) {
                 if (book.powers.manage) FamButton("Add a habit", model::startAddHabit)
             }
         }
-        FamText("History", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("History", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         if (book.entries.isEmpty()) FamText("Nothing yet. Stars from finished chores show up here.", color = c.muted)
         for (e in s.shownEntries) {
             FamText(StarLabels.entryTitle(e))

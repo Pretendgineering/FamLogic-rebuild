@@ -32,7 +32,7 @@ fun VaccinesBlock(model: VaccinesModel, groupId: String?, p: Profile) {
     LaunchedEffect(p.id, groupId) { if (groupId != null) model.open(groupId, p.id) }
     val s by model.state.collectAsState()
     val c = Fam.colors
-    FamText("Vaccinations", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText("Vaccinations", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     FamText("Kept sealed. The people who can read these are reminded two weeks before a dose is due, and again if it is overdue.", style = FamTextStyle.Hint, color = c.muted)
     if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
     val e = s.editing

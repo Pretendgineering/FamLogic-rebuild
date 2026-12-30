@@ -32,7 +32,7 @@ fun JourneysCard(model: JourneysModel, places: List<Place>) {
     val s by model.state.collectAsState()
     val c = Fam.colors
     Column(verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
-        FamText("Journeys", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Journeys", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
         if (s.note.isNotEmpty()) FamBanner(BannerKind.Info, s.note)
 

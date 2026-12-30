@@ -63,12 +63,12 @@ fun StoresCard(model: StoresModel, onClose: () -> Unit) {
         }
         val store = s.store
         if (store != null) {
-            FamText("Aisles in walking order", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            FamText("Aisles in walking order", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             if (store.aisles.isEmpty()) FamText("No aisles yet. Add the first one below.", style = FamTextStyle.Hint, color = c.muted)
             else AisleList(model, store.aisles, s.busy)
             FamField("New aisle", s.aisleName, { model.edit(aisleName = it.take(40)) })
             FamButton("Add the aisle", model::addAisle, kind = ButtonKind.Secondary, enabled = s.aisleName.isNotBlank() && !s.busy)
-            FamText("Where things are", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            FamText("Where things are", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             if (store.items.isEmpty()) FamText(StoreWords.NO_ITEMS, style = FamTextStyle.Hint, color = c.muted)
             for (k in store.items) {
                 FamText("${k.name}: ${k.aisle}")

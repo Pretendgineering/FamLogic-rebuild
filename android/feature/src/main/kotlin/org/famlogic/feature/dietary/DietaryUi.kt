@@ -35,7 +35,7 @@ fun FoodBlock(model: DietaryModel, groupId: String?, p: Profile) {
     val s by model.food.collectAsState()
     if (!s.visible || p.species.isNotEmpty()) return
     val c = Fam.colors
-    FamText("Food", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText("Food", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     FamText("Shared with the people who plan meals. It says what to avoid, never why.", style = FamTextStyle.Hint, color = c.muted)
     if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
     if (s.tags.isEmpty()) FamText("Nothing recorded.", style = FamTextStyle.Hint, color = c.muted)

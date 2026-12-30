@@ -44,7 +44,7 @@ fun PollsBlock(model: PollsModel, names: Map<String, String> = emptyMap()) {
     Column(verticalArrangement = Arrangement.spacedBy(Fam.space(3))) {
         for (p in s.polls) {
             FamCard(title = null) {
-                FamText(p.question, weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                FamText(p.question, style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
                 FamText(PollWords.whenText(p) + if (p.multiple) " · Choose as many as you like" else "", style = FamTextStyle.Hint, color = c.muted)
                 for (o in p.options) {
                     val mine = o.id in p.myChoices

@@ -154,7 +154,7 @@ private fun ContactEditor(e: ContactEditing, s: ContactsState, model: ContactsMo
         FamField("Name", f.name, { model.edit(f.copy(name = it.take(100))) })
         FamField("Organisation", f.organization, { model.edit(f.copy(organization = it.take(100))) })
         FamField("What they are to us (vet, plumber, neighbour)", f.relationship, { model.edit(f.copy(relationship = it.take(60))) })
-        FamText("Ways to reach them", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Ways to reach them", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         f.rows.forEachIndexed { i, r ->
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
                 for ((k, label) in kindLabels) FamButton(label, { model.edit(f.copy(rows = f.rows.toMutableList().also { l -> l[i] = r.copy(kind = k) })) }, kind = if (r.kind == k) ButtonKind.Primary else ButtonKind.Secondary)
@@ -166,7 +166,7 @@ private fun ContactEditor(e: ContactEditing, s: ContactsState, model: ContactsMo
         FamButton("Add another", { model.edit(f.copy(rows = f.rows + DetailRow())) }, kind = ButtonKind.Secondary)
         Tick("Emergency contact", f.emergency) { model.edit(f.copy(emergency = it)) }
         if (s.cards.isNotEmpty()) {
-            FamText("Looks after", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            FamText("Looks after", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             for (p in s.cards) Tick(p.preferredName.ifEmpty { p.name }, p.id in f.links) { model.toggleLink(p.id) }
         }
         Tick("Share with everyone in the group", f.shared) { model.edit(f.copy(shared = it)) }

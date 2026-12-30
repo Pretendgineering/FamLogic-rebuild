@@ -37,7 +37,7 @@ fun SafeJourneyBlock(model: SafeJourneyModel, others: List<Member>, location: or
     val s by model.state.collectAsState()
     val c = Fam.colors
     Column(verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
-        FamText("Safe Journey", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Safe Journey", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         FamText(SafeJourneyWords.ABOUT, style = FamTextStyle.Hint, color = c.muted)
         if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
         if (s.note.isNotEmpty()) FamBanner(BannerKind.Info, s.note)

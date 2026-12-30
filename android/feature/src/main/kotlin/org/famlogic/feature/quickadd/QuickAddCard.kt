@@ -32,7 +32,7 @@ fun QuickAddCard(model: QuickAddModel, onClose: () -> Unit) {
     val s by model.state.collectAsState()
     val c = Fam.colors
     Column(verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
-        FamText("Quick add", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Quick add", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         if (s.note.isNotEmpty()) FamBanner(BannerKind.Info, s.note)
         if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
         FamField("Say it in your own words", s.text, model::text, placeholder = "Dentist Friday at 3pm")

@@ -35,7 +35,7 @@ fun DayProfilesCard(model: DayProfilesModel) {
     val c = Fam.colors
     val kinds = s.kinds
     Column(verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
-        FamText("Day profiles", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Day profiles", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
         FamText(DayWords.INTRO, style = FamTextStyle.Hint, color = c.muted)
         if (kinds == null) return@Column
@@ -60,7 +60,7 @@ fun DayProfilesCard(model: DayProfilesModel) {
         }
         if (kinds.profiles.isEmpty()) { Away(model, kinds.canAssign, kinds.me); return@Column }
 
-        FamText("Days", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Days", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         if (kinds.canAssign) {
             FamText("For", style = FamTextStyle.Hint, color = c.muted)
             FamChoice("Me", s.who == kinds.me, { model.choosePerson(kinds.me) })
@@ -116,7 +116,7 @@ fun DayProfilesCard(model: DayProfilesModel) {
 private fun Away(model: DayProfilesModel, canSet: Boolean, me: String) {
     val s by model.state.collectAsState()
     val c = Fam.colors
-    FamText("Away", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText("Away", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     FamText(DayWords.AWAY, style = FamTextStyle.Hint, color = c.muted)
     if (s.loaded && s.absences.isEmpty()) FamText("Nobody is away now or coming up.", style = FamTextStyle.Hint, color = c.muted)
     for (a in s.absences) {
@@ -157,7 +157,7 @@ private fun Changes(model: DayProfilesModel) {
     val c = Fam.colors
     val kinds = s.kinds ?: return
     if (s.schedules.isEmpty() && s.timelines.isEmpty()) return
-    FamText("What a kind of day changes", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText("What a kind of day changes", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     FamText(DayWords.CHANGES, style = FamTextStyle.Hint, color = c.muted)
     if (s.note.isNotEmpty()) FamBanner(BannerKind.Info, s.note)
     for (sc in s.schedules) {
@@ -201,7 +201,7 @@ private fun School(model: DayProfilesModel) {
     val people = s.members.filter { !it.suspended }
     val who = s.schoolWho.ifEmpty { people.firstOrNull()?.membershipId.orEmpty() }
     val kind = s.schoolKind.ifEmpty { kinds.profiles.firstOrNull()?.id.orEmpty() }
-    FamText("School calendar", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText("School calendar", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     FamText("Choose a school calendar file (.ics). Every all-day event in it, such as a holiday or a training day, sets the kind of day you pick for that child. Their weekly rules stay as they are. Importing again replaces the last import for that child and nothing else.", style = FamTextStyle.Hint, color = c.muted)
     FamText("Child", style = FamTextStyle.Hint, color = c.muted)
     org.famlogic.core.ui.FamChoiceRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {

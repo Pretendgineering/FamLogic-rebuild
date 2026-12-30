@@ -45,7 +45,7 @@ fun CamerasCard(model: CamerasModel, isGroupAdmin: Boolean) {
     val c = Fam.colors
     DisposableEffect(model) { onDispose { model.close() } }
     Column(verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
-        FamText("Cameras", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        FamText("Cameras", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
         if (!s.loaded) { FamSkeleton(lines = 3); return@Column }
         val v = s.viewing
@@ -84,7 +84,7 @@ fun CamerasCard(model: CamerasModel, isGroupAdmin: Boolean) {
         val fr = s.frigate
         if (isGroupAdmin && s.cameras.isNotEmpty() && fr != null) FrigateSection(model, s, fr)
         if (isGroupAdmin) {
-            FamText("Add a camera", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            FamText("Add a camera", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             FamText("Give the address that answers with one picture. The server admin must have listed its address first. The password stays on the server.", style = FamTextStyle.Hint, color = c.muted)
             val f = s.form
             FamField("Name", f.name, { model.editForm(f.copy(name = it.take(60))) })
@@ -100,7 +100,7 @@ fun CamerasCard(model: CamerasModel, isGroupAdmin: Boolean) {
 @Composable
 private fun MyAlerts(model: CamerasModel, prefs: org.famlogic.core.api.models.CameraAlertPrefs, error: String) {
     val c = Fam.colors
-    FamText("My alerts", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText("My alerts", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     FamText(CameraWords.ALERTS_ABOUT, style = FamTextStyle.Hint, color = c.muted)
     if (error.isNotEmpty()) FamBanner(BannerKind.Error, error)
     org.famlogic.core.ui.FamCheckLine(prefs.enabled, { model.setAlerts(it, prefs.labels) }, "Alert me when a camera sees something", text = "Alert me when a camera sees something")
@@ -117,7 +117,7 @@ private fun MyAlerts(model: CamerasModel, prefs: org.famlogic.core.api.models.Ca
 @Composable
 private fun FrigateSection(model: CamerasModel, s: org.famlogic.core.cameras.CamerasState, fr: org.famlogic.core.api.models.CameraFrigate) {
     val c = Fam.colors
-    FamText("Camera alerts from Frigate", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    FamText("Camera alerts from Frigate", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     if (s.frigateError.isNotEmpty()) FamBanner(BannerKind.Error, s.frigateError)
     if (fr.connected) {
         FamText(CameraWords.frigateConnected(fr.host.orEmpty()), style = FamTextStyle.Hint, color = c.muted)
