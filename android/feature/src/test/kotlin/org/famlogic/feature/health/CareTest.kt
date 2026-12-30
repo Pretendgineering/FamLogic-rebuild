@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.ZoneOffset
@@ -71,7 +72,7 @@ class CareTest {
         m.open("g1", "me")
         rule.setContent { FamTheme(UiPrefs()) { Column(Modifier.padding(16.dp)) { HealthCard(m) } } }
         rule.waitForIdle()
-        rule.onNodeWithText("Who can read").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Who can read").performScrollTo().performClick(); rule.waitForIdle()
         return m
     }
 

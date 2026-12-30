@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.io.File
@@ -72,7 +73,7 @@ class ForecastTest {
     @Test fun theForecastSetsWhatFallsDueAgainstWhatIsHeldAndSaysWhenShort() {
         val s = suite()
         rule.setContent { FamTheme(UiPrefs()) { LedgerCard(s) } }
-        rule.onNodeWithText("Forecast").performClick()
+        rule.onNodeWithText("Forecast").performScrollTo().performClick()
         rule.onNodeWithText("1,269.99 USD due").assertExists()
         rule.onNodeWithText("60.00 USD of that is an estimate.").assertExists()
         rule.onNodeWithText("1,000.00 USD on hand in cash accounts, 269.99 USD short after.").assertExists()
@@ -86,7 +87,7 @@ class ForecastTest {
         val f = FakeForecast()
         val s = suite(f)
         rule.setContent { FamTheme(UiPrefs()) { LedgerCard(s) } }
-        rule.onNodeWithText("Forecast").performClick()
+        rule.onNodeWithText("Forecast").performScrollTo().performClick()
         rule.onNodeWithText("90 days").performClick()
         rule.onNodeWithText("Each week").performClick()
         assertEquals("forecast 90 month", f.log.last { it.endsWith("month") })
@@ -97,7 +98,7 @@ class ForecastTest {
         val f = FakeForecast()
         val s = suite(f)
         rule.setContent { FamTheme(UiPrefs()) { LedgerCard(s) } }
-        rule.onNodeWithText("Forecast").performClick()
+        rule.onNodeWithText("Forecast").performScrollTo().performClick()
         rule.onNodeWithText("Jules pay, 2,500.00 USD").assertExists()
         rule.onNodeWithText("Add pay you expect").performClick()
         rule.onNodeWithContentDescription("Name").performTextReplacement("Cedar pay")
@@ -124,7 +125,7 @@ class ForecastTest {
     @Test fun nothingDueAndARefusedFamilyForecastSayPlainly() {
         val s = suite(FakeForecast(empty = true))
         rule.setContent { FamTheme(UiPrefs()) { LedgerCard(s) } }
-        rule.onNodeWithText("Forecast").performClick()
+        rule.onNodeWithText("Forecast").performScrollTo().performClick()
         rule.onNodeWithText("Nothing is due in this time. Add bills or subscriptions to see what is coming.").assertExists()
         rule.onNodeWithText("The family's").performClick()
         rule.onNodeWithText("The family's forecast is not available to you. A Group Admin can change who sees it.").assertExists()
