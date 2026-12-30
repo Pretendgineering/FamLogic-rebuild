@@ -108,7 +108,7 @@ fun PantryCard(model: PantryModel, stores: org.famlogic.core.stores.StoresModel?
                         Closings(model, l, s.busy)
                     }
                 }
-                if (s.items.isEmpty()) FamText("No stock yet", color = c.muted)
+                if (s.items.isEmpty()) FamText("No stock yet.", color = c.muted)
                 for (i in s.items) FamChoice(i.name, selected = false, onSelect = { model.show(i) }, hint = PantryWords.onHand(i) + (if (!i.location.isNullOrEmpty()) ", ${i.location}" else ""))
             }
         }

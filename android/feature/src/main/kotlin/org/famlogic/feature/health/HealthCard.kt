@@ -42,10 +42,8 @@ import org.famlogic.core.ui.FamTextStyle
 fun HealthCard(model: HealthModel) {
     var tab by rememberSaveable { mutableStateOf("log") }
     Column(verticalArrangement = Arrangement.spacedBy(Fam.space(3))) {
-        // Seven parts do not fit one row on a phone without cutting their names, so they sit in three short rows.
-        for (row in listOf(listOf("log" to "Log", "trends" to "Trends", "medicines" to "Medicines"), listOf("conditions" to "Conditions", "visits" to "Visit notes"), listOf("illness" to "Illness", "care" to "Who can read"))) {
-            FamTabs(row.map { NavItem(it.first, it.second, emptyList()) }, tab, { tab = it })
-        }
+        // Seven parts: the tab track scrolls sideways with every name whole.
+        FamTabs(listOf("log" to "Log", "trends" to "Trends", "medicines" to "Medicines", "conditions" to "Conditions", "visits" to "Visit notes", "illness" to "Illness", "care" to "Who can read").map { NavItem(it.first, it.second, emptyList()) }, tab, { tab = it })
         when (tab) {
             "trends" -> TrendsTab(model)
             "medicines" -> MedicinesTab(model.medicines)
@@ -71,7 +69,7 @@ private fun LogTab(model: HealthModel) {
             FamText("Show", weight = FontWeight.SemiBold)
             FamChoiceRow { for (f in EntryFilter.entries) FamChoice(f.label, s.filter == f, { model.filter(f) }) }
             if (!s.loaded) FamSkeleton(lines = 3)
-            else if (s.shown.isEmpty()) FamText("No entries yet.", style = FamTextStyle.Hint, color = c.muted)
+            else if (s.shown.isEmpty()) FamText("No entries yet. Add a measurement, a glass of water or a night of sleep.", style = FamTextStyle.Hint, color = c.muted)
             for (e in s.shown) Entry(model, s, e)
         }
         if (s.form != null) EntryForm(model, s)

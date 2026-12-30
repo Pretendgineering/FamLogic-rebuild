@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.io.File
@@ -151,7 +152,7 @@ class BudgetsGoalsTest {
     @Test fun goalsShowProgressAndAnExactMonthlyPlan() {
         val r = rig()
         rule.setContent { FamTheme(UiPrefs()) { LedgerCard(r.suite) } }
-        rule.onNodeWithText("Goals").performClick()
+        rule.onNodeWithText("Goals").performScrollTo().performClick()
         rule.onNodeWithText("Lake trip").assertExists()
         rule.onNodeWithText("Saved 300.00 USD of 1,200.00 USD, 25%").assertExists()
         rule.onNodeWithText("By 2027-03-31").assertExists()
@@ -162,7 +163,7 @@ class BudgetsGoalsTest {
     @Test fun addingAGoalAndPuttingMoneyByAreReadExactly() {
         val r = rig()
         rule.setContent { FamTheme(UiPrefs()) { LedgerCard(r.suite) } }
-        rule.onNodeWithText("Goals").performClick()
+        rule.onNodeWithText("Goals").performScrollTo().performClick()
         rule.onNodeWithText("Add a goal").performClick()
         rule.onNodeWithContentDescription("Goal name").performTextReplacement("New bikes")
         rule.onNodeWithContentDescription("Target in USD").performTextReplacement("899.99")
@@ -185,7 +186,7 @@ class BudgetsGoalsTest {
     @Test fun aGoalCanBeDeleted() {
         val r = rig()
         rule.setContent { FamTheme(UiPrefs()) { LedgerCard(r.suite) } }
-        rule.onNodeWithText("Goals").performClick()
+        rule.onNodeWithText("Goals").performScrollTo().performClick()
         rule.onNodeWithText("Delete Lake trip").performClick()
         assertEquals(listOf("delete g1"), r.g.log)
     }

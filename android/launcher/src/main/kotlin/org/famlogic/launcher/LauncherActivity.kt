@@ -145,6 +145,7 @@ class LauncherActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         installed = InstalledApps(this)
+        org.famlogic.launcher.updates.LauncherUpdateSetup.registerJob()
         dayWatch = DayWatch(this, vm.launcher) { installed.list() }
         setContent { LauncherRoot() }
     }
@@ -258,6 +259,10 @@ class LauncherActivity : ComponentActivity() {
             onHomeSettings = { runCatching { startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS)) }.onFailure { chooseHomeApp() } },
         )
         val tiles = LauncherTiles(vm.launcher, { prefs }, ::open, { apps = true })
+        // The server decides what is on offer, so the updater is built again when this device is pointed at another server.
+        val serverUrl = vm.settings.serverUrl
+        val appUpdates = remember(serverUrl) { org.famlogic.launcher.updates.LauncherUpdateSetup.forScreen(this) }
+        CompositionLocalProvider(org.famlogic.feature.updates.LocalAppUpdates provides appUpdates) {
         FamTheme(vm.settings.load()) {
             Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                 when {
@@ -301,6 +306,7 @@ class LauncherActivity : ComponentActivity() {
                     FamButton("Apps", { apps = true }, Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 88.dp), kind = ButtonKind.Primary)
                 }
             }
+        }
         }
     }
 }

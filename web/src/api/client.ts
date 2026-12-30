@@ -12,6 +12,7 @@ export type RecoveryKitStatus = components['schemas']['RecoveryKitStatus'];
 export type Elevation = components['schemas']['Elevation'];
 export type ServerStatus = components['schemas']['ServerStatus'];
 export type ServerHealth = components['schemas']['ServerHealth'];
+export type SupportReport = components['schemas']['SupportReport'];
 export type ExportRequest = components['schemas']['ExportRequest'];
 export type ExportPreview = components['schemas']['ExportPreview'];
 export type BackupDestination = components['schemas']['BackupDestination'];
@@ -362,6 +363,8 @@ export class Api {
   exportRecoveryKit = (passphrase: string) => this.call<{ file: string }>('POST', '/v1/recovery-kit', { passphrase });
   confirmRecoveryKit = (file: string, passphrase: string) => this.call<RecoveryKitStatus>('POST', '/v1/recovery-kit/confirm', { file, passphrase });
   serverHealth = () => this.call<ServerHealth>('GET', '/v1/server/health');
+  /** A redacted report the person reads, copies or saves. Nothing is sent or stored. */
+  supportReport = (words: string) => this.call<SupportReport>('POST', '/v1/support/report', words ? { words } : {});
   serverStatus = () => this.call<ServerStatus>('GET', '/v1/server/status');
   checkNewestBackup = () => this.call<ServerStatus>('POST', '/v1/server/backups/check');
   releaseOutbound = () => this.call<ServerStatus>('POST', '/v1/server/outbound/release');
@@ -409,6 +412,8 @@ export class Api {
   changeRide = (groupId: string, eventId: string, body: { leg: 'dropoff' | 'pickup'; action: 'offer' | 'ask' | 'swap' | 'accept' | 'decline' | 'step_down'; occurrence?: string; member?: string }) =>
     this.call<CalendarRide>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/rides`, body);
   eventProposals = (groupId: string, eventId: string) => this.call<components['schemas']['CalendarProposalList']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/proposals`);
+  eventAvailability = (groupId: string, eventId: string, from: string, to: string) =>
+    this.call<components['schemas']['CalendarAvailability']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/availability?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
   proposeEventTime = (groupId: string, eventId: string, body: components['schemas']['CreateCalendarProposalRequest']) =>
     this.call<components['schemas']['CalendarProposal']>('POST', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/proposals`, body);
   voteOnProposal = (groupId: string, proposalId: string, vote: 'yes' | 'no') =>

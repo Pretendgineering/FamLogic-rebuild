@@ -54,7 +54,7 @@ fun SubscriptionsPanel(model: SubscriptionsModel, ledger: LedgerModel, family: B
         else -> {
             val currencies = l.accounts.map { it.currency }.ifEmpty { l.currencies.map { it.code } }.distinct()
             if (currencies.isNotEmpty()) FamButton(if (family) "Add a subscription for the family" else "Add a subscription", { model.startAdd(currencies.first()) }, kind = ButtonKind.Secondary)
-            if (s.subscriptions.isEmpty()) FamText("No subscriptions yet", color = c.muted)
+            if (s.subscriptions.isEmpty()) FamText(if (family) "No family subscriptions yet." else "No subscriptions yet. Add one to keep an eye on what renews.", color = c.muted)
             if (s.totals.isNotEmpty()) {
                 FamText("What they cost", weight = FontWeight.SemiBold)
                 for (t in s.totals) {

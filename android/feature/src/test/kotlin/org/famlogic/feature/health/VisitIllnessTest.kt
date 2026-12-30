@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import java.time.Instant
@@ -68,7 +69,7 @@ class VisitIllnessTest {
     @Test fun visitNotesShowQuestionsAndAPersonalNoteCanBeChangedButACarersCanOnlyBeTakenBack() {
         val b = FakeNotes()
         show(b)
-        rule.onNodeWithText("Visit notes").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Visit notes").performScrollTo().performClick(); rule.waitForIdle()
         rule.onNodeWithText("Dentist").assertExists()
         rule.onNodeWithText("- Is the brace needed?").assertExists()
         rule.onNodeWithText("Bring the X-ray").assertExists()
@@ -83,7 +84,7 @@ class VisitIllnessTest {
     @Test fun aVisitNoteIsAddedAndTicked() {
         val b = FakeNotes()
         show(b)
-        rule.onNodeWithText("Visit notes").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Visit notes").performScrollTo().performClick(); rule.waitForIdle()
         rule.onNodeWithText("Add a visit note").performClick(); rule.waitForIdle()
         rule.onNodeWithContentDescription("What the visit is").performTextInput("Vaccine")
         rule.onNodeWithContentDescription("Question 1").performTextInput("Which one?")
@@ -96,7 +97,7 @@ class VisitIllnessTest {
     @Test fun anIllnessEpisodeShowsItsNotesAndIsAddedWithToday() {
         val b = FakeNotes()
         val m = show(b)
-        rule.onNodeWithText("Illness", substring = false).performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Illness", substring = false).performScrollTo().performClick(); rule.waitForIdle()
         rule.onNodeWithText("Chickenpox").assertExists()
         rule.onNodeWithText("2026-12-01, still going").assertExists()
         rule.onNodeWithText("2026-12-02: Spots on the back").assertExists()
