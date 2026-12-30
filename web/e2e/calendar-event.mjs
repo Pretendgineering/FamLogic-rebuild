@@ -31,7 +31,7 @@ const p2 = (n) => String(n).padStart(2, '0');
 const day = `${today.getFullYear()}-${p2(today.getMonth() + 1)}-${p2(today.getDate())}`;
 const baseEvent = { id: 'e1', revision: 3, uid: 'u1@famlogic', calendarId: 'cal1', title: 'Dentist', notes: '', location: '', start: `${day}T15:00:00`, end: `${day}T16:00:00`, zone: 'UTC', allDay: false, rule: '', exDates: [], rDates: [], overrides: {}, splitFrom: '', owner: 'm1', private: false, audience: { kind: 'everyone' }, reminders: [], category: 'Appointments' };
 
-async function start(viewport, repeating = false) {
+async function start(viewport, repeating = false, rights = null) {
   const event = repeating ? { ...baseEvent, rule: 'FREQ=WEEKLY' } : baseEvent;
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
@@ -43,6 +43,7 @@ async function start(viewport, repeating = false) {
     const m = route.request().method();
     const json = (b, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(b) });
     const body = () => route.request().postDataJSON();
+    if (rights && u.pathname.endsWith('/permissions')) return json({ entries: Object.entries(rights).map(([action, allowed]) => ({ area: 'calendar', action, allowed, source: 'preset' })) });
     if (u.pathname === '/v1/me') return json({ accountId: 'a', username: 'robin', deviceId: 'd' });
     if (u.pathname === '/v1/groups') return json({ groups: [{ groupId: 'g1', groupName: 'Cedar', membershipId: 'm1', displayName: 'Robin', isGroupAdmin: true, archived: false, suspended: false, deletionState: '' }] });
     if (u.pathname === '/v1/unread') return json({ counts: {} });
@@ -217,6 +218,20 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
     await page.getByRole('button', { name: 'Done' }).click();
     await page.waitForFunction(() => !document.body.innerText.includes('Add a checklist for'));
     await ctx.close();
+  }
+  // Someone who may add events only for themselves: the form offers only "Just me"; with no right to add at all there is no button.
+  {
+    const mine = await start(viewport, false, { create_shared: false, create_personal: true });
+    await mine.page.getByRole('button', { name: 'Add event' }).click();
+    const options = await mine.page.locator('label:has-text("Share with") option').allInnerTexts();
+    check(options.length === 1 && options[0] === 'Just me', `${label}: someone who may add only for themselves was offered ${JSON.stringify(options)}`);
+    check(await mine.page.locator('label:has-text("Share with") select').isDisabled(), `${label}: the share choice was open to someone who may add only for themselves`);
+    await mine.ctx.close();
+    const none = await start(viewport, false, { create_shared: false, create_personal: false });
+    await none.page.getByRole('heading', { name: 'Calendar' }).waitFor().catch(() => {});
+    await none.page.waitForTimeout(500);
+    check((await none.page.getByRole('button', { name: 'Add event' }).count()) === 0, `${label}: Add event was offered to someone who may add nothing`);
+    await none.ctx.close();
   }
 }
 
