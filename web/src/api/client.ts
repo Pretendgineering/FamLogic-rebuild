@@ -854,7 +854,7 @@ export class Api {
   rejectChoreTrade = (groupId: string, tradeId: string, reason: string) => this.call<ChoreTrade>('POST', `${this.chores(groupId)}/trades/${encodeURIComponent(tradeId)}/reject`, { reason });
   // Rewards and stars (S14).
   private rewards = (groupId: string) => `/v1/groups/${encodeURIComponent(groupId)}/rewards`;
-  permissions = (groupId: string, membershipId: string) => this.call<{ entries: PermissionEntry[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(membershipId)}/permissions`);
+  permissions = (groupId: string, membershipId: string) => this.call<{ entries: PermissionEntry[]; summary?: string[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(membershipId)}/permissions`);
   rewardCatalog = (groupId: string) => this.call<{ items: RewardItem[] }>('GET', `${this.rewards(groupId)}/catalog`);
   addReward = (groupId: string, body: { title: string; cost: number; approval?: 'required' | 'none' }) => this.call<RewardItem>('POST', `${this.rewards(groupId)}/catalog`, body);
   starGoal = (groupId: string) => this.call<StarGoal>('GET', `${this.rewards(groupId)}/goal`);

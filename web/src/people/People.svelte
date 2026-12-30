@@ -125,6 +125,24 @@
     }
   }
 
+  // "What can they do?": the plain sentences for one person, fetched when asked and kept until the list reloads.
+  let said = $state<Record<string, string[] | 'denied' | 'failed'>>({});
+  let asking = $state('');
+  async function whatCan(m: Member) {
+    if (asking === m.membershipId) {
+      asking = '';
+      return;
+    }
+    asking = m.membershipId;
+    if (said[m.membershipId]) return;
+    try {
+      const r = await api.permissions(group.groupId, m.membershipId);
+      said = { ...said, [m.membershipId]: r.summary ?? [] };
+    } catch (e) {
+      said = { ...said, [m.membershipId]: e instanceof ApiError && e.status === 403 ? 'denied' : 'failed' };
+    }
+  }
+
   onMount(load);
   $effect(() => {
     refresh;
@@ -160,6 +178,17 @@
                 {:else if m.suspended}<span class="tag">Suspended</span>{/if}
                 {#if m.isGroupAdmin}<span class="quiet">Group admins can invite people and set roles.</span>{/if}
                 {#if m.awayUntil}<span class="quiet">Away until {m.awayUntil}</span>{/if}
+                {#if !m.awaitingApproval}
+                  <button type="button" class="what" aria-expanded={asking === m.membershipId} onclick={() => whatCan(m)}>What can {m.displayName} do?</button>
+                  {#if asking === m.membershipId}
+                    {@const s = said[m.membershipId]}
+                    {#if s === 'denied'}<p class="quiet">Only a Group admin, or {m.displayName}, can see this.</p>
+                    {:else if s === 'failed'}<p class="quiet">Could not load this.</p>
+                    {:else if !s}<p class="quiet">Loading.</p>
+                    {:else if s.length === 0}<p class="quiet">Nothing is listed for {m.displayName}.</p>
+                    {:else}<ul class="can">{#each s as line (line)}<li>{line}</li>{/each}</ul>{/if}
+                  {/if}
+                {/if}
                 {#if canSet}
                   <label class="role">
                     <span>Role of {m.displayName}</span>
@@ -263,6 +292,8 @@
     border-radius: var(--r-badge);
     padding: 0 var(--s2);
   }
+  .what { align-self: start; background: none; border: 0; padding: var(--s1) 0; color: var(--c-accent); text-decoration: underline; cursor: pointer; font: inherit; min-height: 2.75rem; }
+  .can { margin: 0; padding-left: var(--s5); display: grid; gap: var(--s1); }
   .role {
     margin-left: auto;
     max-width: 100%;
