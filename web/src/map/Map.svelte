@@ -14,6 +14,7 @@
   import type { Pt } from './tiles';
   import History from './History.svelte';
   import Checkup from './Checkup.svelte';
+  import BatteryPlan from './BatteryPlan.svelte';
   import PrivacyZones from './PrivacyZones.svelte';
   import { batteryLine, parseCoord, placeLine, precisionWords, stateLine, whereLine } from './words';
 
@@ -273,6 +274,8 @@
     {/if}
     </div>
     </Card>
+
+    <BatteryPlan {api} {group} />
 
     <Card title="Places">
     <div class="stack">

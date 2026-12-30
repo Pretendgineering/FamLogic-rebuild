@@ -5225,6 +5225,8 @@ Acceptance example: on a holiday-rental TV, show today’s itinerary and next st
 
 **Wake by tap or schedule (added 13 December 2026, IDEA-240, v1.0 part).** A display wakes and selects the right page on a tap or on its schedule. It never identifies the person approaching. Waking by a camera-free motion sensor is after v1.0 ([§14](#later-ideas)).
 
+**Built in S24 task 29 (Proposed engineering choice):** on a shared screen that is in its night mode (dimmed, clock or off), a tap wakes it for two minutes, shows the page the schedule picks for that time (not a page someone had turned to by hand), then returns to night mode; at the end of the night span it wakes by itself, as before. A tap does not wake quiet time that a notice has set. Nothing reads who or what is near the screen: no camera, microphone or motion sensor, and nothing is sent anywhere, so there is no presence signal to keep; a motion sensor stays after v1.0 (§14).
+
 Acceptance examples: customize and duplicate the breakfast template for a weekend profile; show only permitted routines and events, keep the Timeline across rotations, and leave the original layout unchanged (IDEA-241). Send a preset announcement to two approved rooms, enforce quiet hours and display a visual alternative; show receipt separately from acknowledgment; a quick reply never opens a microphone or live channel automatically (IDEA-243).
 
 [Decision finder](#decisions)

@@ -52,3 +52,13 @@ export function schemeNow(a: Appearance | undefined, at: Date, zone?: string): '
   if (a.scheme !== 'day' || a.lightFrom === undefined || a.lightUntil === undefined) return '';
   return within(localParts(at, zone).minute, a.lightFrom, a.lightUntil) ? 'light' : 'dark';
 }
+
+/** How long a tap wakes a screen that is in its night mode (Proposed). It never says who tapped. */
+export const WAKE_MS = 2 * 60 * 1000;
+
+/** What a screen does at night right now: its night mode, or nothing while a tap has woken it. Quiet time is not woken by a tap. */
+export function nightNow(night: boolean, mode: string, quiet: boolean, wokenUntil: number, at: number): string {
+  if (quiet) return 'clock';
+  if (!night || at < wokenUntil) return '';
+  return mode;
+}
