@@ -1,5 +1,6 @@
 package org.famlogic.feature.calendar
 
+import org.famlogic.core.ui.famClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -281,7 +282,7 @@ fun ProposalsSection(model: org.famlogic.core.calendar.ProposalsModel) {
     }
     if (model.canEdit) {
         if (model.canChangeEvery) {
-            Row(Modifier.clickable { model.everyDate(!s.everyDate) }, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.famClickable { model.everyDate(!s.everyDate) }, verticalAlignment = Alignment.CenterVertically) {
                 org.famlogic.core.ui.FamSwitch(s.everyDate, model::everyDate, label = "Change the time of every date")
                 FamText("Change the time of every date")
             }

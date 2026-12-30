@@ -104,7 +104,7 @@ internal fun AppRow(entry: Entry, favourite: Boolean, onOpen: () -> Unit, onExpl
             .shadow(1.dp, shape, clip = false)
             .border(BorderStroke(if (entry.locked) 2.dp else 1.dp, if (entry.locked) c.secondary else c.line), shape)
             .background(c.surface, shape)
-            .clickable { if (entry.locked) onExplain() else onOpen() }
+            .famClickable { if (entry.locked) onExplain() else onOpen() }
             .padding(Fam.space(4))
             .semantics { contentDescription = entry.app.label + if (entry.locked) ", closed. ${entry.reason}" else "" },
         horizontalArrangement = Arrangement.spacedBy(Fam.space(3)),
