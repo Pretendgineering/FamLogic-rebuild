@@ -100,8 +100,8 @@ check((await routines.innerText()).includes('1 of 2 done'), 'time up must not fi
 // Cues and clock: a still note by default; the choice of clock is kept on the device.
 await page.waitForSelector('dialog[open] >> text=Time is up for this step');
 const dlg = page.locator('dialog[open]');
-await dlg.locator('summary').click();
-await dlg.getByLabel('Clock face').check();
+await dlg.getByRole('button', { name: 'Clock and cues on this device' }).click();
+await dlg.getByLabel('Clock').selectOption('face');
 check(await dlg.locator('svg path').count() > 0, 'the clock face was not drawn');
 check((await page.evaluate(() => localStorage.getItem('famlogic.guided.cues'))).includes('"clock":"face"'), 'the clock choice was not kept on the device');
 await dlg.getByLabel('Show a note').uncheck();

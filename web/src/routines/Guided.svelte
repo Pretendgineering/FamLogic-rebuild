@@ -23,6 +23,7 @@
   const allowed = $derived(step ? allowedSecs(step) : 0);
   let elapsed = $state(0);
   let paused = $state(false);
+  let cuesOpen = $state(false);
   let at = $state(-1);
 
   // A new step starts its clock again; extra time simply moves the limit.
@@ -91,21 +92,22 @@
     {:else}
       <p class="text">Every step is done.</p>
     {/if}
-    <details class="cues">
-      <summary>Clock and cues on this device</summary>
-      <fieldset>
-        <legend>Clock</legend>
-        {#each clockStyles as c (c.id)}
-          <label class="check"><input type="radio" name="clock-style" checked={prefs.clock === c.id} onchange={() => choose({ clock: c.id as ClockStyle })} /> {c.label}</label>
-        {/each}
-      </fieldset>
+    <div class="cues">
+      <Button variant="secondary" onclick={() => (cuesOpen = !cuesOpen)}>{cuesOpen ? 'Hide clock and cues' : 'Clock and cues on this device'}</Button>
+      {#if cuesOpen}
+      <label class="f">Clock
+        <select value={prefs.clock} onchange={(e) => choose({ clock: e.currentTarget.value as ClockStyle })}>
+          {#each clockStyles as c (c.id)}<option value={c.id}>{c.label}</option>{/each}
+        </select>
+      </label>
       <fieldset>
         <legend>When the time is up</legend>
         <label class="check"><input type="checkbox" checked={prefs.visual} onchange={(e) => choose({ visual: e.currentTarget.checked })} /> Show a note</label>
         <label class="check"><input type="checkbox" checked={prefs.sound} onchange={(e) => choose({ sound: e.currentTarget.checked })} /> Play a soft tone</label>
         <label class="check"><input type="checkbox" checked={prefs.touch} onchange={(e) => choose({ touch: e.currentTarget.checked })} /> Vibrate, if this device can</label>
       </fieldset>
-    </details>
+      {/if}
+    </div>
   </div>
   {#snippet actions()}
     {#if step}
@@ -128,8 +130,9 @@
   .clock { font-size: 1.1rem; }
   .up { font-size: 1.1rem; border: 2px solid var(--c-text); border-radius: var(--r-field); padding: var(--s2); }
   .low { inset: 0 0 30px 0; font-size: 2.6rem; }
+  .f { display: grid; gap: var(--s1); min-width: 0; }
+  .f select { min-height: var(--control-min); font: inherit; }
   .cues fieldset { border: 0; padding: 0; margin: var(--s2) 0; display: grid; gap: var(--s1); }
-  .cues summary { cursor: pointer; min-height: var(--control-min); display: flex; align-items: center; }
   .check { display: flex; gap: var(--s2); align-items: center; min-height: var(--control-min); }
   .quiet { color: var(--c-muted); font-size: var(--font-hint); }
 </style>
