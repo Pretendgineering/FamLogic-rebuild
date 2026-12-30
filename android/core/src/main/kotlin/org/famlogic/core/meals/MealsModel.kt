@@ -19,6 +19,7 @@ import org.famlogic.core.api.infrastructure.ApiClient
 import org.famlogic.core.api.infrastructure.ClientException
 import org.famlogic.core.api.models.ChangeMealRequest
 import org.famlogic.core.api.models.Meal
+import org.famlogic.core.api.models.MealDinnerPoll
 import org.famlogic.core.api.models.MealPreviewLine
 import org.famlogic.core.api.models.PlanMealRequest
 import org.famlogic.core.recipes.RecipeWords
@@ -53,6 +54,11 @@ object MealWords {
     }
 
     fun swapLine(v: org.famlogic.core.api.models.MealSwap) = "${v.use} instead of ${v.insteadOf}."
+    /** Hours offered for asking and for closing the daily poll (the server needs ask 0 to 22 and a later close). */
+    val askHours = listOf(6, 7, 8, 9, 10, 11)
+    val closeHours = listOf(12, 13, 14, 15, 16, 17, 18)
+    fun hourWords(h: Int): String = "%02d:00".format(h)
+    const val POLL_NOTE = "The poll is on the day's Dinner. Closing it never changes servings; send the count from the meal when you want that."
     const val SWAP_NOTE = "The recipe is unchanged, and the food tag check above still looks at the recipe's own ingredients. A swap does not make a meal safe: check the labels."
 }
 
@@ -72,6 +78,9 @@ interface MealsBackend {
     suspend fun clearSwap(groupId: String, mealId: String, insteadOf: String): Meal = error("no server")
     /** Meals had before, for a day; never fails the screen. */
     suspend fun ideas(groupId: String, day: LocalDate): List<MealIdea> = emptyList()
+    /** The daily dinner poll setting; null when the person may not see it. Never fails the screen. */
+    suspend fun dinnerPoll(groupId: String): MealDinnerPoll? = null
+    suspend fun setDinnerPoll(groupId: String, poll: MealDinnerPoll): MealDinnerPoll = error("no server")
 }
 
 data class MealIdea(val title: String, val recipeId: String?, val times: Int)
@@ -101,6 +110,8 @@ class ApiMealsBackend(baseUrl: String, client: Call.Factory = Hardened.client) :
     override suspend fun setSwap(groupId: String, mealId: String, insteadOf: String, use: String) = guarded { api.setMealSwap(groupId, mealId, org.famlogic.core.api.models.SetMealSwapRequest(insteadOf, use)) }
     override suspend fun clearSwap(groupId: String, mealId: String, insteadOf: String) = guarded { api.clearMealSwap(groupId, mealId, insteadOf) }
     override suspend fun ideas(groupId: String, day: LocalDate) = guarded { api.suggestMeals(groupId, day.toString()).suggestions.map { MealIdea(it.title, it.recipeId, it.times) } }
+    override suspend fun dinnerPoll(groupId: String) = guarded { api.getMealDinnerPoll(groupId) }
+    override suspend fun setDinnerPoll(groupId: String, poll: MealDinnerPoll) = guarded { api.setMealDinnerPoll(groupId, poll) }
     override suspend fun cooks(groupId: String) = guarded { groups.listMembers(groupId).members.filter { !it.suspended }.map { MealCook(it.membershipId, it.displayName) } }
 
     private suspend fun <T> guarded(block: suspend () -> T): T = try {
@@ -124,6 +135,8 @@ data class MealsState(
     val shopping: List<MealPreviewLine> = emptyList(),
     val recipes: List<MealRecipe> = emptyList(),
     val cooks: List<MealCook> = emptyList(),
+    /** The daily dinner poll setting; null until it loads, or when the person may not change it. */
+    val poll: MealDinnerPoll? = null,
     val planning: Planning? = null,
     val detail: MealDetail? = null,
     val busy: Boolean = false,
@@ -173,7 +186,8 @@ class MealsModel(
             val m = b.meals(g, from, 7)
             val s = b.slots(g)
             val p = b.shopping(g, from, 7)
-            _state.update { it.copy(loaded = true, meals = m, slots = s, shopping = p, error = "") }
+            val poll = runCatching { b.dinnerPoll(g) }.getOrNull()
+            _state.update { it.copy(loaded = true, meals = m, slots = s, shopping = p, poll = poll, error = "") }
         } catch (e: ShellProblem) {
             _state.update { it.copy(loaded = true) }
             problem(e, "Could not load the meal plan.")
@@ -193,6 +207,13 @@ class MealsModel(
             try { block(b, g); load() } catch (e: ShellProblem) { problem(e, fallback) }
             _state.update { it.copy(busy = false) }
         }
+    }
+
+    /** Turns the daily dinner poll on or off and chooses the hours. A close hour that is not after the ask hour moves to the next one. */
+    fun setPoll(enabled: Boolean = _state.value.poll?.enabled ?: false, askHour: Int = _state.value.poll?.askHour ?: 8, closeHour: Int = _state.value.poll?.closeHour ?: 15) {
+        val close = if (closeHour > askHour) closeHour else (askHour + 1).coerceAtMost(23)
+        val next = MealDinnerPoll(enabled, askHour, close)
+        act("Could not save the dinner poll.") { b, g -> _state.update { it.copy(poll = b.setDinnerPoll(g, next)) } }
     }
 
     // Planning

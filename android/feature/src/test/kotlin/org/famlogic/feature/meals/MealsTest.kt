@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.famlogic.core.api.models.ChangeMealRequest
 import org.famlogic.core.api.models.Meal
+import org.famlogic.core.api.models.MealDinnerPoll
 import org.famlogic.core.api.models.MealPreviewLine
 import org.famlogic.core.api.models.PlanMealRequest
 import org.famlogic.core.meals.MealCook
@@ -67,6 +68,9 @@ class FakeMeals : MealsBackend by NoMealsBackend {
     }
     override suspend fun recipes(groupId: String) = listOf(MealRecipe("rc1", "Pasta"))
     override suspend fun ideas(groupId: String, day: LocalDate) = listOf(MealIdea("Pasta", "rc1", 3), MealIdea("Soup", null, 1))
+    var poll: MealDinnerPoll? = MealDinnerPoll(false, 8, 15)
+    override suspend fun dinnerPoll(groupId: String) = poll
+    override suspend fun setDinnerPoll(groupId: String, poll: MealDinnerPoll): MealDinnerPoll { log += "poll ${poll.enabled} ${poll.askHour} ${poll.closeHour}"; this.poll = poll; return poll }
     override suspend fun cooks(groupId: String) = listOf(MealCook("m-g1", "Mira Cedar"), MealCook("m-g2", "Joss Cedar"))
 }
 
@@ -186,6 +190,30 @@ class MealsTest {
         rule.onNodeWithText("Use peanut butter again").performClick(); rule.waitForIdle()
         assertEquals("unswap ml1 peanut butter", b.log.last())
         rule.onNodeWithText("Swapped for this meal only").assertDoesNotExist()
+    }
+
+    @Test fun theDinnerPollIsOffUntilTurnedOnAndTheHoursAreChosen() {
+        val b = FakeMeals()
+        val m = model(b)
+        rule.setContent { FamTheme(UiPrefs()) { MealsCard(m) } }
+        rule.onNodeWithText("Ask from").assertDoesNotExist()
+        rule.onNodeWithText("Ask each day who is home for dinner").performClick(); rule.waitForIdle()
+        assertEquals("poll true 8 15", b.log.last())
+        rule.onNodeWithText("Ask from").assertExists()
+        rule.onNodeWithText("17:00").performClick(); rule.waitForIdle()
+        assertEquals("poll true 8 17", b.log.last())
+        rule.onNodeWithText("11:00").performClick(); rule.waitForIdle()
+        assertEquals("poll true 11 17", b.log.last())
+        // Asking from an hour that is not before the close moves the close to the next hour.
+        m.setPoll(askHour = 17); rule.waitForIdle()
+        assertEquals("poll true 17 18", b.log.last())
+    }
+
+    @Test fun thePollSettingIsLeftOutWhenThePersonMayNotSeeIt() {
+        val b = FakeMeals().also { it.poll = null }
+        val m = model(b)
+        rule.setContent { FamTheme(UiPrefs()) { MealsCard(m) } }
+        rule.onNodeWithText("Who is home for dinner").assertDoesNotExist()
     }
 
     @Test fun theShoppingLineSaysWhatItWasBoughtInsteadOf() {

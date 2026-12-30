@@ -22,10 +22,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.famlogic.core.api.models.HealthGoal
 import org.famlogic.core.health.HealthModel
+import org.famlogic.core.health.HealthWords
 import org.famlogic.core.health.TrendChart
 import org.famlogic.core.health.Trends
+import org.famlogic.core.ui.BannerKind
+import org.famlogic.core.ui.ButtonKind
 import org.famlogic.core.ui.Fam
+import org.famlogic.core.ui.FamBanner
+import org.famlogic.core.ui.FamButton
+import org.famlogic.core.ui.FamField
 import org.famlogic.core.ui.FamCard
 import org.famlogic.core.ui.FamChoice
 import org.famlogic.core.ui.FamChoiceRow
@@ -52,6 +59,7 @@ fun TrendsTab(model: HealthModel) {
             TrendPicture(chart)
             if (current == "water") FamText("A day's total adds what you typed that day. Entries in another unit are left out. The last 14 days.", style = FamTextStyle.Hint, color = c.muted)
             if (current == "sleep") FamText("By the day the sleep ended. Naps are left out. The last 14 days.", style = FamTextStyle.Hint, color = c.muted)
+            if (current == "water" || current == "sleep") GoalBlock(model, s.goals, chart, current == "sleep", s.goalError)
         }
     }
 }
@@ -105,4 +113,24 @@ internal fun TrendPicture(chart: TrendChart) {
             for (p in s.points.asReversed()) FamText(Trends.say(chart, s, p), style = FamTextStyle.Hint)
         }
     }
+}
+
+/** A private goal for water or sleep, with how many of the last 14 days reached it. Same words as web/src/health/Trends.svelte. */
+@Composable
+private fun GoalBlock(model: HealthModel, goals: List<HealthGoal>, chart: TrendChart, sleep: Boolean, error: String) {
+    val kind = if (sleep) HealthGoal.Kind.sleep else HealthGoal.Kind.water
+    val goal = goals.firstOrNull { it.kind == kind }
+    var target by remember(goal?.target, kind) { mutableStateOf(goal?.target.orEmpty()) }
+    var unit by remember(goal?.unit, kind) { mutableStateOf(goal?.unit ?: chart.unit) }
+    if (goal != null) FamText(Trends.goalLine(chart, goal))
+    FamField(if (sleep) "Goal in hours a night" else "Goal a day", target, { v -> target = v.filter { it.isDigit() || it == '.' }.take(8) })
+    if (!sleep) {
+        FamText("Unit", weight = FontWeight.SemiBold)
+        FamChoiceRow { for (u in HealthWords.waterUnits) FamChoice(u, unit == u, { unit = u }) }
+    }
+    FamChoiceRow {
+        FamButton("Save goal", { model.saveGoal(kind, target, if (sleep) "" else unit) }, kind = ButtonKind.Secondary, enabled = target.isNotBlank())
+        if (goal != null) FamButton("Clear goal", { model.clearGoal(kind) }, kind = ButtonKind.Secondary)
+    }
+    if (error.isNotEmpty()) FamBanner(BannerKind.Error, error)
 }
