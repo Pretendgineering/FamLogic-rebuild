@@ -77,6 +77,12 @@ interface CalendarBackend {
     /** Who came, noted privately by the people who may edit the event. */
     suspend fun attendance(groupId: String, eventId: String): List<org.famlogic.core.api.models.CalendarAttendance> = emptyList()
     suspend fun setAttendance(groupId: String, eventId: String, member: String, status: org.famlogic.core.api.models.SetCalendarAttendanceRequest.Status?, occurrence: String?): Unit = error("no server")
+    /** Private links for guests without an account: one per guest, each showing only what the organiser ticked. */
+    suspend fun guestLinks(groupId: String, eventId: String): List<org.famlogic.core.api.models.GuestLink> = emptyList()
+    suspend fun makeGuestLink(groupId: String, eventId: String, request: org.famlogic.core.api.models.CreateGuestLinkRequest): NewGuestLink = error("no server")
+    suspend fun stopGuestLink(groupId: String, eventId: String, linkId: String): Unit = error("no server")
+    /** A food need a guest named in their answer, kept only until the event ends. */
+    suspend fun noteGuestFood(groupId: String, eventId: String, guest: String, kind: org.famlogic.core.api.models.CreateDietaryTagRequest.Kind, label: String, level: org.famlogic.core.api.models.CreateDietaryTagRequest.Level): Unit = error("no server")
     /** Jobs on an event: short things to do, each held by one invited person or open to be taken. */
     suspend fun jobs(groupId: String, eventId: String): List<org.famlogic.core.api.models.CalendarJob> = emptyList()
     suspend fun addJob(groupId: String, eventId: String, title: String, occurrence: String?, assignee: String?): Unit = error("no server")
@@ -113,6 +119,9 @@ interface CalendarBackend {
 
 /** A feed address, shown once when it is made. */
 data class NewFeed(val name: String, val url: String)
+
+/** A guest link just made: its address is shown once. */
+data class NewGuestLink(val label: String, val url: String)
 
 /** What to put into a calendar app: the address, the user name and the app password, shown once. */
 data class NewAppPassword(val name: String, val address: String, val username: String, val secret: String)
@@ -202,6 +211,15 @@ class ApiCalendarBackend(private val baseUrl: String, private val client: Call.F
     override suspend fun attendance(groupId: String, eventId: String) = guarded { api.getCalendarEventAttendance(groupId, eventId).attendance }
     override suspend fun setAttendance(groupId: String, eventId: String, member: String, status: org.famlogic.core.api.models.SetCalendarAttendanceRequest.Status?, occurrence: String?) =
         guarded { api.setCalendarEventAttendance(groupId, eventId, org.famlogic.core.api.models.SetCalendarAttendanceRequest(member, occurrence = occurrence, status = status)) }
+    override suspend fun guestLinks(groupId: String, eventId: String) = guarded { api.listGuestLinks(groupId, eventId).links }
+    override suspend fun makeGuestLink(groupId: String, eventId: String, request: org.famlogic.core.api.models.CreateGuestLinkRequest) = guarded {
+        val r = api.createGuestLink(groupId, eventId, request)
+        NewGuestLink(r.link.label, absolute(r.path))
+    }
+    override suspend fun stopGuestLink(groupId: String, eventId: String, linkId: String) { guarded { api.revokeGuestLink(groupId, eventId, linkId) } }
+    override suspend fun noteGuestFood(groupId: String, eventId: String, guest: String, kind: org.famlogic.core.api.models.CreateDietaryTagRequest.Kind, label: String, level: org.famlogic.core.api.models.CreateDietaryTagRequest.Level) {
+        guarded { org.famlogic.core.api.apis.DietaryApi(baseUrl, client).createDietaryTag(groupId, org.famlogic.core.api.models.CreateDietaryTagRequest(person = "", kind = kind, label = label, level = level, changeId = org.famlogic.core.tasks.newChangeId(), event = eventId, guest = guest)) }
+    }
     override suspend fun jobs(groupId: String, eventId: String) = guarded { api.listCalendarEventJobs(groupId, eventId).jobs }
     override suspend fun addJob(groupId: String, eventId: String, title: String, occurrence: String?, assignee: String?) {
         guarded { api.addCalendarEventJob(groupId, eventId, org.famlogic.core.api.models.AddCalendarJobRequest(title = title, occurrence = occurrence, assignee = assignee)) }

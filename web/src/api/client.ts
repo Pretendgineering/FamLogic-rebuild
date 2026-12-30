@@ -598,6 +598,7 @@ export class Api {
   finishPrivacyCheckup = (groupId: string) => this.call<components['schemas']['PrivacyCheckup']>('POST', `/v1/groups/${encodeURIComponent(groupId)}/privacy-checkup/done`);
   locationPower = (groupId: string) => this.call<components['schemas']['LocationPower']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/location/power`);
   setLocationPower = (groupId: string, body: components['schemas']['LocationPower']) => this.call<components['schemas']['LocationPower']>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/location/power`, body);
+  pastJourneys = (groupId: string, day: string) => this.call<{ journeys: components['schemas']['PastJourney'][] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/journeys/past?day=${encodeURIComponent(day)}`);
   usualJourneyTime = (groupId: string, destination: string, placeId: string) => this.call<components['schemas']['UsualJourneyTime']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/journeys/usual?${placeId ? `placeId=${encodeURIComponent(placeId)}` : `destination=${encodeURIComponent(destination)}`}`);
   checklistReset = (groupId: string, taskId: string) => this.call<components['schemas']['ChecklistReset']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/reset`);
   setChecklistReset = (groupId: string, taskId: string, body: components['schemas']['ChecklistResetRequest']) => this.call<components['schemas']['ChecklistReset']>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/reset`, body);
@@ -757,7 +758,8 @@ export class Api {
   cameraViewers = (groupId: string, cameraId: string) => this.call<{ viewers: CameraViewer[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/cameras/${encodeURIComponent(cameraId)}/viewers`);
   grantCameraView = (groupId: string, cameraId: string, membershipId: string) => this.call<void>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/cameras/${encodeURIComponent(cameraId)}/viewers/${encodeURIComponent(membershipId)}`);
   revokeCameraView = (groupId: string, cameraId: string, membershipId: string) => this.call<void>('DELETE', `/v1/groups/${encodeURIComponent(groupId)}/cameras/${encodeURIComponent(cameraId)}/viewers/${encodeURIComponent(membershipId)}`);
-  cameraDisplays = (groupId: string, cameraId: string) => this.call<{ displayIds: string[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/cameras/${encodeURIComponent(cameraId)}/displays`);
+  cameraDisplays = (groupId: string, cameraId: string) => this.call<{ displayIds: string[]; popupDisplayIds?: string[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/cameras/${encodeURIComponent(cameraId)}/displays`);
+  setCameraDisplayPopup = (groupId: string, cameraId: string, displayId: string, on: boolean) => this.call<void>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/cameras/${encodeURIComponent(cameraId)}/displays/${encodeURIComponent(displayId)}/popup`, { enabled: on });
   grantCameraDisplay = (groupId: string, cameraId: string, displayId: string) => this.call<void>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/cameras/${encodeURIComponent(cameraId)}/displays/${encodeURIComponent(displayId)}`);
   revokeCameraDisplay = (groupId: string, cameraId: string, displayId: string) => this.call<void>('DELETE', `/v1/groups/${encodeURIComponent(groupId)}/cameras/${encodeURIComponent(cameraId)}/displays/${encodeURIComponent(displayId)}`);
   /** One picture from a camera, read just now. It is shown and dropped, never kept. */

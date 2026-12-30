@@ -9,11 +9,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.famlogic.core.api.models.HealthAppointment
 import org.famlogic.core.api.models.HealthIllness
+import org.famlogic.core.api.models.HealthIllnessLink
 import org.famlogic.core.api.models.HealthIllnessLine
 import org.famlogic.core.session.ShellProblem
 
 /** A visit note as typed: what the visit is, the day if known, questions to ask, and notes. */
-data class VisitForm(val title: String = "", val day: String = "", val notes: String = "", val questions: List<String> = listOf(""))
+data class VisitForm(val title: String = "", val day: String = "", val notes: String = "", val questions: List<String> = listOf(""), val followUp: String = "")
 
 data class VisitState(
     val loaded: Boolean = false,
@@ -61,7 +62,7 @@ class VisitNotesModel(
 
     fun startAdd() = _state.update { it.copy(editing = null, form = VisitForm(), error = "") }
     fun startEdit(a: HealthAppointment) = _state.update {
-        it.copy(editing = a, form = VisitForm(a.title, a.day, a.notes, a.questions.ifEmpty { listOf("") }), error = "")
+        it.copy(editing = a, form = VisitForm(a.title, a.day, a.notes, a.questions.ifEmpty { listOf("") }, a.followUp.orEmpty()), error = "")
     }
     fun close() = _state.update { it.copy(form = null, editing = null, error = "") }
     fun edit(f: VisitForm) = _state.update { it.copy(form = f) }
@@ -123,13 +124,15 @@ class VisitNotesModel(
 }
 
 /** An illness episode as typed: what it was, the day it began and ended (empty while it goes on), and short dated notes. */
-data class IllnessForm(val title: String = "", val started: String = "", val ended: String = "", val log: List<HealthIllnessLine> = emptyList())
+data class IllnessForm(val title: String = "", val started: String = "", val ended: String = "", val log: List<HealthIllnessLine> = emptyList(), val links: List<String> = emptyList())
 
 data class IllnessState(
     val loaded: Boolean = false,
     val items: List<HealthIllness> = emptyList(),
     val editing: HealthIllness? = null,
     val form: IllnessForm? = null,
+    /** Recent readings and doses that can be tied to the episode, with those already tied. */
+    val options: List<HealthIllnessLink> = emptyList(),
     val busy: String = "",
     val error: String = "",
 )
@@ -172,9 +175,24 @@ class IllnessModel(
         }
     }
 
-    fun startAdd() = _state.update { it.copy(editing = null, form = IllnessForm(started = today()), error = "") }
-    fun startEdit(i: HealthIllness) = _state.update {
-        it.copy(editing = i, form = IllnessForm(i.title, i.started, i.ended, i.log.map { l -> l.copy() }), error = "")
+    fun startAdd() { _state.update { it.copy(editing = null, form = IllnessForm(started = today()), options = emptyList(), error = "") }; loadOptions(null) }
+    fun startEdit(i: HealthIllness) {
+        _state.update { it.copy(editing = i, form = IllnessForm(i.title, i.started, i.ended, i.log.map { l -> l.copy() }, i.links.orEmpty()), options = emptyList(), error = "") }
+        loadOptions(i)
+    }
+
+    /** The person's own recent readings and doses, so they can be tied to the episode instead of typed again. A convenience: saving works without it. */
+    private fun loadOptions(i: HealthIllness?) {
+        val g = groupId ?: return
+        scope.launch {
+            val b = backend() ?: return@launch
+            val found = runCatching { b.linkOptions(g) }.getOrDefault(emptyList())
+            val all = found + i?.linked.orEmpty().filter { l -> found.none { it.id == l.id } }
+            _state.update { s -> if (s.form == null) s else s.copy(options = all.sortedByDescending { it.day }) }
+        }
+    }
+    fun toggleLink(id: String) = _state.update { s ->
+        s.form?.let { f -> s.copy(form = f.copy(links = if (id in f.links) f.links - id else f.links + id)) } ?: s
     }
     fun close() = _state.update { it.copy(form = null, editing = null, error = "") }
     fun edit(f: IllnessForm) = _state.update { it.copy(form = f) }

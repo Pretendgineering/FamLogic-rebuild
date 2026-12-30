@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { appLocale } from '../lib/locale.svelte';
   // Subscriptions: what renews on its own and what it costs. Nothing here contacts a provider: a status such as
   // "Plan to cancel" or "Cancelled" only records what the person did or means to do. The yearly cost is exact;
   // the monthly one is that divided by twelve and rounded, for comparing.
@@ -21,7 +22,7 @@
   let busy = $state('');
   const digitsOf = (code: string) => currencies.find((c) => c.code === code)?.digits ?? 2;
   const money = (n: number, code: string) => formatMinor(n, code, digitsOf(code));
-  const dayWords = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const dayWords = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
   const today = () => new Date().toISOString().slice(0, 10);
   const cycleWords: Record<string, string> = { weekly: 'a week', monthly: 'a month', quarterly: 'every three months', yearly: 'a year' };
   const stateWords: Record<string, string> = { keep: 'Keep', review_later: 'Review later', plan_to_cancel: 'Plan to cancel', cancelled: 'Cancelled' };
@@ -229,7 +230,8 @@
   .flags { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: var(--s1); }
   .badge { background: var(--c-accent-soft); border-radius: var(--r-badge); padding: 0 var(--s2); font-size: var(--font-hint); }
   .prices { gap: 2px; }
-  .ext { display: inline-flex; align-items: center; min-height: var(--control-min); width: fit-content; color: var(--c-accent); font-weight: 500; padding: 0 var(--s3); text-decoration: underline; }
+  /* Keeps its touch size; its words line up with the text above. */
+  .ext { display: inline-flex; align-items: center; min-height: var(--control-min); width: fit-content; color: var(--c-accent); font-weight: 500; padding: 0 var(--s3); margin-inline-start: calc(var(--s3) * -1); text-decoration: underline; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .f { display: grid; gap: var(--s1); margin-bottom: var(--s3); min-width: 0; }
   select { width: 100%; box-sizing: border-box; }

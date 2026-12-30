@@ -1118,6 +1118,12 @@ class ServerRoundTripTest {
         assertTrue(cal.jobs(gid, partyId).first { it.title == "Bring cups" }.done)
         cal.deleteJob(gid, partyId, made.first { it.title == "Bring cups" }.id)
         assertEquals(listOf("Hang banner"), cal.jobs(gid, partyId).map { it.title })
+        // A guest link: made once with its address, listed with no answer yet, then stopped.
+        val guest = cal.makeGuestLink(gid, partyId, org.famlogic.core.api.models.CreateGuestLinkRequest(label = "Aunt Rosa", days = 7, showPlace = true))
+        assertTrue(guest.url.contains("/#/guest/"))
+        assertEquals("No answer yet", org.famlogic.core.calendar.GuestWords.answer(cal.guestLinks(gid, partyId).single().response))
+        cal.stopGuestLink(gid, partyId, cal.guestLinks(gid, partyId).single().id)
+        assertTrue(cal.guestLinks(gid, partyId).isEmpty())
         // Other groups: the person's own setting is kept, and the other group is named, and its events (none yet) come tagged with its name.
         assertEquals(false, cal.otherGroupsOn(gid))
         cal.setOtherGroupsOn(gid, true)

@@ -43,7 +43,7 @@ fun BillsPanel(model: BillsModel, ledger: LedgerModel, family: Boolean) {
         !s.loaded -> FamSkeleton(lines = 3)
         s.refused -> FamText("The family's bills are not available to you. A Group Admin can change who sees them.", color = c.muted)
         f is BillForm.Add -> {
-            FamText("Add a bill", style = FamTextStyle.Card)
+            FamText(if (f.editId.isEmpty()) "Add a bill" else "Change a bill", style = FamTextStyle.Card)
             FamField("Bill name", f.name, { model.edit(f.copy(name = it.take(80))) })
             FamField("Who it is paid to", f.payee, { model.edit(f.copy(payee = it.take(80))) })
             Currencies(f.currency, l.accounts.map { it.currency }.ifEmpty { l.currencies.map { it.code } }.distinct()) { model.edit(f.copy(currency = it)) }
@@ -52,7 +52,24 @@ fun BillsPanel(model: BillsModel, ledger: LedgerModel, family: Boolean) {
             FamDateTimeField("First due date", f.start, { model.edit(f.copy(start = it)) }, dateOnly = true)
             FamText("Repeats", weight = FontWeight.SemiBold)
             FamChoiceRow { for ((rule, label) in BillWords.repeats) FamChoice(label, f.rule == rule, { model.edit(f.copy(rule = rule)) }) }
-            Buttons("Add the bill", ok, s.busy, { model.cancel() }, { model.save() })
+            if (f.editId.isNotEmpty()) {
+                FamDateTimeField("New amount and schedule start on", f.from, { model.edit(f.copy(from = it)) }, dateOnly = true)
+                FamText("Earlier months keep what they had.", style = FamTextStyle.Hint, color = c.muted)
+            }
+            FamCheckLine(f.autopay, { model.edit(f.copy(autopay = it)) }, "Paid automatically", "Paid automatically")
+            FamText("Paid automatically is only a note. It never marks anything paid.", style = FamTextStyle.Hint, color = c.muted)
+            FamText("Make a chore ahead of each due date", weight = FontWeight.SemiBold)
+            FamChoiceRow { for ((days, label) in BillWords.chorePlans) FamChoice(label, f.choreLead == days, { model.edit(f.copy(choreLead = days)) }) }
+            if (f.choreLead > 0) {
+                if (s.people.isNotEmpty()) {
+                    FamText("Who the chore is for", weight = FontWeight.SemiBold)
+                    for ((id, name) in s.people) FamCheckLine(id in f.choreWho, { on -> model.edit(f.copy(choreWho = if (on) f.choreWho + id else f.choreWho - id)) }, name, name)
+                    FamText(BillWords.CHORE_FAMILY, style = FamTextStyle.Hint, color = c.muted)
+                } else {
+                    FamText(BillWords.CHORE_MINE, style = FamTextStyle.Hint, color = c.muted)
+                }
+            }
+            Buttons(if (f.editId.isEmpty()) "Add the bill" else "Save the bill", ok, s.busy, { model.cancel() }, { model.save() })
         }
         f is BillForm.Pay -> {
             val o = f.occurrence
@@ -80,6 +97,7 @@ fun BillsPanel(model: BillsModel, ledger: LedgerModel, family: Boolean) {
                 for (b in s.bills) {
                     val last = b.terms.lastOrNull()
                     FamChoice(b.name, selected = false, onSelect = {}, hint = BillWords.repeat(b) + ", " + (if (last?.variable == true) "amount changes" else Money.format(last?.amount ?: 0, b.currency, model.digitsOf(b.currency))))
+                    FamButton("Change ${b.name}", { model.startEdit(b) }, kind = ButtonKind.Secondary, enabled = !s.busy)
                     FamButton("Delete ${b.name}", { model.deleteBill(b.id) }, kind = ButtonKind.Secondary, enabled = !s.busy)
                 }
             }

@@ -106,6 +106,19 @@ class FakeCalendar(
         attendanceLog += "$member ${status?.value} $occurrence"
         marks = marks.filterNot { it.member == member && it.occurrence == occurrence.orEmpty() } + listOfNotNull(status?.let { org.famlogic.core.api.models.CalendarAttendance(member, occurrence.orEmpty(), org.famlogic.core.api.models.CalendarAttendance.Status.entries.first { x -> x.value == it.value }) })
     }
+    var guestList = emptyList<org.famlogic.core.api.models.GuestLink>()
+    val guestLog = mutableListOf<String>()
+    override suspend fun guestLinks(groupId: String, eventId: String) = guestList
+    override suspend fun makeGuestLink(groupId: String, eventId: String, request: org.famlogic.core.api.models.CreateGuestLinkRequest): org.famlogic.core.calendar.NewGuestLink {
+        guestLog += "make ${request.label} days=${request.days} place=${request.showPlace} notes=${request.showNotes} extra=${request.extraMax} ask=${request.ask}"
+        val at = java.time.OffsetDateTime.parse("2026-12-30T10:00:00Z")
+        guestList = guestList + org.famlogic.core.api.models.GuestLink("gl${guestList.size + 1}", request.label, at, at.plusDays(request.days.toLong()), false, request.showNotes ?: false, request.showPlace ?: false, request.extraMax ?: 0, request.ask.orEmpty(), "", 0, "")
+        return org.famlogic.core.calendar.NewGuestLink(request.label, "https://home.example/#/guest/gl9")
+    }
+    override suspend fun stopGuestLink(groupId: String, eventId: String, linkId: String) { guestLog += "stop $linkId"; guestList = guestList.filter { it.id != linkId } }
+    override suspend fun noteGuestFood(groupId: String, eventId: String, guest: String, kind: org.famlogic.core.api.models.CreateDietaryTagRequest.Kind, label: String, level: org.famlogic.core.api.models.CreateDietaryTagRequest.Level) {
+        guestLog += "food $guest ${kind.value} $label ${level.value}"
+    }
     var jobList = emptyList<org.famlogic.core.api.models.CalendarJob>()
     val jobLog = mutableListOf<String>()
     override suspend fun jobs(groupId: String, eventId: String) = jobList

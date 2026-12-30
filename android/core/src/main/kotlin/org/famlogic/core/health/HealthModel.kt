@@ -33,7 +33,10 @@ import org.famlogic.core.api.models.EditHealthAppointmentRequest
 import org.famlogic.core.api.models.EditHealthIllnessRequest
 import org.famlogic.core.api.models.HealthAppointment
 import org.famlogic.core.api.models.HealthEntry
+import org.famlogic.core.api.models.HealthGoal
+import org.famlogic.core.api.models.SetHealthGoalRequest
 import org.famlogic.core.api.models.HealthIllness
+import org.famlogic.core.api.models.HealthIllnessLink
 import org.famlogic.core.api.models.HealthIllnessLine
 import org.famlogic.core.calendar.WallTime
 import org.famlogic.core.session.ApiProblem
@@ -46,12 +49,18 @@ interface HealthBackend {
     suspend fun addEntry(groupId: String, f: EntryForm) { throw ShellProblem("This cannot be done yet.") }
     suspend fun editEntry(groupId: String, e: HealthEntry, f: EntryForm) { throw ShellProblem("This cannot be done yet.") }
     suspend fun deleteEntry(groupId: String, entryId: String) { throw ShellProblem("This cannot be done yet.") }
+    /** Private water and sleep goals; never fails the screen. */
+    suspend fun goals(groupId: String): List<HealthGoal> = emptyList()
+    suspend fun setGoal(groupId: String, kind: HealthGoal.Kind, target: String, unit: String) { throw ShellProblem("This cannot be done yet.") }
+    suspend fun clearGoal(groupId: String, kind: HealthGoal.Kind) { throw ShellProblem("This cannot be done yet.") }
     suspend fun visits(groupId: String): List<HealthAppointment> = emptyList()
     suspend fun addVisit(groupId: String, f: VisitForm) { throw ShellProblem("This cannot be done yet.") }
     suspend fun editVisit(groupId: String, a: HealthAppointment, f: VisitForm) { throw ShellProblem("This cannot be done yet.") }
     suspend fun markVisit(groupId: String, a: HealthAppointment, done: Boolean) { throw ShellProblem("This cannot be done yet.") }
     suspend fun deleteVisit(groupId: String, id: String) { throw ShellProblem("This cannot be done yet.") }
     suspend fun illnesses(groupId: String): List<HealthIllness> = emptyList()
+    /** Recent readings and doses of the person's own, to tie to an episode; never fails the screen. */
+    suspend fun linkOptions(groupId: String): List<HealthIllnessLink> = emptyList()
     suspend fun addIllness(groupId: String, f: IllnessForm) { throw ShellProblem("This cannot be done yet.") }
     suspend fun editIllness(groupId: String, i: HealthIllness, f: IllnessForm) { throw ShellProblem("This cannot be done yet.") }
     suspend fun deleteIllness(groupId: String, id: String) { throw ShellProblem("This cannot be done yet.") }
@@ -126,23 +135,41 @@ class ApiHealthBackend(baseUrl: String, client: Call.Factory = Hardened.client, 
     }
     override suspend fun deleteEntry(groupId: String, entryId: String) { guarded { api.deleteHealthEntry(groupId, entryId) } }
 
+    override suspend fun goals(groupId: String) = guarded { api.listHealthGoals(groupId).goals }
+    override suspend fun setGoal(groupId: String, kind: HealthGoal.Kind, target: String, unit: String) {
+        val k = HealthApi.KindSetHealthGoal.entries.first { it.value == kind.value }
+        guarded { api.setHealthGoal(groupId, k, SetHealthGoalRequest(target.trim(), unit.trim().ifEmpty { null })) }
+    }
+    override suspend fun clearGoal(groupId: String, kind: HealthGoal.Kind) {
+        val k = HealthApi.KindClearHealthGoal.entries.first { it.value == kind.value }
+        guarded { api.clearHealthGoal(groupId, k) }
+    }
     override suspend fun visits(groupId: String) = guarded { api.listHealthAppointments(groupId).appointments }
     override suspend fun addVisit(groupId: String, f: VisitForm) {
-        guarded { api.addHealthAppointment(groupId, AddHealthAppointmentRequest(title = f.title.trim(), changeId = newChangeId(), day = f.day, questions = f.questions.map { it.trim() }.filter { it.isNotEmpty() }, notes = f.notes.trim())) }
+        guarded { api.addHealthAppointment(groupId, AddHealthAppointmentRequest(title = f.title.trim(), changeId = newChangeId(), day = f.day, questions = f.questions.map { it.trim() }.filter { it.isNotEmpty() }, notes = f.notes.trim(), followUp = f.followUp.ifEmpty { null })) }
     }
     override suspend fun editVisit(groupId: String, a: HealthAppointment, f: VisitForm) {
-        guarded { api.editHealthAppointment(groupId, a.id, EditHealthAppointmentRequest(baseRevision = a.revision, changeId = newChangeId(), title = f.title.trim(), day = f.day, questions = f.questions.map { it.trim() }.filter { it.isNotEmpty() }, notes = f.notes.trim())) }
+        guarded { api.editHealthAppointment(groupId, a.id, EditHealthAppointmentRequest(baseRevision = a.revision, changeId = newChangeId(), title = f.title.trim(), day = f.day, questions = f.questions.map { it.trim() }.filter { it.isNotEmpty() }, notes = f.notes.trim(), followUp = f.followUp)) }
     }
     override suspend fun markVisit(groupId: String, a: HealthAppointment, done: Boolean) {
         guarded { api.editHealthAppointment(groupId, a.id, EditHealthAppointmentRequest(baseRevision = a.revision, changeId = newChangeId(), done = done)) }
     }
     override suspend fun deleteVisit(groupId: String, id: String) { guarded { api.deleteHealthAppointment(groupId, id) } }
     override suspend fun illnesses(groupId: String) = guarded { api.listHealthIllnesss(groupId).illnesses }
+    override suspend fun linkOptions(groupId: String): List<HealthIllnessLink> {
+        val out = mutableListOf<HealthIllnessLink>()
+        val reads = guarded { api.listHealthEntries(groupId, HealthApi.KindListHealthEntries.measure, limit = 30).propertyEntries }
+        for (e in reads) out += HealthIllnessLink(e.id, HealthIllnessLink.Kind.reading, e.at.take(10), "${(e.metric ?: "").replace('_', ' ')} ${e.value} ${e.unit}".trim())
+        for (m in guarded { api.listHealthMedicines(groupId).medicines }.take(10)) {
+            for (d in guarded { api.listHealthDoses(groupId, m.id).doses }.take(10)) out += HealthIllnessLink(d.id, HealthIllnessLink.Kind.dose, d.at.take(10), "${m.name}, ${d.outcome.value}")
+        }
+        return out
+    }
     override suspend fun addIllness(groupId: String, f: IllnessForm) {
-        guarded { api.addHealthIllness(groupId, AddHealthIllnessRequest(title = f.title.trim(), started = f.started, changeId = newChangeId(), ended = f.ended, log = f.log.filter { it.text.isNotBlank() })) }
+        guarded { api.addHealthIllness(groupId, AddHealthIllnessRequest(title = f.title.trim(), started = f.started, changeId = newChangeId(), ended = f.ended, log = f.log.filter { it.text.isNotBlank() }, links = f.links.ifEmpty { null })) }
     }
     override suspend fun editIllness(groupId: String, i: HealthIllness, f: IllnessForm) {
-        guarded { api.editHealthIllness(groupId, i.id, EditHealthIllnessRequest(baseRevision = i.revision, changeId = newChangeId(), title = f.title.trim(), started = f.started, ended = f.ended, log = f.log.filter { it.text.isNotBlank() })) }
+        guarded { api.editHealthIllness(groupId, i.id, EditHealthIllnessRequest(baseRevision = i.revision, changeId = newChangeId(), title = f.title.trim(), started = f.started, ended = f.ended, log = f.log.filter { it.text.isNotBlank() }, links = f.links)) }
     }
     override suspend fun deleteIllness(groupId: String, id: String) { guarded { api.deleteHealthIllness(groupId, id) } }
 
@@ -213,6 +240,8 @@ data class HealthState(
     val loaded: Boolean = false,
     val entries: List<HealthEntry> = emptyList(),
     val filter: EntryFilter = EntryFilter.All,
+    val goals: List<HealthGoal> = emptyList(),
+    val goalError: String = "",
     val editing: HealthEntry? = null,
     /** Null when the form is closed. */
     val form: EntryForm? = null,
@@ -268,13 +297,33 @@ class HealthModel(
         val b = backend() ?: return
         try {
             val list = b.entries(g)
-            _state.update { it.copy(loaded = true, entries = list, error = "") }
+            val goals = runCatching { b.goals(g) }.getOrDefault(emptyList())
+            _state.update { it.copy(loaded = true, entries = list, goals = goals, error = "") }
         } catch (e: ShellProblem) {
             fail(e, "Could not load your entries.")
         }
     }
 
     fun filter(f: EntryFilter) = _state.update { it.copy(filter = f) }
+
+    /** Saves a private goal for water or sleep. A bad figure is refused by the server and its words are shown. */
+    fun saveGoal(kind: HealthGoal.Kind, target: String, unit: String) = goal("Could not save your goal.") { b, g -> b.setGoal(g, kind, target, unit) }
+    fun clearGoal(kind: HealthGoal.Kind) = goal("Could not clear your goal.") { b, g -> b.clearGoal(g, kind) }
+
+    private fun goal(fallback: String, call: suspend (HealthBackend, String) -> Unit) {
+        val g = groupId ?: return
+        _state.update { it.copy(goalError = "") }
+        scope.launch {
+            val b = backend() ?: return@launch
+            try {
+                call(b, g)
+                _state.update { it.copy(goals = runCatching { b.goals(g) }.getOrDefault(it.goals)) }
+            } catch (x: ShellProblem) {
+                if (x.signedOut) onSignedOut()
+                _state.update { it.copy(goalError = x.message ?: fallback) }
+            }
+        }
+    }
 
     private fun nowLocal() = WallTime.format(clock().atZone(zone).toLocalDateTime(), false)
 

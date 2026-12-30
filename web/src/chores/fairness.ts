@@ -1,6 +1,7 @@
 // Plain words for the weekly fairness view. No ranking, no scores: just what each
 // person did, what was missed, and days away that are not held against them.
 import type { ChoreShare, FairnessMeasure } from '../api/client';
+import { appLocale } from '../lib/locale.svelte';
 
 export const measureLabels: Record<FairnessMeasure, string> = {
   count: 'Number of chores',
@@ -43,5 +44,5 @@ export function shiftWeek(monday: string, weeks: number): string {
 }
 
 export function weekTitle(from: string): string {
-  return 'Week of ' + new Date(from + 'T00:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  return 'Week of ' + new Date(from + 'T00:00:00Z').toLocaleDateString(appLocale(), { day: 'numeric', month: 'long', timeZone: 'UTC' });
 }

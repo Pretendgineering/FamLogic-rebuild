@@ -21,6 +21,20 @@
   // The day as a route on the map picture, only when pictures are on, with a slider to move along it.
   let route = $state<Pt[]>([]);
   let step = $state(0);
+  // My own day can be limited to the time of one finished trip. Someone else's day never offers it.
+  type Reading = { at: string; lat: number; lng: number; precision: string };
+  let raw = $state<Reading[]>([]);
+  let trips = $state<{ id: string; destination: string; startedAt: string; endedAt: string }[]>([]);
+  let tripId = $state('');
+  function show() {
+    const t = trips.find((x) => x.id === tripId);
+    const from = t ? new Date(t.startedAt).getTime() : -Infinity;
+    const to = t ? new Date(t.endedAt).getTime() : Infinity;
+    const kept = raw.filter((x) => new Date(x.at).getTime() >= from && new Date(x.at).getTime() <= to);
+    lines = kept.map(historyLine);
+    route = kept.map((x) => ({ lat: x.lat, lng: x.lng, label: new Date(x.at).toISOString().slice(11, 16) + ' UTC' }));
+    step = 0;
+  }
   let month = $state(new Date().toISOString().slice(0, 7));
   let days = $state<{ day: string; points: number; distanceM: number; stays: number; placeMinutes: number }[] | null>(null);
   let deleteFrom = $state('');
@@ -66,9 +80,10 @@
     stays = [];
     try {
       const r = await api.locationHistory(group.groupId, person, day);
-      lines = r.points.map(historyLine);
-      route = r.points.map((x) => ({ lat: x.lat, lng: x.lng, label: new Date(x.at).toISOString().slice(11, 16) + ' UTC' }));
-      step = 0;
+      raw = r.points;
+      tripId = '';
+      trips = person === group.membershipId ? await api.pastJourneys(group.groupId, day).then((x) => x.journeys).catch(() => []) : [];
+      show();
       // Arrivals and departures follow the same grant and are simply absent where they are not shared.
       try {
         stays = (await api.locationVisits(group.groupId, person, day)).visits.map(visitLine);
@@ -133,7 +148,15 @@
     <label class="f">Day (UTC) <input type="date" bind:value={day} /></label>
     <div class="acts"><Button variant="secondary" onclick={() => void replay()}>Show that day</Button></div>
     {#if lines !== null}
-      {#if lines.length === 0}<p class="quiet">No points on that day.</p>
+      {#if trips.length > 0}
+        <label class="f">Show only a trip
+          <select bind:value={tripId} onchange={show}>
+            <option value="">The whole day</option>
+            {#each trips as t (t.id)}<option value={t.id}>{new Date(t.startedAt).toISOString().slice(11, 16)} UTC, to {t.destination}</option>{/each}
+          </select>
+        </label>
+      {/if}
+      {#if lines.length === 0}<p class="quiet">{tripId ? 'No points during that trip.' : 'No points on that day.'}</p>
       {:else}
         {#if services?.tiles && route.length > 0}
           <MapPicture points={[]} path={route} cursor={step} template={services.tileUrl} attribution={services.attribution} />

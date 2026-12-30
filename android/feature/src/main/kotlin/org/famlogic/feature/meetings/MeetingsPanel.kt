@@ -146,6 +146,22 @@ private fun Meeting(model: MeetingsModel, s: org.famlogic.core.meetings.Meetings
             FamButton("Next topic", { model.goTo(s.step + 1) }, kind = ButtonKind.Secondary, enabled = s.step < m.items.size - 1)
         }
     }
+    val given = m.stars.orEmpty()
+    if (m.state != Meeting.State.planned && (given.isNotEmpty() || run)) {
+        FamText("Stars", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
+        for (g in given) FamText("${s.nameOf(g.member)}: ${g.amount} ${if (g.amount == 1) "star" else "stars"} for ${g.reason}")
+        if (run) {
+            FamText("Stars are given on purpose, one award for each person. Voting or taking a job never gives stars.", style = FamTextStyle.Hint, color = c.muted)
+            FamText("Who", weight = FontWeight.SemiBold)
+            for ((id, name) in members.filter { (id, _) -> given.none { it.member == id } }) FamChoice(name, selected = s.starWho == id, onSelect = { model.pickStarWho(id) })
+            FamText("Stars", weight = FontWeight.SemiBold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
+                for (n in 1..10) FamChoice("$n", selected = s.starAmount == n, onSelect = { model.pickStars(n) })
+            }
+            FamField("What for", s.starWhy, model::typeStarWhy)
+            FamButton("Give stars", model::giveStars, kind = ButtonKind.Secondary, enabled = !s.busy && s.starWho.isNotEmpty() && s.starWhy.isNotBlank())
+        }
+    }
     if (ended) {
         FamText("Minutes", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
         FamText(m.minutes.ifEmpty { "No minutes were written." })

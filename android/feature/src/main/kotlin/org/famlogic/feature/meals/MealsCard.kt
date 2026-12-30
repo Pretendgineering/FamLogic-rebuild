@@ -111,9 +111,28 @@ private fun Week(model: MealsModel, s: MealsState) {
             }
         }
     }
+    s.poll?.let { DinnerPoll(model, it) }
     FamText("Shopping preview for the week", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     if (s.shopping.isEmpty()) FamText("Nothing to buy yet. Plan a meal with a recipe to see what it needs.", color = c.muted)
     for (l in s.shopping) FamText(MealWords.shoppingLine(l))
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DinnerPoll(model: MealsModel, poll: org.famlogic.core.api.models.MealDinnerPoll) {
+    FamText("Who is home for dinner", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
+    FamChoice("Ask each day who is home for dinner", poll.enabled, { model.setPoll(enabled = !poll.enabled) })
+    if (poll.enabled) {
+        FamText("Ask from", weight = FontWeight.SemiBold)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
+            for (h in MealWords.askHours) FamChoice(MealWords.hourWords(h), poll.askHour == h, { model.setPoll(askHour = h) })
+        }
+        FamText("Close at", weight = FontWeight.SemiBold)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
+            for (h in MealWords.closeHours) FamChoice(MealWords.hourWords(h), poll.closeHour == h, { model.setPoll(closeHour = h) })
+        }
+        FamText(MealWords.POLL_NOTE, style = FamTextStyle.Hint, color = Fam.colors.muted)
+    }
 }
 
 @Composable

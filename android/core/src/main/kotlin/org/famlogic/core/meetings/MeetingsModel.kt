@@ -13,6 +13,7 @@ import org.famlogic.core.api.apis.MeetingsApi
 import org.famlogic.core.api.infrastructure.ClientException
 import org.famlogic.core.api.models.CreateMeetingRequest
 import org.famlogic.core.api.models.EndMeetingRequest
+import org.famlogic.core.api.models.AwardMeetingStarsRequest
 import org.famlogic.core.api.models.Meeting
 import org.famlogic.core.api.models.MeetingChangeRequest
 import org.famlogic.core.api.models.MeetingItem
@@ -41,6 +42,8 @@ interface MeetingsBackend {
     suspend fun update(groupId: String, meeting: Meeting, items: List<MeetingItemInput>? = null, minutes: String? = null): Meeting
     suspend fun volunteer(groupId: String, meetingId: String, jobId: String, take: Boolean): Meeting
     suspend fun preview(groupId: String, meetingId: String): MeetingPreview
+    /** Gives stars on purpose, one award for each person; voting or taking a job never gives stars. */
+    suspend fun awardStars(groupId: String, meetingId: String, member: String, amount: Int, reason: String): Meeting = error("no server")
     suspend fun end(groupId: String, meetingId: String, accept: List<String>): Meeting
     suspend fun delete(groupId: String, meetingId: String)
     suspend fun setChair(groupId: String, meeting: Meeting, chair: String): Meeting
@@ -81,6 +84,7 @@ class ApiMeetingsBackend(baseUrl: String, client: Call.Factory = Hardened.client
     override suspend fun update(groupId: String, meeting: Meeting, items: List<MeetingItemInput>?, minutes: String?) = guarded {
         api.updateMeeting(groupId, meeting.id, UpdateMeetingRequest(meeting.revision, newChangeId(), minutes = minutes, items = items))
     }
+    override suspend fun awardStars(groupId: String, meetingId: String, member: String, amount: Int, reason: String) = guarded { api.awardMeetingStars(groupId, meetingId, AwardMeetingStarsRequest(member, amount, reason, newChangeId())) }
     override suspend fun volunteer(groupId: String, meetingId: String, jobId: String, take: Boolean) = guarded { api.volunteerForMeetingJob(groupId, meetingId, jobId, VolunteerRequest(take, newChangeId())) }
     override suspend fun preview(groupId: String, meetingId: String) = guarded { api.previewMeetingEnd(groupId, meetingId) }
     override suspend fun end(groupId: String, meetingId: String, accept: List<String>) = guarded { api.endMeeting(groupId, meetingId, EndMeetingRequest(accept, newChangeId())) }
@@ -149,6 +153,9 @@ data class MeetingsState(
     val minutes: String = "",
     val jobText: String = "",
     val jobWho: String = "",
+    val starWho: String = "",
+    val starAmount: Int = 1,
+    val starWhy: String = "",
     val planning: PlanDraft? = null,
     val setup: SetupDraft? = null,
     val preview: MeetingPreview? = null,
@@ -232,6 +239,9 @@ class MeetingsModel(
     fun typeMinutes(v: String) = _state.update { it.copy(minutes = v) }
     fun typeJob(v: String) = _state.update { it.copy(jobText = v) }
     fun pickWho(v: String) = _state.update { it.copy(jobWho = v) }
+    fun pickStarWho(v: String) = _state.update { it.copy(starWho = v) }
+    fun pickStars(n: Int) = _state.update { it.copy(starAmount = n.coerceIn(1, 10)) }
+    fun typeStarWhy(v: String) = _state.update { it.copy(starWhy = v.take(200)) }
 
     fun startPlanning() = _state.update { it.copy(planning = PlanDraft(), error = "") }
     fun editPlan(p: PlanDraft) = _state.update { it.copy(planning = p) }
@@ -310,6 +320,17 @@ class MeetingsModel(
         run("Could not add the job.") { b, g ->
             setCurrent(b.update(g, m, items = items))
             _state.update { it.copy(jobText = "") }
+        }
+    }
+
+    /** Gives stars to one person who has none yet in this meeting. It needs who and what for. */
+    fun giveStars() {
+        val s = _state.value
+        val m = s.current ?: return
+        if (s.starWho.isEmpty() || s.starWhy.isBlank()) return
+        run("Could not give the stars.") { b, g ->
+            setCurrent(b.awardStars(g, m.id, s.starWho, s.starAmount, s.starWhy.trim()))
+            _state.update { it.copy(starWho = "", starWhy = "", starAmount = 1) }
         }
     }
 
