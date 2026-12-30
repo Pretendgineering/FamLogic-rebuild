@@ -11,15 +11,27 @@ export type Prefs = { mode: UiMode; theme: ThemeId; scheme: Scheme };
 
 export const defaultPrefs: Prefs = { mode: 'standard', theme: 'dracula', scheme: 'system' };
 const key = 'famlogic.ui';
+// The look a role preset starts with, kept apart from the person's own choice so that
+// choosing never gets overwritten: a younger child starts with picture icons (Easy Viewing).
+const startKey = 'famlogic.ui.start';
+export const startingModeFor = (preset: string | undefined): UiMode => (preset === 'younger_child' ? 'easy' : 'standard');
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 type Root = { dataset: Record<string, string | undefined> };
 
+export function rememberStart(store: Store, preset: string | undefined): UiMode {
+  const m = startingModeFor(preset);
+  store.setItem(startKey, m);
+  return m;
+}
+
 export function readPrefs(store: Store): Prefs {
   try {
     const v = JSON.parse(store.getItem(key) ?? '{}');
+    const start: UiMode = store.getItem(startKey) === 'easy' ? 'easy' : 'standard';
     return {
-      mode: v.mode === 'easy' ? 'easy' : 'standard',
+      // What the person chose wins; with no choice, the role preset's starting look.
+      mode: v.mode === 'easy' || v.mode === 'standard' ? v.mode : start,
       // An unknown id falls back to the default, never to a guess.
       theme: (themeIds as readonly string[]).includes(v.theme) ? v.theme : 'dracula',
       scheme: v.scheme === 'light' || v.scheme === 'dark' ? v.scheme : 'system',

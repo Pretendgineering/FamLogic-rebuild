@@ -56,6 +56,26 @@ class ShellModelTest {
         assertNull(ShellModel.normalise("https://"))
     }
 
+    private fun withPreset(id: String, preset: String) = g(id).copy(preset = preset)
+
+    @Test fun aYoungerChildStartsWithPictureIconsAndCanChange() {
+        val s = InMemoryDeviceSettings("https://x.example")
+        val m = model(Backend(listOf(withPreset("g1", "younger_child"))), s)
+        m.start()
+        assertEquals(org.famlogic.core.ui.UiMode.Easy, m.state.value.prefs.mode)
+        // Their own choice wins from then on.
+        m.setPrefs(m.state.value.prefs.copy(mode = org.famlogic.core.ui.UiMode.Standard))
+        m.refresh()
+        assertEquals(org.famlogic.core.ui.UiMode.Standard, m.state.value.prefs.mode)
+    }
+
+    @Test fun everyoneElseStartsWithTheStandardView() {
+        val s = InMemoryDeviceSettings("https://x.example")
+        val m = model(Backend(listOf(withPreset("g1", "teenager"))), s)
+        m.start()
+        assertEquals(org.famlogic.core.ui.UiMode.Standard, m.state.value.prefs.mode)
+    }
+
     @Test fun rememberedGroupIsReopenedOnlyWhileUsable() {
         val s = InMemoryDeviceSettings("https://x.example", activeGroupId = "g2")
         val m = model(Backend(listOf(g("g1"), g("g2"))), s)

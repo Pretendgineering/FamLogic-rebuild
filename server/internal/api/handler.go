@@ -75,7 +75,7 @@ type Groups interface {
 }
 
 func membership(x groups.Summary) GroupMembership {
-	return GroupMembership{GroupId: x.GroupID, GroupName: x.GroupName, MembershipId: x.MembershipID, DisplayName: x.DisplayName, IsGroupAdmin: x.IsGroupAdmin, Archived: x.Archived, DeletionState: GroupMembershipDeletionState(x.DeletionState), Suspended: x.Suspended}
+	return GroupMembership{GroupId: x.GroupID, GroupName: x.GroupName, MembershipId: x.MembershipID, DisplayName: x.DisplayName, IsGroupAdmin: x.IsGroupAdmin, Archived: x.Archived, DeletionState: GroupMembershipDeletionState(x.DeletionState), Suspended: x.Suspended, Preset: ptrOf(x.Preset)}
 }
 
 // Policy is the capability catalog and the presets and overrides on top of it.

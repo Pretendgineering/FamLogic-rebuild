@@ -34904,6 +34904,9 @@ components:
           enum: ['', requested, recovering]
           x-enum-varnames: [DeletionNone, DeletionRequested, DeletionRecovering]
           description: Empty, waiting for a second Group Admin, or deleted and still restorable.
+        preset:
+          type: string
+          description: The role preset I am in (such as younger_child). Clients use it only to choose a starting look, such as picture icons for a younger child; it grants nothing.
     HomeItem:
       type: object
       required: [id, tile, w, h, col, row]

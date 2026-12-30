@@ -9324,6 +9324,9 @@ type GroupMembership struct {
 	IsGroupAdmin  bool                         `json:"isGroupAdmin"`
 	MembershipId  string                       `json:"membershipId"`
 
+	// Preset The role preset I am in (such as younger_child). Clients use it only to choose a starting look, such as picture icons for a younger child; it grants nothing.
+	Preset *string `json:"preset,omitempty"`
+
 	// Suspended An admin has suspended my membership; I cannot use the group until it is lifted.
 	Suspended bool `json:"suspended"`
 }
