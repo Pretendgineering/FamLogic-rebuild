@@ -1,5 +1,6 @@
 package org.famlogic.core.groupdefaults
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,7 +59,7 @@ private fun GroupSettingDefault.toDefault(): GroupDefault? {
     return GroupDefault(key, label, choices, catalogDefault.toString(), `value`?.toString(), isBoolean)
 }
 
-class ApiGroupDefaultsBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : GroupDefaultsBackend {
+class ApiGroupDefaultsBackend(baseUrl: String, client: Call.Factory = Hardened.client) : GroupDefaultsBackend {
     private val api = SettingsApi(baseUrl, client)
     override suspend fun list(groupId: String) = guarded(GroupDefaultWords.COULD_NOT_LOAD) { api.listGroupSettingDefaults(groupId).settings.mapNotNull { it.toDefault() } }
     override suspend fun set(groupId: String, key: String, value: String?, isBoolean: Boolean): GroupDefault = guarded(GroupDefaultWords.COULD_NOT_SAVE) {

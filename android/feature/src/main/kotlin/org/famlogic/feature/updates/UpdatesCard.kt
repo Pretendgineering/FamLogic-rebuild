@@ -70,7 +70,7 @@ object UpdatesWords {
 @Composable
 fun UpdatesCard(updates: AppUpdates, onClose: () -> Unit) {
     val state by updates.actions.state.collectAsState()
-    val scope = rememberCoroutineScope()
+    val scope = rememberCoroutineScope { org.famlogic.core.session.Hardened.quiet }
     var automatic by remember { mutableStateOf(updates.settings.automatic) }
     LaunchedEffect(Unit) { updates.actions.check() }
     val c = Fam.colors

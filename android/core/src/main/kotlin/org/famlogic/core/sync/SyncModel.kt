@@ -1,5 +1,6 @@
 package org.famlogic.core.sync
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +26,7 @@ object NoSyncBackend : SyncBackend {
     override suspend fun changes(groupId: String, after: Long) = ChangePage(emptyList(), after)
 }
 
-class ApiSyncBackend(private val baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : SyncBackend {
+class ApiSyncBackend(private val baseUrl: String, client: Call.Factory = Hardened.client) : SyncBackend {
     private val api = DeliveryApi(baseUrl, client)
     private val calls = client
 

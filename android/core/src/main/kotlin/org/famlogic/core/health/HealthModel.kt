@@ -1,5 +1,6 @@
 package org.famlogic.core.health
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
@@ -96,7 +97,7 @@ data class EntryForm(
     val estimated: Boolean = false,
 )
 
-class ApiHealthBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient, private val zone: () -> ZoneId = { ZoneId.systemDefault() }) : HealthBackend {
+class ApiHealthBackend(baseUrl: String, client: Call.Factory = Hardened.client, private val zone: () -> ZoneId = { ZoneId.systemDefault() }) : HealthBackend {
     private val api = HealthApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
 

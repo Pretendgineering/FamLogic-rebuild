@@ -238,3 +238,11 @@ With flight mode on, add an event and edit another. Both should close with the c
 ## Colours for colour vision (Android)
 
 In Settings, Reading, choose Red-green safe, then Black and white. Buttons, SOS and the danger colour should change with the palette, calendar colours should show their own shapes, and everything should be grey in Black and white. Close the app and open it again: the choice should stay. Not yet run on a real phone.
+
+## Chat offline (Android)
+
+With flight mode on, open a conversation and send a message. It should show Waiting to send under the conversation and the box should clear. Switch flight mode off: within a minute it should appear as a normal message once, and the waiting line should go. Not yet run on a real phone.
+
+## Touch and keyboard (Android)
+
+In Settings, Touch and keyboard, choose Largest, switch on the thick focus ring and ignoring repeat presses. Buttons and fields should be clearly bigger everywhere. With a keyboard or Switch Access, a thick ring should follow the control it is on. Press a button twice quickly: it should act once. Not yet run on a real phone.

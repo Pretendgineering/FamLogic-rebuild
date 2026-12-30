@@ -1,5 +1,6 @@
 package org.famlogic.core.feed
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -186,7 +187,7 @@ object NoFeedBackend : FeedBackend {
     override suspend fun delete(groupId: String, postId: String) = error("no server")
 }
 
-class ApiFeedBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : FeedBackend {
+class ApiFeedBackend(baseUrl: String, client: Call.Factory = Hardened.client) : FeedBackend {
     private val api = FeedApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
     private val files = FilesApi(baseUrl, client)

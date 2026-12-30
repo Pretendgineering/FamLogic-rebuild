@@ -1,5 +1,6 @@
 package org.famlogic.core.launcher
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
@@ -92,7 +93,7 @@ class MemoryLauncherStore : LauncherStore {
     override fun clear() { snap = null; pick = null }
 }
 
-class ApiLauncherBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : LauncherBackend {
+class ApiLauncherBackend(baseUrl: String, client: Call.Factory = Hardened.client) : LauncherBackend {
     private val api = LauncherApi(baseUrl, client)
     private val groups = org.famlogic.core.api.apis.GroupsApi(baseUrl, client)
     private val display = org.famlogic.core.api.apis.DisplayApi(baseUrl, client)

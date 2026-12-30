@@ -1,5 +1,6 @@
 package org.famlogic.app.alerts
 
+import org.famlogic.core.session.Hardened
 import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.Context
@@ -91,7 +92,7 @@ class SosAlertActivity : ComponentActivity() {
             view = SosView(loaded = true, ringing = true)
             return
         }
-        lifecycleScope.launch {
+        lifecycleScope.launch(Hardened.quiet) {
             backend = AlertSession.open(this@SosAlertActivity)
             while (isActive) {
                 view = page.load().also { if (!it.failed && !it.ringing) stopRinging() }
@@ -104,7 +105,7 @@ class SosAlertActivity : ComponentActivity() {
     private fun answer(call: suspend () -> SosView) {
         if (busy) return
         busy = true
-        lifecycleScope.launch {
+        lifecycleScope.launch(Hardened.quiet) {
             view = call()
             busy = false
             if (!view.failed && !view.ringing) stopRinging()

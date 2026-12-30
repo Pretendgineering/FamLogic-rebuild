@@ -138,7 +138,7 @@ data class SavedHome(val version: Long, val managed: Boolean, val grid: HomeGrid
 class ApiBackend(
     baseUrl: String,
     store: SessionStore,
-    client: Call.Factory = ApiClient.defaultClient,
+    client: Call.Factory = Hardened.client,
     deviceName: String = "Android device",
 ) : ShellBackend {
     private val session = SessionManager(baseUrl, store, client, deviceName)

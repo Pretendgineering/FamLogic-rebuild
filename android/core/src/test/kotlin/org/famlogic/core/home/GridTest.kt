@@ -68,4 +68,19 @@ class GridTest {
         assertEquals(-1, HomeGridEngine.lastUsedColumn(base.copy(items = emptyList())))
         assertTrue(HomeGridEngine.compact(base.copy(items = emptyList())).layout.items.isEmpty())
     }
+
+    @Test fun placingATileByNumberKeepsItInsideThePageAndPushesWhatIsInTheWay() {
+        val l = HomeGrid(4, 3, listOf(TileItem("a", "clock", 2, 1, 0, 0), TileItem("b", "note", 2, 1, 2, 0)))
+        val r = HomeGridEngine.place(l, "b", 0, 0, 2, 2)
+        assertEquals(MoveMode.Push, r.mode)
+        assertEquals(listOf(0, 0, 2, 2), r.layout.items.first { it.id == "b" }.let { listOf(it.col, it.row, it.w, it.h) })
+        assertEquals(2, r.layout.items.first { it.id == "a" }.row)
+        assertNull(HomeGridEngine.invalid(r.layout))
+        assertEquals(l, r.undo)
+        // Too wide or too tall is cut to the grid; a tall tile at the bottom of a page stays on that page.
+        val big = HomeGridEngine.place(l, "a", 3, 2, 9, 2).layout.items.first { it.id == "a" }
+        assertEquals(listOf(0, 1, 4, 2), listOf(big.col, big.row, big.w, big.h))
+        assertEquals(MoveMode.Unchanged, HomeGridEngine.place(l, "a", 0, 0).mode)
+        assertEquals(MoveMode.Refused, HomeGridEngine.place(l, "zzz", 0, 0).mode)
+    }
 }

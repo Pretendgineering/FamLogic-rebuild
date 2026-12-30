@@ -47,7 +47,7 @@ class SignInFailed(message: String) : Exception(message)
 class SessionManager(
     private val baseUrl: String,
     private val store: SessionStore,
-    client: Call.Factory = ApiClient.defaultClient,
+    client: Call.Factory = Hardened.client,
     private val deviceName: String = "Android device",
 ) {
     private val identity = IdentityApi(baseUrl, client)

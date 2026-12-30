@@ -1,5 +1,6 @@
 package org.famlogic.core.ledger
 
+import org.famlogic.core.session.Hardened
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -56,7 +57,7 @@ object NoSubscriptionsBackend : SubscriptionsBackend {
     override suspend fun delete(groupId: String, id: String) = error("no server")
 }
 
-class ApiSubscriptionsBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : SubscriptionsBackend {
+class ApiSubscriptionsBackend(baseUrl: String, client: Call.Factory = Hardened.client) : SubscriptionsBackend {
     private val api = LedgerApi(baseUrl, client)
     override suspend fun subscriptions(groupId: String) = guardedLedger { api.listLedgerSubscriptions(groupId).let { it.subscriptions to it.totals } }
     override suspend fun create(groupId: String, request: LedgerSubscriptionRequest) { guardedLedger { api.createLedgerSubscription(groupId, request) } }
@@ -64,7 +65,7 @@ class ApiSubscriptionsBackend(baseUrl: String, client: Call.Factory = ApiClient.
     override suspend fun delete(groupId: String, id: String) { guardedLedger { api.deleteLedgerSubscription(groupId, id) } }
 }
 
-class ApiHouseholdSubscriptionsBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : SubscriptionsBackend {
+class ApiHouseholdSubscriptionsBackend(baseUrl: String, client: Call.Factory = Hardened.client) : SubscriptionsBackend {
     private val api = HouseholdBillsApi(baseUrl, client)
     override suspend fun subscriptions(groupId: String) = guardedLedger { api.listHouseholdSubscriptions(groupId).let { it.subscriptions to it.totals } }
     override suspend fun create(groupId: String, request: LedgerSubscriptionRequest) { guardedLedger { api.createHouseholdSubscription(groupId, request) } }

@@ -1,5 +1,6 @@
 package org.famlogic.core.ledger
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.time.LocalDate
 import java.util.UUID
@@ -50,7 +51,7 @@ object NoBudgetsBackend : BudgetsBackend {
     override suspend fun delete(groupId: String, budgetId: String) = error("no server")
 }
 
-class ApiBudgetsBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : BudgetsBackend {
+class ApiBudgetsBackend(baseUrl: String, client: Call.Factory = Hardened.client) : BudgetsBackend {
     private val api = LedgerApi(baseUrl, client)
     override suspend fun budgets(groupId: String) = guardedLedger { api.listLedgerBudgets(groupId).budgets }
     override suspend fun report(groupId: String, budgetId: String) = guardedLedger { api.getLedgerBudgetReport(groupId, budgetId) }

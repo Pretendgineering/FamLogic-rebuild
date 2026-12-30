@@ -104,7 +104,7 @@ private fun DatePanel(label: String, current: LocalDateTime?, dateOnly: Boolean,
                             .background(if (picked) c.accent else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(Fam.radius("button")))
                             .then(if (cell.day == now && !picked) Modifier.border(2.dp, c.accent, RoundedCornerShape(Fam.radius("button"))) else Modifier)
                             .semantics { selected = picked; contentDescription = CalDates.dayLabel(cell.day) + if (cell.day == now) ", today" else "" }
-                            .clickable(role = Role.Button, interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                            .famClickable(role = Role.Button, interactionSource = remember { MutableInteractionSource() }, indication = null) {
                                 emit(cell.day.atTime(chosen.toLocalTime()))
                             },
                         contentAlignment = Alignment.Center,

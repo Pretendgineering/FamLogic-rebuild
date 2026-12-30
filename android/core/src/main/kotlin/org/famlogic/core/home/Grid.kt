@@ -115,10 +115,24 @@ object HomeGridEngine {
         return finishPush(layout, undo, id, target)
     }
 
+    /**
+     * Put a tile at a chosen column and row with a chosen size (position entry, an alternative to dragging). The tile is kept
+     * inside the grid and on one page; tiles in the way are pushed down, as when dragging.
+     */
+    fun place(layout: HomeGrid, id: String, col: Int, row: Int, w: Int? = null, h: Int? = null): GridResult {
+        val undo = layout
+        val me = layout.items.firstOrNull { it.id == id } ?: return GridResult(undo, undo, MoveMode.Refused, emptyList())
+        val nw = maxOf(1, minOf(w ?: me.w, layout.columns))
+        val nh = maxOf(1, minOf(h ?: me.h, layout.pageRows))
+        val target = clampItem(me.copy(w = nw, h = nh, col = col, row = row), layout)
+        if (target.col == me.col && target.row == me.row && nw == me.w && nh == me.h) return GridResult(undo, undo, MoveMode.Unchanged, emptyList())
+        return finishPush(layout, undo, id, target)
+    }
+
     private fun finishPush(layout: HomeGrid, undo: HomeGrid, id: String, target: TileItem): GridResult {
         val items = layout.items.toMutableList()
         val me = items.first { it.id == id }
-        items[items.indexOf(me)] = me.copy(col = target.col, row = target.row)
+        items[items.indexOf(me)] = me.copy(col = target.col, row = target.row, w = target.w, h = target.h)
         val moved = linkedSetOf(id)
         pushClear(items, layout.pageRows, id, moved)
         return GridResult(layout.copy(items = items), undo, MoveMode.Push, moved.toList())

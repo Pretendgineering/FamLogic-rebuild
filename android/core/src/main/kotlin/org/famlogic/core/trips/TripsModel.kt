@@ -1,5 +1,6 @@
 package org.famlogic.core.trips
 
+import org.famlogic.core.session.Hardened
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -91,7 +92,7 @@ object NoTripsBackend : TripsBackend {
     override suspend fun removeFromCalendar(groupId: String, tripId: String) = error("no server")
 }
 
-class ApiTripsBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : TripsBackend {
+class ApiTripsBackend(baseUrl: String, client: Call.Factory = Hardened.client) : TripsBackend {
     private val api = TripsApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
     private val tasks = TasksApi(baseUrl, client)

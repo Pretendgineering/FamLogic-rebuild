@@ -55,6 +55,7 @@ fun AppearanceCard(prefs: UiPrefs, systemDark: Boolean, clock: org.famlogic.core
             }
         }
         ReadingSection(prefs, onChange)
+        TouchSection(prefs, onChange)
         if (defaults != null) org.famlogic.feature.groupdefaults.GroupDefaultsSection(defaults.first, defaults.second)
     }
 }
@@ -106,5 +107,19 @@ private fun <T> ReadingGroup(title: String, options: List<T>, chosen: T, label: 
     Column(verticalArrangement = Arrangement.spacedBy(Fam.space(1))) {
         FamText(title, color = Fam.colors.muted, style = FamTextStyle.Hint)
         for (o in options) FamChoice(label(o), chosen == o, { onPick(o) })
+    }
+}
+
+/** Touch and keyboard: how big controls are, a thick focus ring, ignoring repeat presses and no movement. Kept on this device. */
+@Composable
+fun TouchSection(prefs: UiPrefs, onChange: (UiPrefs) -> Unit) {
+    val t = prefs.touch
+    Section("Touch and keyboard") {
+        FamText("Make controls easier to reach. This device only. These change how things are reached, never what anyone may do.", color = Fam.colors.muted, style = FamTextStyle.Hint)
+        ReadingGroup("Size of buttons and fields", org.famlogic.core.ui.TouchSize.entries, t.size, { it.label }) { onChange(prefs.copy(touch = t.copy(size = it))) }
+        org.famlogic.core.ui.FamSwitch(t.thickFocus, { onChange(prefs.copy(touch = t.copy(thickFocus = it))) }, "Thick focus ring for keyboard and switch users")
+        org.famlogic.core.ui.FamSwitch(t.ignoreRepeat, { onChange(prefs.copy(touch = t.copy(ignoreRepeat = it))) }, "Ignore a second press of the same control within 0.7 seconds")
+        org.famlogic.core.ui.FamSwitch(t.noMovement, { onChange(prefs.copy(touch = t.copy(noMovement = it))) }, "No movement: no animations or transitions")
+        org.famlogic.core.ui.FamButton("Back to standard touch settings", { onChange(prefs.copy(touch = org.famlogic.core.ui.Touch())) }, kind = org.famlogic.core.ui.ButtonKind.Secondary, enabled = !t.isStandard)
     }
 }

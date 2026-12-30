@@ -1,5 +1,6 @@
 package org.famlogic.core.people
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.net.URLEncoder
 import kotlinx.coroutines.CoroutineScope
@@ -37,7 +38,7 @@ interface PeopleBackend {
     suspend fun colors(groupId: String): Map<String, String> = emptyMap()
 }
 
-class ApiPeopleBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : PeopleBackend {
+class ApiPeopleBackend(baseUrl: String, client: Call.Factory = Hardened.client) : PeopleBackend {
     private val groups = GroupsApi(baseUrl, client)
     private val policy = PolicyApi(baseUrl, client)
 

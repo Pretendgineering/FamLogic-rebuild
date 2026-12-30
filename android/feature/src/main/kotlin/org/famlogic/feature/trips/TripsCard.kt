@@ -1,6 +1,7 @@
 package org.famlogic.feature.trips
 
 import androidx.compose.foundation.BorderStroke
+import org.famlogic.core.ui.famClickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -95,7 +96,7 @@ private fun TripList(model: TripsModel, s: TripsState) {
     if (s.trips.isEmpty()) FamText(if (canPlan) TripWords.EMPTY else TripWords.EMPTY_PLAIN, color = c.muted)
     if (canPlan) FamButton("Plan a trip", { model.startTrip(null) }, busy = s.busy, enabled = !s.busy)
     for (t in s.trips) {
-        Column(Modifier.fillMaxWidth().border(BorderStroke(1.dp, c.line), RoundedCornerShape(Fam.radius("tile"))).clickable(role = Role.Button, onClickLabel = "Open ${t.name}") { model.show(t) }.padding(Fam.space(3))) {
+        Column(Modifier.fillMaxWidth().border(BorderStroke(1.dp, c.line), RoundedCornerShape(Fam.radius("tile"))).famClickable(role = Role.Button, onClickLabel = "Open ${t.name}") { model.show(t) }.padding(Fam.space(3))) {
             FamText(t.name, weight = FontWeight.SemiBold)
             FamText((if (t.destination.isNotEmpty()) "${t.destination}. " else "") + TripWords.span(t), style = FamTextStyle.Hint, color = c.muted)
             FamText(if (t.audience.kind == TaskAudience.Kind.everyone) "Whole group" else "Only the people on it", style = FamTextStyle.Hint, color = c.muted)
@@ -252,7 +253,7 @@ private fun TripView(model: TripsModel, s: TripsState, t: Trip, polls: org.famlo
 @Composable
 private fun BookingRow(model: TripsModel, b: TripBooking) {
     val c = Fam.colors
-    Column(Modifier.fillMaxWidth().border(BorderStroke(1.dp, c.line), RoundedCornerShape(Fam.radius("field"))).clickable(role = Role.Button, onClickLabel = "Change ${b.title}") { model.startBooking(b) }.padding(Fam.space(3))) {
+    Column(Modifier.fillMaxWidth().border(BorderStroke(1.dp, c.line), RoundedCornerShape(Fam.radius("field"))).famClickable(role = Role.Button, onClickLabel = "Change ${b.title}") { model.startBooking(b) }.padding(Fam.space(3))) {
         FamText(BookingKind.valueOf(b.kind.name).label, style = FamTextStyle.Hint, color = c.muted)
         FamText(b.title, weight = FontWeight.SemiBold)
         if (b.provider.isNotEmpty()) FamText(b.provider, style = FamTextStyle.Hint, color = c.muted)
@@ -314,7 +315,7 @@ private fun StopChip(
             .fillMaxWidth()
             .onGloballyPositioned { origin = it.positionInRoot(); bounds["stop|${st.id}"] = it.boundsInRoot() }
             .border(BorderStroke(if (hot) 3.dp else 2.dp, c.text), RoundedCornerShape(Fam.radius("field")))
-            .clickable(role = Role.Button, onClickLabel = "Change ${st.title}") { model.startStop(st) }
+            .famClickable(role = Role.Button, onClickLabel = "Change ${st.title}") { model.startStop(st) }
             .pointerInput(st.id, st.day, st.position) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { off -> pos = origin + off; target = null; onStart() },

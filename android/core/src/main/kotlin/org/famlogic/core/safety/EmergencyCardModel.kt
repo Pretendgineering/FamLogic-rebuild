@@ -1,5 +1,6 @@
 package org.famlogic.core.safety
 
+import org.famlogic.core.session.Hardened
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,7 +33,7 @@ object NoEmergencyBackend : EmergencyBackend {
     override suspend fun open(groupId: String, membershipId: String): EmergencyCard = error("no server")
 }
 
-class ApiEmergencyBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : EmergencyBackend {
+class ApiEmergencyBackend(baseUrl: String, client: Call.Factory = Hardened.client) : EmergencyBackend {
     private val api = SafetyApi(baseUrl, client)
     override suspend fun mine(groupId: String) = guarded { api.getMyEmergencyCard(groupId) }
     override suspend fun shared(groupId: String) = guarded { api.listSharedEmergencyCards(groupId).people }

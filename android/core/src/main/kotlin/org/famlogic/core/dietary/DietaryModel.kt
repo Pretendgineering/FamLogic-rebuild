@@ -1,5 +1,6 @@
 package org.famlogic.core.dietary
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,7 +46,7 @@ object NoDietaryBackend : DietaryBackend {
     override suspend fun check(groupId: String, ingredients: List<String>): DietaryChecked = error("no server")
 }
 
-class ApiDietaryBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : DietaryBackend {
+class ApiDietaryBackend(baseUrl: String, client: Call.Factory = Hardened.client) : DietaryBackend {
     private val api = DietaryApi(baseUrl, client)
     private val profiles = ProfilesApi(baseUrl, client)
 

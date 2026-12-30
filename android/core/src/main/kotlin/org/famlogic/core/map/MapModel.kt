@@ -1,5 +1,6 @@
 package org.famlogic.core.map
 
+import org.famlogic.core.session.Hardened
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
@@ -70,7 +71,7 @@ object NoMapBackend : MapBackend {
     override suspend fun search(groupId: String, text: String): List<org.famlogic.core.api.models.MapSearchResult> = emptyList()
 }
 
-class ApiMapBackend(private val baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : MapBackend {
+class ApiMapBackend(private val baseUrl: String, client: Call.Factory = Hardened.client) : MapBackend {
     private val api = MapApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
     override suspend fun members(groupId: String) = guarded { groups.listMembers(groupId).members }
