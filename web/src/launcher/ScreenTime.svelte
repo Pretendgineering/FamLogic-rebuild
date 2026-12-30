@@ -9,6 +9,7 @@
   import Button from '../ui/Button.svelte';
   import Dialog from '../ui/Dialog.svelte';
   import EmptyState from '../ui/EmptyState.svelte';
+  import WhatTheySee from './WhatTheySee.svelte';
   import { hhmm, minutes, weekdayNames } from '../timelines/words';
   import { carAlwaysOpen, carFunctions, carWords, carAccountWords, accessWords, placeWords, draftOf, emptyPolicy, levels, levelSays, listOf, modes, requestWords, ruleWords, tidy } from './words';
 
@@ -21,6 +22,13 @@
   let busy = $state('');
   let loaded = $state(false);
   let car = $state<{ device: LauncherDevice; vehicleId: string; drivers: string[]; open: string[] } | null>(null);
+  let seeing = $state<{ device: LauncherDevice; policy: LauncherPolicy } | null>(null);
+  async function openSee(d: LauncherDevice) {
+    await act('see' + d.id, async () => {
+      const v = await api.launcherPolicy(group.groupId, d.id);
+      seeing = { device: d, policy: v.policy };
+    });
+  }
   async function openCar(d: LauncherDevice) {
     await act('car' + d.id, async () => {
       const p = await api.launcherCar(group.groupId, d.id);
@@ -207,6 +215,7 @@
           {#if d.managed}<div class="meta">{levels.find((l) => l.id === d.level)?.label}. {levelSays(d.level)}</div>{/if}
           {#if d.canEdit}
             <div class="acts">
+              {#if d.managed && d.subjectId}<Button variant="secondary" busy={busy === 'see' + d.id} onclick={() => void openSee(d)}>What does {who(d.subjectId)} see?</Button>{/if}
               <Button variant="secondary" onclick={() => void openRules(d)}>Rules for {d.name}</Button>
               <Button variant="secondary" onclick={() => ((granting = d), (grant = { kind: 'temporary', app: '', minutes: 15, forMinutes: 60 }))}>Give {d.name} extra access</Button>
               <Button variant="secondary" busy={busy === 'rv' + d.id} onclick={() => act('rv' + d.id, () => api.revokeLauncherAccess(group.groupId, d.id))}>Take back approvals on {d.name}</Button>
@@ -221,6 +230,10 @@
   {/if}
   {#if canAdd}<div class="top"><Button onclick={newDevice}>Add a device</Button></div>{/if}
 </section>
+
+{#if seeing}
+  <WhatTheySee {api} groupId={group.groupId} device={seeing.device} policy={seeing.policy} who={who(seeing.device.subjectId ?? '')} onclose={() => (seeing = null)} />
+{/if}
 
 {#if car}
   <Dialog open={true} title={`Car settings for ${car.device.name}`} onclose={() => (car = null)}>

@@ -254,6 +254,7 @@ export type SaveLauncherCarProfileRequest = components['schemas']['SaveLauncherC
 export type SaveLauncherDeviceRequest = components['schemas']['SaveLauncherDeviceRequest'];
 export type LauncherPolicy = components['schemas']['LauncherPolicy'];
 export type LauncherPolicyView = components['schemas']['LauncherPolicyView'];
+export type LauncherEvaluation = components['schemas']['LauncherEvaluation'];
 export type LauncherAppRule = components['schemas']['LauncherAppRule'];
 export type LauncherRequest = components['schemas']['LauncherRequest'];
 export type LauncherGrantRequest = components['schemas']['LauncherGrantRequest'];
@@ -1235,6 +1236,8 @@ export class Api {
   saveLauncherDevice = (groupId: string, id: string | null, body: SaveLauncherDeviceRequest) =>
     id ? this.call<LauncherDevice>('PUT', `${this.launcherPath(groupId)}/devices/${encodeURIComponent(id)}`, body) : this.call<LauncherDevice>('POST', `${this.launcherPath(groupId)}/devices`, body);
   retireLauncherDevice = (groupId: string, id: string) => this.call<void>('DELETE', `${this.launcherPath(groupId)}/devices/${encodeURIComponent(id)}`);
+  // What a device would allow at a moment ("What does Sam see?"). With a moment it only reads and records nothing.
+  evaluateLauncher = (groupId: string, id: string, apps: string[], at?: string) => this.call<LauncherEvaluation>('POST', `${this.launcherPath(groupId)}/devices/${encodeURIComponent(id)}/evaluate`, { apps, ...(at ? { at } : {}) });
   launcherPolicy = (groupId: string, id: string) => this.call<LauncherPolicyView>('GET', `${this.launcherPath(groupId)}/devices/${encodeURIComponent(id)}/policy`);
   saveLauncherPolicy = (groupId: string, id: string, version: number, policy: LauncherPolicy) =>
     this.call<LauncherPolicyView>('PUT', `${this.launcherPath(groupId)}/devices/${encodeURIComponent(id)}/policy`, { version, policy });
