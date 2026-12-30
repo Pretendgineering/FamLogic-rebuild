@@ -21,7 +21,12 @@ func TestOnlyAGroupAdminSwitchesAToolAndNothingUnbuiltCanBeOn(t *testing.T) {
 	f, ctx := newFx(t)
 	list, err := f.c.List(ctx, f.casey)
 	if err != nil || len(list) != len(Catalog) || find(t, list, "timers").Enabled {
-		t.Fatalf("a new group starts with tools off: %v %v", list, err)
+		t.Fatalf("a new group starts with timers off: %v %v", list, err)
+	}
+	for id, want := range map[string]bool{"meeting": true, "progress": true, "screentime": true, "timelines": false, "wake": false, "ledger": false, "weather": false, "fuel": false} {
+		if got := find(t, list, id).Enabled; got != want {
+			t.Fatalf("a new group starts with %s on=%v, got %v", id, want, got)
+		}
 	}
 	if err := f.c.SetEnabled(ctx, f.robin, "timers", true); !errors.Is(err, ErrNotAllowed) {
 		t.Fatalf("an adult who is not a Group Admin switched a tool: %v", err)
@@ -46,7 +51,7 @@ func TestOnlyAGroupAdminSwitchesAToolAndNothingUnbuiltCanBeOn(t *testing.T) {
 	if on, _ := f.c.Enabled(ctx, f.group, "timers"); !on {
 		t.Fatal("Enabled said off")
 	}
-	if on, _ := f.c.Enabled(ctx, f.group, "progress"); on {
+	if on, _ := f.c.Enabled(ctx, f.group, "weather"); on {
 		t.Fatal("an unbuilt tool read as enabled")
 	}
 	list, _ = f.c.List(ctx, f.casey)

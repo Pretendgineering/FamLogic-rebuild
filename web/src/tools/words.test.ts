@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Tool } from '../api/client';
-import { shortcutNote, toolCount, whatItDoes } from './words';
+import { noToolsHint, shortcutNote, starterTools, toolCount, whatItDoes } from './words';
 
 const t = (o: Partial<Tool> = {}): Tool => ({ id: 'timers', label: 'Timers', description: '', available: true, enabled: false, hidden: false, ...o });
 
@@ -18,5 +18,13 @@ describe('tool words', () => {
   it('counts', () => {
     expect(toolCount([t()])).toBe('No tools are on yet.');
     expect(toolCount([t({ enabled: true }), t({ enabled: true })])).toBe('2 tools are on.');
+  });
+});
+
+describe('an empty Tools page', () => {
+  it('says who can change it', () => {
+    expect(noToolsHint(false)).toBe('A Group Admin can turn tools on.');
+    expect(noToolsHint(true)).toContain('one tap');
+    expect(starterTools).toEqual(['meeting', 'progress', 'screentime']);
   });
 });

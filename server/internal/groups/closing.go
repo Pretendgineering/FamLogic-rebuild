@@ -166,6 +166,8 @@ func (s *Service) PurgeExpired(ctx context.Context) (int, error) {
 				`DELETE FROM journal_heads WHERE group_id = ?`,
 				`DELETE FROM data_keys WHERE group_id = ?`,
 				`DELETE FROM group_keys WHERE group_id = ?`,
+				`DELETE FROM group_tools WHERE group_id = ?`,
+				`DELETE FROM member_tool_hidden WHERE membership_id IN (SELECT id FROM memberships WHERE group_id = ?)`,
 				`UPDATE groups SET deletion_requested_by = NULL WHERE id = ?`,
 				`DELETE FROM memberships WHERE group_id = ?`,
 				`DELETE FROM groups WHERE id = ?`,
