@@ -22,6 +22,7 @@
           "readableBy": { "type": "string" },
           "changeableBy": { "type": "string" },
           "adminLockable": { "type": "boolean" },
+          "groupDefault": { "type": "boolean" },
           "dependsOn": { "type": "array", "items": { "type": "string" } },
           "storage": { "type": "string" },
           "sync": { "type": "string" },

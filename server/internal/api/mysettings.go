@@ -18,6 +18,9 @@ type PersonalSettings interface {
 	Get(ctx context.Context, key, groupID, membershipID string) (settings.Resolved, error)
 	Set(ctx context.Context, key, groupID, membershipID, byAccount string, value any) error
 	Reset(ctx context.Context, key, membershipID string) error
+	GroupDefault(ctx context.Context, key, groupID string) (any, bool, error)
+	SetGroupDefault(ctx context.Context, key, groupID, byAccount string, value any) error
+	ClearGroupDefault(ctx context.Context, key, groupID string) error
 }
 
 // fits checks the values the settings service cannot: a clock time, a time zone
@@ -171,6 +174,121 @@ func mySettingsRoutes(mux *http.ServeMux, id Identity, gs Groups, ss PersonalSet
 			return
 		}
 		v, err := view(r.Context(), d, sum.GroupID, sum.MembershipID)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, v)
+	}))
+
+	// A Group Admin's defaults for the whole group. A person's own choice and a lock still come first, so setting or
+	// clearing a default never changes anything a person already chose.
+	dbase := "/v1/groups/{groupId}/settings/defaults"
+	admin := func(w http.ResponseWriter, r *http.Request, p identity.Principal) (groups.Summary, bool) {
+		sum, ok := who(w, r, p)
+		if !ok {
+			return sum, false
+		}
+		if !sum.IsGroupAdmin {
+			writeError(w, http.StatusForbidden, "only a Group Admin can set the group's defaults")
+			return sum, false
+		}
+		return sum, true
+	}
+	defView := func(ctx context.Context, d settings.Def, groupID string) (GroupSettingDefault, error) {
+		out := GroupSettingDefault{Key: d.Key, Label: d.Label, Type: GroupSettingDefaultType(d.Type), CatalogDefault: d.Default}
+		if len(d.Allowed) > 0 {
+			a := d.Allowed
+			out.Allowed = &a
+		}
+		v, has, err := ss.GroupDefault(ctx, d.Key, groupID)
+		if err != nil {
+			return out, err
+		}
+		if has {
+			out.Value = v
+		}
+		return out, nil
+	}
+	findDefault := func(w http.ResponseWriter, key string) (settings.Def, bool) {
+		for _, d := range ss.Defs() {
+			if d.Key == key && d.GroupDefault && own(d) {
+				return d, true
+			}
+		}
+		writeError(w, http.StatusNotFound, "no such setting")
+		return settings.Def{}, false
+	}
+	mux.HandleFunc("GET "+dbase, authed(id, func(w http.ResponseWriter, r *http.Request, p identity.Principal) {
+		sum, ok := admin(w, r, p)
+		if !ok {
+			return
+		}
+		out := []GroupSettingDefault{}
+		for _, d := range ss.Defs() {
+			if !d.GroupDefault || !own(d) {
+				continue
+			}
+			v, err := defView(r.Context(), d, sum.GroupID)
+			if err != nil {
+				fail(w, err)
+				return
+			}
+			out = append(out, v)
+		}
+		writeJSON(w, http.StatusOK, GroupSettingDefaultList{Settings: out})
+	}))
+	mux.HandleFunc("PUT "+dbase+"/{key}", authed(id, func(w http.ResponseWriter, r *http.Request, p identity.Principal) {
+		sum, ok := admin(w, r, p)
+		if !ok {
+			return
+		}
+		if sum.Archived {
+			writeError(w, http.StatusConflict, "this group is archived and read-only")
+			return
+		}
+		d, ok := findDefault(w, r.PathValue("key"))
+		if !ok {
+			return
+		}
+		var in SetMySettingRequest
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<12)).Decode(&in); err != nil || in.Value == nil {
+			writeError(w, http.StatusBadRequest, "send {\"value\": ...}")
+			return
+		}
+		if why := fits(d.Key, in.Value); why != "" {
+			writeError(w, http.StatusBadRequest, why)
+			return
+		}
+		if err := ss.SetGroupDefault(r.Context(), d.Key, sum.GroupID, p.AccountID, in.Value); err != nil {
+			fail(w, err)
+			return
+		}
+		v, err := defView(r.Context(), d, sum.GroupID)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, v)
+	}))
+	mux.HandleFunc("DELETE "+dbase+"/{key}", authed(id, func(w http.ResponseWriter, r *http.Request, p identity.Principal) {
+		sum, ok := admin(w, r, p)
+		if !ok {
+			return
+		}
+		if sum.Archived {
+			writeError(w, http.StatusConflict, "this group is archived and read-only")
+			return
+		}
+		d, ok := findDefault(w, r.PathValue("key"))
+		if !ok {
+			return
+		}
+		if err := ss.ClearGroupDefault(r.Context(), d.Key, sum.GroupID); err != nil {
+			fail(w, err)
+			return
+		}
+		v, err := defView(r.Context(), d, sum.GroupID)
 		if err != nil {
 			fail(w, err)
 			return

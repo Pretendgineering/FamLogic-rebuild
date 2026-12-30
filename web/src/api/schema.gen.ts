@@ -1567,6 +1567,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/settings/defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The defaults a Group Admin can set for the whole group
+         * @description Only a Group Admin. Each is a personal setting that members use until they choose for themselves; a person's own choice and a lock always come first.
+         */
+        get: operations["listGroupSettingDefaults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/settings/defaults/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the group's default for a setting
+         * @description Only a Group Admin. Changes nothing a person already chose.
+         */
+        put: operations["setGroupSettingDefault"];
+        post?: never;
+        /**
+         * Take the group's default away
+         * @description Only a Group Admin. People who had not chosen go back to the standard value.
+         */
+        delete: operations["clearGroupSettingDefault"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/ping": {
         parameters: {
             query?: never;
@@ -19238,11 +19287,26 @@ export interface components {
             /** @description The value now in force: a boolean, a string or a number. */
             value: unknown;
             /**
-             * @description lock means a Group Admin fixed it.
+             * @description lock means a Group Admin fixed it; group means a Group Admin set a default that this person has not changed.
              * @enum {string}
              */
-            source: "default" | "choice" | "lock";
+            source: "default" | "choice" | "lock" | "group";
             locked: boolean;
+        };
+        GroupSettingDefault: {
+            key: string;
+            label: string;
+            /** @enum {string} */
+            type: "boolean" | "string" | "enum" | "integer" | "list";
+            /** @description The choices, for an enum setting. */
+            allowed?: unknown[];
+            /** @description The group's default, left out when the group has none. */
+            value?: unknown;
+            /** @description The standard value people get when neither they nor the group chose. */
+            catalogDefault: unknown;
+        };
+        GroupSettingDefaultList: {
+            settings: components["schemas"]["GroupSettingDefault"][];
         };
         MySettingList: {
             settings: components["schemas"]["MySetting"][];
@@ -24650,6 +24714,168 @@ export interface operations {
                 };
             };
             /** @description Not one of my devices, or already signed out. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listGroupSettingDefaults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings that take a group default, with the default now set if any. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupSettingDefaultList"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a Group Admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setGroupSettingDefault: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetMySettingRequest"];
+            };
+        };
+        responses: {
+            /** @description The setting with its group default. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupSettingDefault"];
+                };
+            };
+            /** @description That value is not allowed for this setting. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a Group Admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, or no such setting for a group default. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clearGroupSettingDefault: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The setting with no group default. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupSettingDefault"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a Group Admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, or no such setting for a group default. */
             404: {
                 headers: {
                     [name: string]: unknown;
