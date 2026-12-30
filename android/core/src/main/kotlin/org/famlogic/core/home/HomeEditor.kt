@@ -212,6 +212,12 @@ class HomeEditor(
         if (next != r.grid) commit(next, "${next.pageLabel(page)} named.")
     }
 
+    /** Takes in a layout the sharing panel made (pages added after the person's own) as one undoable change. */
+    fun addPages(next: HomeGrid, said: String) {
+        if (ready() == null) return
+        commit(next, said)
+    }
+
     // ---- pages by time of day ----------------------------------------------
 
     /** Replaces the page rules; off with no rules goes back to having none. */

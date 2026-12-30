@@ -198,6 +198,7 @@ private fun ReadyHome(state: HomeState.Ready, editor: HomeEditor, group: GroupMe
         TileGallery(state, editor)
         PageNames(state, editor)
         PageRulesCard(state, editor)
+        LocalLayoutShare.current?.let { LayoutSharePanel(state, editor, it) }
         TileSettings(state, editor)
     }
     if (state.shown.items.isEmpty() && !state.choosing) {

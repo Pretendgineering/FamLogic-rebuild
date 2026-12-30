@@ -685,6 +685,7 @@ class ServerRoundTripTest {
         storesRoundTrip(b, gid)
         feedPicturesRoundTrip(b, gid)
         progressRoundTrip(b, gid)
+        layoutShareRoundTrip(b, gid, mine)
         groupDefaultsRoundTrip(b, gid)
         clockRoundTrip(b, gid)
         supportRoundTrip(b)
@@ -927,6 +928,41 @@ class ServerRoundTripTest {
     }
 
     /** A tracker with a target and a milestone: made, added to, shown with where it stands, changed and archived. */
+    /** A layout kept as a template reads back without anything private, adds after the person's own pages, and is deleted again; a layout offered to another member waits and can be taken back. */
+    private suspend fun layoutShareRoundTrip(b: ApiBackend, gid: String, mine: String) {
+        val share = b.layoutShare
+        assertTrue(share.templates(gid).isEmpty())
+        val grid = org.famlogic.core.home.HomeGrid(
+            4, 4,
+            listOf(
+                org.famlogic.core.home.TileItem("c1", "clock", 2, 1, 0, 0, mapOf("hour24" to true)),
+                org.famlogic.core.home.TileItem("n1", "note", 2, 1, 2, 0, mapOf("text" to "private words")),
+            ),
+            listOf("Mornings"),
+        )
+        share.keepTemplate(gid, "Quiet mornings", org.famlogic.core.home.LayoutFile.toPackage(grid))
+        val row = share.templates(gid).single()
+        assertEquals("Quiet mornings", row.name)
+        val back = share.template(gid, row.id)
+        assertEquals("Mornings", back.pages.single().name)
+        assertEquals(2, back.pages.single().tiles.size)
+        assertTrue(back.pages.single().tiles.none { "text" in it.settings })
+        assertEquals(true, back.pages.single().tiles.first { it.tile == "clock" }.settings["hour24"])
+        val placed = org.famlogic.core.home.LayoutFile.place(grid, back) { t, n -> "$t-new$n" }
+        assertEquals(2, placed.preview.tiles)
+        assertEquals(4, placed.grid.items.size)
+        share.deleteTemplate(gid, row.id)
+        assertTrue(share.templates(gid).isEmpty())
+        val other = share.people(gid).firstOrNull { it.id != mine }
+        if (other != null) {
+            share.send(gid, other.id, "Mira's Home", org.famlogic.core.home.LayoutFile.toPackage(grid))
+            val waiting = share.offers(gid, false).single()
+            assertEquals("Mira's Home", waiting.name)
+            share.answer(gid, waiting.id, "withdraw")
+            assertTrue(share.offers(gid, false).isEmpty())
+        }
+    }
+
     private suspend fun progressRoundTrip(b: ApiBackend, gid: String) {
         val p = b.progress
         b.tools.setEnabled(gid, "progress", true)

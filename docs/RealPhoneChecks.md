@@ -212,3 +212,7 @@ Family Feed, Add pictures: choose up to five pictures from the phone (try a larg
 ## Cooking Mode (Android)
 
 Recipes, open a recipe, Cook. Leave the phone untouched for longer than its screen timeout: the screen should stay on while Cooking Mode is open and go back to normal after Close. Tick an ingredient, go to step 2, close the app completely and open Cook again: you should be back at step 2 with the ingredient ticked. Finished cooking should start the next time from step 1. On a step that says a time, start the timer and check it appears and rings in Timers.
+
+## Home templates and sharing (Android)
+
+Home, Arrange, Templates and sharing: keep a template, preview and add it, and send a layout to a second signed-in phone. The other phone should see the layout under Layouts sent to you, preview it, and add it after its own pages with nothing of its own changed. Check the panel is easy to scroll at the largest text size.
