@@ -41,6 +41,14 @@ export const themeNotes: Record<string, string> = {
   contrast: "Black and white with strong accents, for bright rooms and easier reading.",
   hannah: "Sea glass, between blue and green, with gold.",
 };
+export const visionLabels: Record<string, string> = {
+  "red-green": "Red-green safe",
+  "blue-yellow": "Blue-yellow safe",
+};
+export const visionNotes: Record<string, string> = {
+  "red-green": "Blue, burnt orange and crimson, kept apart for protanopia and deuteranopia.",
+  "blue-yellow": "Teal, purple and red, kept apart for tritanopia.",
+};
 export const themeSwatches: Record<string, [string, string, string]> = {
   dracula: ["#f8f7fb", "#6f5aa8", "#a34f82"],
   forest: ["#f4f7f5", "#1a4a2a", "#8a6a1f"],

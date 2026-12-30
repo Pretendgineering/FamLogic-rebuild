@@ -34,7 +34,7 @@ func exportRoutes(mux *http.ServeMux, id Identity, gs Groups, es ExportService) 
 	resolve := groupActor(gs)
 	fail := func(w http.ResponseWriter, err error) {
 		switch {
-		case errors.Is(err, export.ErrBad), errors.Is(err, export.ErrPassword):
+		case errors.Is(err, export.ErrBad), errors.Is(err, export.ErrPassword), errors.Is(err, export.ErrNeedsPassword):
 			writeError(w, http.StatusBadRequest, err.Error())
 		case errors.Is(err, records.ErrNotAllowed):
 			writeError(w, http.StatusForbidden, "You cannot export that here.")

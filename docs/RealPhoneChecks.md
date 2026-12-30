@@ -224,3 +224,5 @@ Calendar, settings: switch on Also show my other groups with a second group that
 ## Routine steps offline (Android)
 
 On a real phone, switch on flight mode, open a routine and tick a step. It should show Waiting to send and not be tickable. Switch flight mode off. Within a minute it should show as done once, and the waiting note should be gone. Not yet run on a real phone.
+
+- Gentle sunrise (S25-T19): on a real bedside tablet signed in as a child with a Wake Up Clock schedule, turn on Settings, This device, Turn the gentle sunrise on. Set Nearly time a few minutes ahead and check the screen starts very dim and brightens smoothly to full at the wake time, stays awake while it does, and returns to the tablet's own brightness at the wake time and when the switch is turned off or the launcher is left. Check it keeps going with the network off. Check the OK to wake colours still show their words and symbol. Not passed: never run on a tablet. Also note on a tablet whose window brightness is ignored (some kiosk builds).

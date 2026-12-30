@@ -25,6 +25,10 @@ interface DeviceSettings : PrefsStore {
     var startMode: String?
         get() = null
         set(_) {}
+    /** Whether this tablet brightens gently before the wake time (off unless switched on; see core.wake.Sunrise). */
+    var sunrise: Boolean
+        get() = false
+        set(_) {}
     /** Driver card lines kept for reading with no signal (text; see SettingsHeldCards). */
     var heldCards: String?
         get() = null

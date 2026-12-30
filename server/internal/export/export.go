@@ -28,6 +28,7 @@ import (
 	"github.com/pretendgineering/famlogic/server/internal/albums"
 	"github.com/pretendgineering/famlogic/server/internal/blobs"
 	"github.com/pretendgineering/famlogic/server/internal/calendar"
+	"github.com/pretendgineering/famlogic/server/internal/health"
 	"github.com/pretendgineering/famlogic/server/internal/homelayout"
 	"github.com/pretendgineering/famlogic/server/internal/meetings"
 	"github.com/pretendgineering/famlogic/server/internal/profiles"
@@ -64,6 +65,8 @@ var modules = []moduleInfo{
 	{ModRecipes, "Recipes", "Markdown"},
 	{ModTrips, "Trips: itinerary and the bookings you may read", "Markdown"},
 	{ModPrefs, "Your preferences and saved Home layouts", "JSON"},
+	{ModBudget, "Budget: your accounts and transactions (needs a password)", "CSV"},
+	{ModHealth, "Your own Health records (needs a password)", "JSON and CSV"},
 }
 
 // Tasks is what the export reads from the task service.
@@ -131,6 +134,8 @@ type Service struct {
 	Recipes   Recipes
 	Trips     Trips
 	Prefs     Preferences
+	Ledger    Ledger
+	Health    Health
 	// Member answers the actor's membership id in their group, so records written by others are marked shared.
 	Member func(ctx context.Context, a records.Actor) (string, error)
 	Now    func() time.Time
@@ -184,6 +189,10 @@ func (s *Service) available(id string) bool {
 		return s.Trips != nil
 	case ModPrefs:
 		return s.Prefs != nil && s.Member != nil
+	case ModBudget:
+		return s.Ledger != nil
+	case ModHealth:
+		return s.Health != nil
 	}
 	return false
 }
@@ -238,7 +247,8 @@ var excluded = []string{
 	"Other people's private records",
 	"Passwords, sign-in sessions and device tokens",
 	"Encryption keys and integration secrets",
-	"Health, money and location (still being built)",
+	"Location history (still being built)",
+	"Health records kept about you by a carer, and records you keep about someone you care for",
 	"Files attached to records other than photo albums (still being built)",
 }
 
@@ -309,6 +319,23 @@ func (s *Service) Preview(ctx context.Context, a records.Actor, r Request) (Prev
 				return Preview{}, err
 			}
 			l.Count = len(ts)
+		case ModBudget:
+			_, txns, _, off, err := s.budgetParts(ctx, a, r)
+			if err != nil {
+				return Preview{}, err
+			}
+			l.Count = len(txns)
+			l.Note = "Locked: the export needs a password."
+			if off {
+				l.Note = "Budget is switched off for this group, or you cannot use it."
+			}
+		case ModHealth:
+			es, err := s.Health.List(ctx, a, health.Filter{From: r.From, To: r.To, Limit: 1000})
+			if err != nil && !errors.Is(err, health.ErrNotAllowed) {
+				return Preview{}, err
+			}
+			l.Count = len(es)
+			l.Note = "Locked: the export needs a password. Counts your figures; medicines, conditions, visits and illnesses come with them."
 		case ModPrefs:
 			me, err := s.Member(ctx, a)
 			if err != nil {
@@ -430,6 +457,9 @@ func (s *Service) write(ctx context.Context, a records.Actor, r Request, w io.Wr
 	want, err := r.check(s)
 	if err != nil {
 		return err
+	}
+	if r.needsLock() {
+		return ErrNeedsPassword
 	}
 	mine := ""
 	if s.Member != nil {
@@ -633,6 +663,17 @@ func (s *Service) write(ctx context.Context, a records.Actor, r Request, w io.Wr
 			if err := b.add("trips/"+name+".md", note, []byte(tripMarkdown(t, stops, books))); err != nil {
 				return err
 			}
+		}
+	}
+
+	if want[ModBudget] {
+		if err := s.writeBudget(ctx, a, r, b, counts); err != nil {
+			return err
+		}
+	}
+	if want[ModHealth] {
+		if err := s.writeHealth(ctx, a, r, b, counts); err != nil {
+			return err
 		}
 	}
 
