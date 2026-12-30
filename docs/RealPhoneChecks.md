@@ -224,3 +224,7 @@ Calendar, settings: switch on Also show my other groups with a second group that
 ## Routine steps offline (Android)
 
 On a real phone, switch on flight mode, open a routine and tick a step. It should show Waiting to send and not be tickable. Switch flight mode off. Within a minute it should show as done once, and the waiting note should be gone. Not yet run on a real phone.
+
+## Reading settings (Android)
+
+In Settings, Reading, choose OpenDyslexic, Largest text and Wider spacing. Home, Calendar, Tasks and Chat should stay readable with no clipped buttons, and the bottom bar names should not be cut off. Close the app completely and open it again: the choices should still be there. Choose Back to standard and everything returns to the usual look. Not yet run on a real phone.

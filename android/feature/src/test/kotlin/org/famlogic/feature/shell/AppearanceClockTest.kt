@@ -26,7 +26,7 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w390dp-h2400dp-xxhdpi")
+@Config(sdk = [35], qualifiers = "w390dp-h5200dp-xxhdpi")
 class AppearanceClockTest {
     @get:Rule val rule = createComposeRule()
 
