@@ -85,14 +85,16 @@ const browser = await chromium.launch({ ...launch, args: ['--no-sandbox'] });
 const failures = [];
 const fail = (where, msg) => failures.push(`${where}: ${msg}`);
 
-async function open(name, theme, scheme, mode, width, extra = {}) {
+const maxReading = { font: 'dyslexia', size: 'largest', spacing: 'wider', weight: 'bold', align: 'left', width: 'narrow' };
+async function open(name, theme, scheme, mode, width, extra = {}, reading = null) {
   const ctx = await browser.newContext({ viewport: { width, height: 800 }, ...extra });
   const page = await ctx.newPage();
   const s = screens[name];
-  await page.addInitScript(([t, sc, m, signedIn]) => {
+  await page.addInitScript(([t, sc, m, signedIn, rd]) => {
     localStorage.setItem('famlogic.ui', JSON.stringify({ theme: t, scheme: sc, mode: m }));
+    if (rd) localStorage.setItem('famlogic.reading', JSON.stringify(rd));
     if (signedIn) localStorage.setItem('famlogic.session', JSON.stringify({ token: 't', deviceId: 'd', accountId: 'a' }));
-  }, [theme, scheme, mode, !!s.signedIn]);
+  }, [theme, scheme, mode, !!s.signedIn, reading]);
   await page.route('**/v1/**', (route) => {
     const u = new URL(route.request().url()).pathname;
     if (u === '/v1/setup') return json(route, s.status ?? { needsSetup: false, setupEnabled: true });
@@ -194,13 +196,21 @@ for (const theme of themeList.slice(1))
     for (const name of ['login', 'groups', 'home-arrange', 'home-manage'])
       for (const mode of ['standard', 'easy']) jobs.push([name, theme, scheme, mode, 390]);
 
-for (const [name, theme, scheme, mode, width] of jobs) {
-  const where = `${name}/${theme}/${scheme}/${mode}/${width}`;
-  const { ctx, page } = await open(name, theme, scheme, mode, width);
+// Every screen with the reading settings at their most (other letter shapes, largest text, widest spacing, bold):
+// nothing may run off the screen, hide a control, or fail the same checks.
+for (const name of Object.keys(screens)) for (const mode of ['standard', 'easy']) jobs.push([name, themeList[0], 'light', mode, 390, maxReading]);
+
+for (const [name, theme, scheme, mode, width, reading] of jobs) {
+  const where = `${name}/${theme}/${scheme}/${mode}/${width}${reading ? '/reading' : ''}`;
+  const { ctx, page } = await open(name, theme, scheme, mode, width, {}, reading ?? null);
   const min = mode === 'easy' ? 56 : 48;
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  if (overflow > 0) fail(where, `page is ${overflow}px wider than the screen`);
+  if (overflow > 0) {
+    // Name the first thing that sticks out, so the fix is quick to find.
+    const who = await page.evaluate(() => { const W = window.innerWidth; const e = [...document.querySelectorAll('body *')].find((x) => x.getBoundingClientRect().right > W + 1 && getComputedStyle(x).position !== 'fixed'); return e ? `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]} "${(e.textContent || '').trim().slice(0, 24)}"` : 'unknown'; });
+    fail(where, `page is ${overflow}px wider than the screen (first: ${who})`);
+  }
 
   const small = await page.$$eval(interactive, (els, min) =>
     els.filter((e) => e.getBoundingClientRect().width > 0 && !e.disabled || (e.getBoundingClientRect().width > 0 && e.disabled))
@@ -256,5 +266,5 @@ if (selftest) {
   console.error(`${failures.length} accessibility problems:\n` + failures.join('\n'));
   process.exit(1);
 } else {
-  console.log(`accessibility checks passed: ${jobs.length} screen views across 12 themes, light and dark, plus large text and reduced motion`);
+  console.log(`accessibility checks passed: ${jobs.length} screen views across 12 themes, light and dark, plus large text, the reading settings at their most and reduced motion`);
 }
