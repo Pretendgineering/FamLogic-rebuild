@@ -536,6 +536,8 @@ private fun GroupPart(feature: GroupFeature, active: GroupMembership, state: She
             org.famlogic.feature.map.JourneysCard(model.journeys, mapState.places)
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.history.open(active.groupId, active.membershipId) }
             org.famlogic.feature.map.HistoryCard(model.history, active.membershipId, mapState.members.associate { it.membershipId to it.displayName })
+            LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.placeReminders.open(active.groupId) }
+            org.famlogic.feature.map.PlaceRemindersCard(model.placeReminders, mapState.places)
         }
         GroupFeature.Safety -> {
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.safety.open(active.groupId, active.membershipId) }
