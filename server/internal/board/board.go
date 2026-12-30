@@ -123,6 +123,9 @@ type Notice struct {
 	EventOffset int
 	// AckDeadline is when the author wants acknowledgements by (RFC 3339); empty for none.
 	AckDeadline string
+	// EscalateTo is the adult (a membership id) the author named to be told, once, if people still have not
+	// acknowledged after the deadline. Only the author reads it back.
+	EscalateTo string
 	// PublishAt is when a scheduled notice goes out (RFC 3339), empty for one that went out when it was written.
 	// Scheduled is true while that time is still ahead: only the author sees such a notice, and Posted is that time.
 	PublishAt string
@@ -144,6 +147,8 @@ type NoticeInput struct {
 	Required bool
 	// AckDeadline needs Required; it must be in the future.
 	AckDeadline string
+	// EscalateTo needs an AckDeadline: a member other than the author who may post here (an adult by default).
+	EscalateTo string
 	// PublishAt holds the notice back until then (RFC 3339, in the future, within a year); empty publishes it now.
 	// Expires and AckDeadline must come after it.
 	PublishAt string
@@ -180,7 +185,7 @@ func noticeOf(r records.Record) Notice {
 	pinned, _ := p["pinned"].(bool)
 	required, _ := p["required"].(bool)
 	n := Notice{ID: r.ID, Revision: r.Revision, BoardID: str(p, "board"), Author: r.OwnerID, Title: str(p, "title"), Text: str(p, "text"),
-		Priority: str(p, "priority"), Pinned: pinned, Expires: str(p, "expires"), Posted: r.CreatedAt, Required: required, AckDeadline: str(p, "ackDeadline"), Event: str(p, "event"), EventAt: str(p, "eventAt"), EventOffset: intOf(p["eventOffset"]), PublishAt: str(p, "publishAt")}
+		Priority: str(p, "priority"), Pinned: pinned, Expires: str(p, "expires"), Posted: r.CreatedAt, Required: required, AckDeadline: str(p, "ackDeadline"), EscalateTo: str(p, "escalateTo"), Event: str(p, "event"), EventAt: str(p, "eventAt"), EventOffset: intOf(p["eventOffset"]), PublishAt: str(p, "publishAt")}
 	if t, err := time.Parse(time.RFC3339, n.PublishAt); err == nil && t.After(r.CreatedAt) {
 		n.Posted = t // a scheduled notice sits on the board at the time it goes out
 	}
@@ -335,6 +340,14 @@ func (s *Service) CreateNotice(ctx context.Context, a Actor, in NoticeInput) (No
 			return Notice{}, fmt.Errorf("%w: an acknowledgement deadline needs required reading and a time after the notice goes out", ErrBad)
 		}
 	}
+	if in.EscalateTo != "" {
+		if in.AckDeadline == "" {
+			return Notice{}, fmt.Errorf("%w: naming someone to tell needs an acknowledgement deadline", ErrBad)
+		}
+		if err := s.checkEscalation(ctx, a, in.EscalateTo); err != nil {
+			return Notice{}, err
+		}
+	}
 	if in.Event != "" {
 		if in.Expires != "" || (in.EventAt != "start" && in.EventAt != "end") || in.EventOffset < -43200 || in.EventOffset > 43200 {
 			return Notice{}, fmt.Errorf("%w: a notice linked to an event expires with it, at its start or end, up to 30 days either side, and takes no expiry of its own", ErrBad)
@@ -367,7 +380,7 @@ func (s *Service) CreateNotice(ctx context.Context, a Actor, in NoticeInput) (No
 	}
 	class, aud := records.FollowAudience(b.Owner, boardClass, b.Audience, me)
 	res, err := s.Records.Create(ctx, a, records.CreateInput{Family: Family, Schema: 1, Class: class, Audience: aud, ChangeID: in.ChangeID,
-		Payload: map[string]any{"kind": kindNotice, "board": b.ID, "title": title, "text": text, "priority": pr, "pinned": in.Pinned, "expires": in.Expires, "required": in.Required, "ackDeadline": in.AckDeadline, "publishAt": in.PublishAt, "notify": in.Notify, "event": in.Event, "eventAt": in.EventAt, "eventOffset": in.EventOffset}})
+		Payload: map[string]any{"kind": kindNotice, "board": b.ID, "title": title, "text": text, "priority": pr, "pinned": in.Pinned, "expires": in.Expires, "required": in.Required, "ackDeadline": in.AckDeadline, "escalateTo": in.EscalateTo, "publishAt": in.PublishAt, "notify": in.Notify, "event": in.Event, "eventAt": in.EventAt, "eventOffset": in.EventOffset}})
 	if err != nil {
 		return Notice{}, err
 	}
@@ -487,6 +500,9 @@ func (s *Service) list(ctx context.Context, a Actor, boardID string, archived bo
 		n.Acknowledged = mine[n.ID]
 		if n.Required && n.Author == me {
 			n.AcknowledgedBy = acks[n.ID]
+		}
+		if n.Author != me {
+			n.EscalateTo = "" // only the author reads back whom they named
 		}
 		if n.PublishAt != "" && s.ahead(n.PublishAt) {
 			if n.Author != me {

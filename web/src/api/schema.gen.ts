@@ -17332,6 +17332,8 @@ export interface components {
             publishAt?: string;
             /** @description True while that time is still ahead. Only the author sees a scheduled notice, and posted is the time it goes out. */
             scheduled?: boolean;
+            /** @description Membership id of the adult the author asked to be told, once, if people still have not acknowledged after the deadline. Filled only for the notice's author. */
+            escalateTo?: string;
         };
         BoardNoticeList: {
             /** @description Whether I may acknowledge notices. */
@@ -17367,6 +17369,8 @@ export interface components {
              * @description Hold the notice back until this time, which must be in the future and within a year. Left out, it goes out now. When it goes out, people who can read the board are told about it unless notify is false. An expiry or acknowledgement deadline must come after it.
              */
             publishAt?: string;
+            /** @description Membership id of an adult in the group, other than me, to be told once if people still have not acknowledged after the deadline. Needs an acknowledgement deadline. */
+            escalateTo?: string;
         };
         CalendarShareRule: {
             /** @description A membership id, or "*" for everyone the calendar reaches. A person's own rule replaces the "*" rule. */

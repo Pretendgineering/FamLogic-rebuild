@@ -6446,6 +6446,9 @@ type BoardNotice struct {
 	// CanRemove Whether I may remove this notice.
 	CanRemove bool `json:"canRemove"`
 
+	// EscalateTo Membership id of the adult the author asked to be told, once, if people still have not acknowledged after the deadline. Filled only for the notice's author.
+	EscalateTo *string `json:"escalateTo,omitempty"`
+
 	// Event A calendar event this notice expires with.
 	Event   *string             `json:"event,omitempty"`
 	EventAt *BoardNoticeEventAt `json:"eventAt,omitempty"`
@@ -8096,6 +8099,9 @@ type CreateBoardNoticeRequest struct {
 	// AckDeadline Needs required reading and a time in the future.
 	AckDeadline *time.Time `json:"ackDeadline,omitempty"`
 	ChangeId    string     `json:"changeId"`
+
+	// EscalateTo Membership id of an adult in the group, other than me, to be told once if people still have not acknowledged after the deadline. Needs an acknowledgement deadline.
+	EscalateTo *string `json:"escalateTo,omitempty"`
 
 	// Event A calendar event I can see. The notice expires with it and takes no expiry of its own.
 	Event   *string                          `json:"event,omitempty"`
