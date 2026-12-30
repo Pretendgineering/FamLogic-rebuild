@@ -32331,6 +32331,51 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/journeys/past:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: listPastJourneys
+      summary: My finished trips on one day
+      description: Only mine, so my own history can be limited to the time of a trip. Someone else's trips are never listed here.
+      tags: [map]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: day
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PastJourneyList'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/journeys/saved:
     parameters:
       - name: groupId
@@ -46333,6 +46378,23 @@ components:
       properties:
         minutes: {type: integer, description: "The middle of my last trips here, or zero when there are too few to say usually."}
         trips: {type: integer, description: "How many finished trips it was worked out from, at most ten."}
+    PastJourney:
+      type: object
+      required: [id, destination, startedAt, endedAt, status]
+      properties:
+        id: {type: string}
+        destination: {type: string}
+        startedAt: {type: string}
+        endedAt: {type: string}
+        status: {type: string, description: "arrived, cancelled or expired."}
+    PastJourneyList:
+      type: object
+      required: [journeys]
+      properties:
+        journeys:
+          type: array
+          items:
+            $ref: '#/components/schemas/PastJourney'
     SavedJourneyList:
       type: object
       required: [journeys]

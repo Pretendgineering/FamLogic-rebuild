@@ -12283,6 +12283,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/journeys/past": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * My finished trips on one day
+         * @description Only mine, so my own history can be limited to the time of a trip. Someone else's trips are never listed here.
+         */
+        get: operations["listPastJourneys"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups/{groupId}/journeys/saved": {
         parameters: {
             query?: never;
@@ -20576,6 +20598,17 @@ export interface components {
             minutes: number;
             /** @description How many finished trips it was worked out from, at most ten. */
             trips: number;
+        };
+        PastJourney: {
+            id: string;
+            destination: string;
+            startedAt: string;
+            endedAt: string;
+            /** @description arrived, cancelled or expired. */
+            status: string;
+        };
+        PastJourneyList: {
+            journeys: components["schemas"]["PastJourney"][];
         };
         SavedJourneyList: {
             journeys: components["schemas"]["SavedJourney"][];
@@ -61631,6 +61664,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UsualJourneyTime"];
+                };
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listPastJourneys: {
+        parameters: {
+            query: {
+                day: string;
+            };
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PastJourneyList"];
                 };
             };
             /** @description Not valid. */

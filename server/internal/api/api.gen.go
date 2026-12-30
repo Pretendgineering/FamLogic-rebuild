@@ -12616,6 +12616,22 @@ type PasswordRequest struct {
 	Password string `json:"password"`
 }
 
+// PastJourney defines model for PastJourney.
+type PastJourney struct {
+	Destination string `json:"destination"`
+	EndedAt     string `json:"endedAt"`
+	Id          string `json:"id"`
+	StartedAt   string `json:"startedAt"`
+
+	// Status arrived, cancelled or expired.
+	Status string `json:"status"`
+}
+
+// PastJourneyList defines model for PastJourneyList.
+type PastJourneyList struct {
+	Journeys []PastJourney `json:"journeys"`
+}
+
 // PendingChoreCredit defines model for PendingChoreCredit.
 type PendingChoreCredit struct {
 	At           string   `json:"at"`
@@ -15876,6 +15892,11 @@ type ListHouseholdBillOccurrencesParams struct {
 
 	// To Last day, inclusive.
 	To *string `form:"to,omitempty" json:"to,omitempty"`
+}
+
+// ListPastJourneysParams defines parameters for ListPastJourneys.
+type ListPastJourneysParams struct {
+	Day string `form:"day" json:"day"`
 }
 
 // GetUsualJourneyTimeParams defines parameters for GetUsualJourneyTime.

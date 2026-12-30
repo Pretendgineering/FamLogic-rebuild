@@ -596,6 +596,7 @@ export class Api {
   finishPrivacyCheckup = (groupId: string) => this.call<components['schemas']['PrivacyCheckup']>('POST', `/v1/groups/${encodeURIComponent(groupId)}/privacy-checkup/done`);
   locationPower = (groupId: string) => this.call<components['schemas']['LocationPower']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/location/power`);
   setLocationPower = (groupId: string, body: components['schemas']['LocationPower']) => this.call<components['schemas']['LocationPower']>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/location/power`, body);
+  pastJourneys = (groupId: string, day: string) => this.call<{ journeys: components['schemas']['PastJourney'][] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/journeys/past?day=${encodeURIComponent(day)}`);
   usualJourneyTime = (groupId: string, destination: string, placeId: string) => this.call<components['schemas']['UsualJourneyTime']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/journeys/usual?${placeId ? `placeId=${encodeURIComponent(placeId)}` : `destination=${encodeURIComponent(destination)}`}`);
   checklistReset = (groupId: string, taskId: string) => this.call<components['schemas']['ChecklistReset']>('GET', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/reset`);
   setChecklistReset = (groupId: string, taskId: string, body: components['schemas']['ChecklistResetRequest']) => this.call<components['schemas']['ChecklistReset']>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/tasks/${encodeURIComponent(taskId)}/reset`, body);
