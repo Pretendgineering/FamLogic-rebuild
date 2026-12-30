@@ -123,6 +123,16 @@ object FeedWords {
 
     fun commentsLabel(n: Int) = if (n == 0) "Comment" else if (n == 1) "1 comment" else "$n comments"
 
+    /** The typed "yyyy-MM-dd HH:mm" (this phone's time) as the moment to publish, or null when empty or unreadable. */
+    fun publishAt(typed: String, zone: ZoneId = ZoneId.systemDefault()): OffsetDateTime? =
+        runCatching { java.time.LocalDateTime.parse(typed.trim().replace(' ', 'T')).atZone(zone).toOffsetDateTime() }.getOrNull()
+
+    /** What a scheduled post says in place of its time: only its author sees it until then. */
+    fun scheduledLine(at: OffsetDateTime, zone: ZoneId): String {
+        val t = at.atZoneSameInstant(zone)
+        return "Scheduled for " + t.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())) + ", " + t.format(org.famlogic.core.clock.ClockFormat.formatter()) + ". Only you can see it until then"
+    }
+
     fun timeOf(posted: OffsetDateTime, zone: ZoneId): String =
         posted.atZoneSameInstant(zone).format(org.famlogic.core.clock.ClockFormat.formatter())
 }
@@ -153,8 +163,8 @@ interface FeedBackend {
     suspend fun posts(groupId: String, before: OffsetDateTime?, limit: Int): FeedPage
     suspend fun names(groupId: String): Map<String, String>
     suspend fun create(groupId: String, text: String, pinned: Boolean, changeId: String)
-    /** Posts with pictures: each is stored first, then the post names them. (A post without pictures uses [create].) */
-    suspend fun post(groupId: String, text: String, pinned: Boolean, changeId: String, pictures: List<PickedFile>): Unit = error("no server")
+    /** Posts with pictures, or to be published later: each picture is stored first, then the post names them. (A plain post uses [create].) */
+    suspend fun post(groupId: String, text: String, pinned: Boolean, changeId: String, pictures: List<PickedFile>, publishAt: OffsetDateTime? = null): Unit = error("no server")
     /** One picture of a post, read with the person's sign-in; null when it cannot be opened. */
     suspend fun photo(groupId: String, postId: String, fileId: String): ByteArray? = null
     suspend fun delete(groupId: String, postId: String)
@@ -185,13 +195,13 @@ class ApiFeedBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultCl
     override suspend fun create(groupId: String, text: String, pinned: Boolean, changeId: String) {
         guarded { api.createFeedPost(groupId, CreateFeedPostRequest(text, changeId, if (pinned) true else null)) }
     }
-    override suspend fun post(groupId: String, text: String, pinned: Boolean, changeId: String, pictures: List<PickedFile>) {
+    override suspend fun post(groupId: String, text: String, pinned: Boolean, changeId: String, pictures: List<PickedFile>, publishAt: OffsetDateTime?) {
         guarded {
             val ids = pictures.map { f ->
                 val tmp = java.io.File.createTempFile("feed", ".bin")
                 try { tmp.writeBytes(f.bytes); files.uploadBlob(groupId, "feed_photo", tmp, f.name).id } finally { tmp.delete() }
             }
-            api.createFeedPost(groupId, CreateFeedPostRequest(text, changeId, if (pinned) true else null, photoIds = ids.ifEmpty { null }))
+            api.createFeedPost(groupId, CreateFeedPostRequest(text, changeId, if (pinned) true else null, photoIds = ids.ifEmpty { null }, publishAt = publishAt))
         }
     }
     override suspend fun photo(groupId: String, postId: String, fileId: String): ByteArray? = try {
@@ -254,6 +264,8 @@ data class FeedState(
     val window: FeedSettings? = null,
     /** Pictures chosen for the post being written, held on this phone until it is posted. */
     val pictures: List<PickedFile> = emptyList(),
+    /** When the post should appear, as typed ("yyyy-MM-dd HH:mm", this phone's time); empty to post now. */
+    val later: String = "",
     /** Pictures of posts already read, by file id; null once a picture could not be opened. A file id not here is still loading. */
     val opened: Map<String, ByteArray?> = emptyMap(),
 ) {
@@ -373,6 +385,7 @@ class FeedModel(
 
     fun type(text: String) = _state.update { it.copy(text = text.take(4000)) }
     fun pin(on: Boolean) = _state.update { it.copy(pinned = on) }
+    fun later(v: String) = _state.update { it.copy(later = v.trim()) }
 
     /** Adds chosen pictures, up to five a post. Anything that is not a picture the server takes is skipped, and the person is told. */
     fun addPictures(picked: List<PickedFile>) {
@@ -403,9 +416,10 @@ class FeedModel(
         scope.launch {
             val b = backend() ?: return@launch
             try {
-                if (s.pictures.isEmpty()) b.create(g, s.text.trim(), s.pinned, changeId) else b.post(g, s.text.trim(), s.pinned, changeId, s.pictures)
+                val at = FeedWords.publishAt(s.later)
+                if (s.pictures.isEmpty() && at == null) b.create(g, s.text.trim(), s.pinned, changeId) else b.post(g, s.text.trim(), s.pinned, changeId, s.pictures, at)
                 changeId = newChangeId()
-                _state.update { it.copy(text = "", pinned = false, pictures = emptyList()) }
+                _state.update { it.copy(text = "", pinned = false, pictures = emptyList(), later = "") }
                 load()
             } catch (e: ShellProblem) { problem(e, "Could not post that.") }
             _state.update { it.copy(busy = false) }
