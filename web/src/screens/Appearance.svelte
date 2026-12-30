@@ -1,9 +1,29 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import type { Api, GroupMembership } from '../api/client';
+  import { readClockStyle, type ClockStyle } from '../lib/clockStyle';
   import { applyPrefs, readPrefs, savePrefs, themeIds, type Prefs } from '../ui/mode';
   import { themeLabels, themeNotes, themeSwatches } from '../ui/themes.gen';
   import { places } from '../shell/places';
   import { RAIL_EVENT, moveTo, orderIds, readRail, saveRail } from '../shell/railOrder';
+  let { api, group }: { api?: Api; group?: GroupMembership } = $props();
   let prefs = $state<Prefs>(readPrefs(localStorage));
+
+  // ---- the clock: the person's own choice in this group, kept on the server ----
+  let clock = $state<ClockStyle>('12');
+  let clockMsg = $state('');
+  onMount(() => {
+    if (api && group) api.mySettings(group.groupId).then((r) => (clock = readClockStyle(r.settings.find((x) => x.key === 'display.clock_style')?.value))).catch(() => {});
+  });
+  async function changeClock() {
+    if (!api || !group) return;
+    try {
+      await api.setMySetting(group.groupId, 'display.clock_style', clock);
+      clockMsg = '';
+    } catch {
+      clockMsg = 'Could not save the clock choice.';
+    }
+  }
   const dark = window.matchMedia('(prefers-color-scheme: dark)');
   const apply = () => applyPrefs(document.documentElement, prefs, dark.matches);
   function change() {
@@ -101,7 +121,18 @@
       <option value="dark">Dark</option>
     </select>
   </label>
+  {#if api && group}
+    <label>
+      Clock
+      <select bind:value={clock} onchange={changeClock}>
+        <option value="12">12-hour</option>
+        <option value="24">24-hour</option>
+        <option value="phone">This device's choice</option>
+      </select>
+    </label>
+  {/if}
 </div>
+{#if clockMsg}<p class="quiet" role="alert">{clockMsg}</p>{/if}
 
 <p class="section-label">Colors</p>
 <div class="themes" role="group" aria-label="Theme">

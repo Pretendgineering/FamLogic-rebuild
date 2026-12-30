@@ -360,7 +360,7 @@
       {:else if openFeature === 'agents'}<AgentAccess {api} group={active} />
       {:else if openFeature === 'dayprofiles'}<DayProfiles {api} group={active} />
       {:else if openFeature === 'export'}<ExportData {api} group={active} />
-      {:else}<Card title="Appearance"><Appearance /></Card>
+      {:else}<Card title="Appearance"><Appearance {api} group={active} /></Card>
       {/if}
     {/key}
   {:else}
