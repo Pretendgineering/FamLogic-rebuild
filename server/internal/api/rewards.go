@@ -27,6 +27,9 @@ type RewardService interface {
 	Approve(ctx context.Context, a records.Actor, id string) (rewards.Request, error)
 	Decline(ctx context.Context, a records.Actor, id, reason string) (rewards.Request, error)
 	Cancel(ctx context.Context, a records.Actor, id string) (rewards.Request, error)
+	Goal(ctx context.Context, a records.Actor) (rewards.Goal, bool, error)
+	SetGoal(ctx context.Context, a records.Actor, itemID string, earmark bool) (rewards.Goal, error)
+	ClearGoal(ctx context.Context, a records.Actor) error
 	HabitSettings(ctx context.Context, a records.Actor) (rewards.HabitSettings, error)
 	SetHabitSettings(ctx context.Context, a records.Actor, in rewards.HabitSettings) (rewards.HabitSettings, error)
 	Habits(ctx context.Context, a records.Actor) ([]rewards.Habit, error)
@@ -118,6 +121,39 @@ func rewardRoutes(mux *http.ServeMux, id Identity, gs Groups, rs RewardService) 
 	})
 	route("DELETE "+base+"/catalog/{itemId}", true, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
 		if err := rs.RetireItem(r.Context(), a, r.PathValue("itemId")); err != nil {
+			fail(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	apiGoal := func(g rewards.Goal, set bool) StarGoal {
+		if !set {
+			return StarGoal{}
+		}
+		return StarGoal{Set: true, ItemId: g.ItemID, Title: g.Title, Cost: g.Cost, Saved: g.Saved, Percent: g.Percent, Reached: g.Reached, Earmark: g.Earmark}
+	}
+	route("GET "+base+"/goal", false, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		g, set, err := rs.Goal(r.Context(), a)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, apiGoal(g, set))
+	})
+	route("PUT "+base+"/goal", true, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		var in SetStarGoalRequest
+		if !decode(w, r, &in) {
+			return
+		}
+		g, err := rs.SetGoal(r.Context(), a, in.ItemId, in.Earmark != nil && *in.Earmark)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, apiGoal(g, true))
+	})
+	route("DELETE "+base+"/goal", true, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		if err := rs.ClearGoal(r.Context(), a); err != nil {
 			fail(w, err)
 			return
 		}

@@ -79,3 +79,26 @@ func TestScanFlagsUnknownNamesAndPrototypeData(t *testing.T) {
 		t.Errorf("want 3 findings, got %v", got)
 	}
 }
+
+// A licence notice that has to be shipped as written is skipped by its exact path and no other.
+func TestLicenceNoticeIsSkippedByExactPathOnly(t *testing.T) {
+	root := t.TempDir()
+	line := "Copyright (c) Some Author (" + "support" + "@" + "gmail.com)"
+	write(t, root, "android/core/FONT-LICENSES/OpenDyslexic-OFL.txt", line)
+	write(t, root, "android/core/FONT-LICENSES/Other.txt", line)
+	write(t, root, "docs/OpenDyslexic-OFL.txt", line)
+	got, err := Scan(root, filepath.Join(root, "vocab.json"), vocab())
+	if err != nil {
+		t.Fatal(err)
+	}
+	paths := map[string]bool{}
+	for _, f := range got {
+		paths[f.Path] = true
+	}
+	if paths["android/core/FONT-LICENSES/OpenDyslexic-OFL.txt"] {
+		t.Errorf("the licence file should be skipped: %v", got)
+	}
+	if !paths["android/core/FONT-LICENSES/Other.txt"] || !paths["docs/OpenDyslexic-OFL.txt"] {
+		t.Errorf("other files must still be checked: %v", got)
+	}
+}

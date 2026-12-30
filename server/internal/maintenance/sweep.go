@@ -194,6 +194,9 @@ func (s *Service) Sweep(ctx context.Context, db *sql.DB, tm TaskMaker) error {
 	rows.Close()
 	var failed error
 	for _, g := range gs {
+		if _, err := s.CloseDoneReminders(ctx, g); err != nil {
+			failed = err
+		}
 		if _, err := s.SweepGroup(ctx, g, tm); err != nil {
 			failed = err
 		}

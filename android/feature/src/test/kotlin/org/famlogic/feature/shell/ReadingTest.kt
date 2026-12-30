@@ -26,6 +26,11 @@ import org.famlogic.core.ui.UiPrefs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertTrue
+import org.famlogic.core.ui.dotShape
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,6 +59,10 @@ class ReadingTest {
         assertEquals(Reading(ReadingFont.Clear, ReadingSize.Largest, ReadingSpacing.Wider, ReadingWeight.Bold, ReadingAlign.Left, ReadingWidth.Narrow), prefs.reading)
         rule.onNodeWithText("Back to standard").assertIsEnabled().performClick()
         assertEquals(Reading(), prefs.reading)
+        rule.onNodeWithText("Black and white").performClick()
+        assertEquals(org.famlogic.core.ui.Vision.Mono, prefs.vision)
+        rule.onNodeWithText("Back to standard").assertIsEnabled().performClick()
+        assertEquals(org.famlogic.core.ui.Vision.Standard, prefs.vision)
         // It changes only how things look; the view, theme and colours are untouched.
         assertEquals(UiPrefs(), prefs)
     }
@@ -104,6 +113,51 @@ class ReadingTest {
             prefs = UiPrefs(reading = r)
             rule.waitForIdle()
             shot("$name-phone.png")
+        }
+    }
+
+    @Test fun aPaletteReplacesOnlyTheMeaningColoursAndBlackAndWhiteGreysEverything() {
+        val base = org.famlogic.core.design.Tokens.themes.getValue("dracula").getValue("light")
+        val v = org.famlogic.core.design.Tokens.visions.getValue("red-green").getValue("light")
+        val rg = org.famlogic.core.ui.withVision(base, org.famlogic.core.ui.Vision.RedGreen, "dracula", "light")
+        assertEquals(v.getValue("accent"), rg.getValue("accent"))
+        assertEquals(v.getValue("danger"), rg.getValue("danger"))
+        assertEquals(base.getValue("bg"), rg.getValue("bg"))
+        assertEquals(base.getValue("text"), rg.getValue("text"))
+        // The High contrast theme keeps its own colours.
+        val hc = org.famlogic.core.design.Tokens.themes.getValue("contrast").getValue("light")
+        assertEquals(hc, org.famlogic.core.ui.withVision(hc, org.famlogic.core.ui.Vision.RedGreen, "contrast", "light"))
+        assertEquals(hc, org.famlogic.core.ui.withVision(hc, org.famlogic.core.ui.Vision.Mono, "contrast", "light"))
+        val mono = org.famlogic.core.ui.withVision(base, org.famlogic.core.ui.Vision.Mono, "dracula", "light")
+        for ((_, c) in mono) assertEquals(((c shr 16) and 0xFF), (c and 0xFF))
+        assertEquals(org.famlogic.core.ui.Vision.Standard, org.famlogic.core.ui.Vision.from("zzz"))
+    }
+
+    @Test fun eachCalendarColourGetsItsOwnShapeOnlyWhenAPaletteIsChosen() {
+        val colours = listOf("red", "orange", "yellow", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray")
+        var prefs by mutableStateOf(UiPrefs())
+        var shapes = emptyList<androidx.compose.ui.graphics.Shape>()
+        rule.setContent {
+            FamTheme(prefs) {
+                shapes = colours.map { Fam.dotShape(it) }
+                androidx.compose.foundation.layout.Column(
+                    androidx.compose.ui.Modifier.background(Fam.colors.bg).padding(16.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                ) {
+                    androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        for (c in colours) org.famlogic.feature.calendar.Dot(c, 22)
+                    }
+                }
+            }
+        }
+        shot("vision-standard-dots.png")
+        assertEquals(setOf<Any>(androidx.compose.foundation.shape.CircleShape), shapes.toSet())
+        for (v in listOf(org.famlogic.core.ui.Vision.RedGreen, org.famlogic.core.ui.Vision.BlueYellow, org.famlogic.core.ui.Vision.Mono)) {
+            prefs = UiPrefs(vision = v)
+            rule.waitForIdle()
+            shot("vision-${v.id}-dots.png")
+            // Orange and brown are both rounded squares (brown is drawn as a wide bar); every other colour has a shape of its own.
+            assertTrue("shapes for ${v.id}", shapes.distinct().size >= 9)
         }
     }
 }

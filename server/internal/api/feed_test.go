@@ -278,3 +278,28 @@ func TestFeedScheduledPostAPI(t *testing.T) {
 		t.Fatalf("a past time: %d", rec.Code)
 	}
 }
+
+// Post retention is Keep until a Group Admin chooses; the choice shows a date a week ahead; others cannot change it.
+func TestFeedPostRetentionAPI(t *testing.T) {
+	fx := newCalFx(t)
+	h := Handler(Deps{Version: "v", Identity: fx.ids, Groups: groups.NewService(fx.cal.DB, time.Now), Feed: &feed.Service{Records: fx.cal.Records, DB: fx.cal.DB}})
+	g := fx.g
+	var s FeedSettings
+	rec := do(h, "GET", g+"/feed/settings", fx.ct.Token, nil)
+	_ = json.Unmarshal(rec.Body.Bytes(), &s)
+	if rec.Code != 200 || s.PostDays == nil || *s.PostDays != 0 || s.PostRemovalsFrom != nil || s.PostOptions == nil || len(*s.PostOptions) != 5 {
+		t.Fatalf("default: %d %s", rec.Code, rec.Body)
+	}
+	if rec := do(h, "PUT", g+"/feed/settings", fx.rt.Token, map[string]any{"activityDays": 90, "postDays": 30}); rec.Code != 403 {
+		t.Fatalf("a non-admin changed it: %d", rec.Code)
+	}
+	if rec := do(h, "PUT", g+"/feed/settings", fx.jt.Token, map[string]any{"activityDays": 90, "postDays": 45}); rec.Code != 400 {
+		t.Fatalf("an odd period: %d %s", rec.Code, rec.Body)
+	}
+	rec = do(h, "PUT", g+"/feed/settings", fx.jt.Token, map[string]any{"activityDays": 90, "postDays": 30})
+	s = FeedSettings{}
+	_ = json.Unmarshal(rec.Body.Bytes(), &s)
+	if rec.Code != 200 || *s.PostDays != 30 || s.PostRemovalsFrom == nil || !s.PostRemovalsFrom.After(time.Now().Add(6*24*time.Hour)) {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+}

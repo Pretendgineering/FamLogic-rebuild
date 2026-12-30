@@ -175,6 +175,21 @@ func (s *Service) Redeem(ctx context.Context, a Actor, itemID, changeID string) 
 	now := s.now()
 	status := StatusPending
 	instant := approver || it.Approval == ApprovalNone
+	// Stars set aside for a goal are a label, not a second balance. When the person earmarked them, spending them on something
+	// else waits for an adult, who can still say yes. The reward the goal is for is never held back by it.
+	if instant && !approver {
+		if g, ok, err := goalOf(ctx, tx, me, a.GroupID); err != nil {
+			return Request{}, err
+		} else if ok && g.Earmark && g.ItemID != it.ID {
+			var balance int
+			if err := tx.QueryRowContext(ctx, `SELECT balance FROM star_accounts WHERE member_id = ?`, me).Scan(&balance); err != nil {
+				return Request{}, err
+			}
+			if balance-it.Cost < g.Cost {
+				instant = false
+			}
+		}
+	}
 	if instant {
 		status = StatusApproved
 	}
@@ -194,6 +209,10 @@ func (s *Service) Redeem(ctx context.Context, a Actor, itemID, changeID string) 
 		if _, _, err := post(ctx, tx, posting{Group: a.GroupID, Member: me, Amount: -it.Cost, Kind: KindRedeem, Reason: it.Title, Actor: me, EventKey: "request:" + id, Floor: true, At: now}); err != nil {
 			return Request{}, err
 		}
+	}
+	// Asking for the reward I was saving toward finishes the goal.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM star_goals WHERE member_id = ? AND item_id = ?`, me, it.ID); err != nil {
+		return Request{}, err
 	}
 	if err := tx.Commit(); err != nil {
 		return Request{}, err
