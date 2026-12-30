@@ -470,7 +470,8 @@ private fun GroupPart(feature: GroupFeature, active: GroupMembership, state: She
         }
         GroupFeature.Pantry -> {
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.pantry.open(active.groupId) }
-            org.famlogic.feature.pantry.PantryCard(model.pantry)
+            LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.stores.open(active.groupId) }
+            org.famlogic.feature.pantry.PantryCard(model.pantry, model.stores)
         }
         GroupFeature.Ledger -> {
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.budget.open(active.groupId) }
@@ -500,6 +501,10 @@ private fun GroupPart(feature: GroupFeature, active: GroupMembership, state: She
         GroupFeature.Trips -> {
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.trips.open(active.groupId, active.membershipId) }
             org.famlogic.feature.trips.TripsCard(model.trips, model.tripPolls)
+        }
+        GroupFeature.Health -> {
+            LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.health.open(active.groupId, active.membershipId) }
+            org.famlogic.feature.health.HealthCard(model.health)
         }
         GroupFeature.Cameras -> {
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.cameras.open(active.groupId, active.isGroupAdmin) }

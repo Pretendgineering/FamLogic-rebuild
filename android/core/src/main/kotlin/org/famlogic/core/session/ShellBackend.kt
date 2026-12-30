@@ -64,6 +64,7 @@ interface ShellBackend {
     val safety: org.famlogic.core.safety.SafetyBackend get() = org.famlogic.core.safety.NoSafetyBackend
     val safeJourney: org.famlogic.core.safety.SafeJourneyBackend get() = org.famlogic.core.safety.NoSafeJourneyBackend
     val trips: org.famlogic.core.trips.TripsBackend get() = org.famlogic.core.trips.NoTripsBackend
+    val health: org.famlogic.core.health.HealthBackend get() = org.famlogic.core.health.NoHealthBackend
     val chat: org.famlogic.core.chat.ChatBackend get() = org.famlogic.core.chat.NoChatBackend
     val emergency: org.famlogic.core.safety.EmergencyBackend get() = org.famlogic.core.safety.NoEmergencyBackend
     val vault: org.famlogic.core.vault.VaultBackend get() = org.famlogic.core.vault.NoVaultBackend
@@ -78,6 +79,7 @@ interface ShellBackend {
     val householdSubscriptions: org.famlogic.core.ledger.SubscriptionsBackend get() = org.famlogic.core.ledger.NoSubscriptionsBackend
     val forecast: org.famlogic.core.ledger.ForecastBackend get() = org.famlogic.core.ledger.NoForecastBackend
     val householdForecast: org.famlogic.core.ledger.ForecastBackend get() = org.famlogic.core.ledger.NoForecastBackend
+    val stores: org.famlogic.core.stores.StoresBackend get() = org.famlogic.core.stores.NoStoresBackend
     val board: org.famlogic.core.board.BoardBackend get() = org.famlogic.core.board.NoBoardBackend
     val pictures: org.famlogic.core.photos.PicturesBackend get() = org.famlogic.core.photos.NoPicturesBackend
     val meals: org.famlogic.core.meals.MealsBackend get() = org.famlogic.core.meals.NoMealsBackend
@@ -181,6 +183,7 @@ class ApiBackend(
     override val safety = org.famlogic.core.safety.ApiSafetyBackend(baseUrl, client)
     override val safeJourney = org.famlogic.core.safety.ApiSafeJourneyBackend(baseUrl, client)
     override val trips = org.famlogic.core.trips.ApiTripsBackend(baseUrl, client)
+    override val health = org.famlogic.core.health.ApiHealthBackend(baseUrl, client)
     override val chat = org.famlogic.core.chat.ApiChatBackend(baseUrl, client)
     override val emergency = org.famlogic.core.safety.ApiEmergencyBackend(baseUrl, client)
     override val vault = org.famlogic.core.vault.ApiVaultBackend(baseUrl, client)
@@ -195,6 +198,7 @@ class ApiBackend(
     override val householdSubscriptions = org.famlogic.core.ledger.ApiHouseholdSubscriptionsBackend(baseUrl, client)
     override val forecast = org.famlogic.core.ledger.ApiForecastBackend(baseUrl, client)
     override val householdForecast = org.famlogic.core.ledger.ApiHouseholdForecastBackend(baseUrl, client)
+    override val stores = org.famlogic.core.stores.ApiStoresBackend(baseUrl, client)
     override val board = org.famlogic.core.board.ApiBoardBackend(baseUrl, client)
     override val pictures = org.famlogic.core.photos.ApiPicturesBackend(baseUrl, client)
     override val meals = org.famlogic.core.meals.ApiMealsBackend(baseUrl, client)

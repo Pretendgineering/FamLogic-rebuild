@@ -183,7 +183,7 @@ func AcceptInTx(ctx context.Context, tx *sql.Tx, accountID, token, displayName s
 		}
 	}
 	err = tx.QueryRowContext(ctx, summarySQL+` AND g.id = ?`, stamp(now), accountID, groupID).
-		Scan(&out.GroupID, &out.GroupName, &out.MembershipID, &out.DisplayName, &out.IsGroupAdmin, &out.Archived, &out.DeletionState, &out.Suspended)
+		Scan(&out.GroupID, &out.GroupName, &out.MembershipID, &out.DisplayName, &out.IsGroupAdmin, &out.Archived, &out.DeletionState, &out.Suspended, &out.Preset)
 	return out, err
 }
 

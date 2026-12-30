@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyPrefs, readPrefs, savePrefs, themeIds } from './mode';
+import { applyPrefs, readPrefs, rememberStart, savePrefs, startingModeFor, themeIds } from './mode';
 
 const mem = () => {
   const m = new Map<string, string>();
@@ -22,6 +22,23 @@ describe('ui preferences', () => {
     expect(readPrefs(s)).toEqual(start);
     s.setItem('famlogic.ui', 'not json');
     expect(readPrefs(s)).toEqual(start);
+  });
+  it('start a younger child with picture icons, and nobody else', () => {
+    expect(startingModeFor('younger_child')).toBe('easy');
+    for (const p of ['adult', 'teenager', 'older_child', 'grandparent', 'friend', undefined]) expect(startingModeFor(p)).toBe('standard');
+    const s = mem();
+    rememberStart(s, 'younger_child');
+    expect(readPrefs(s).mode).toBe('easy');
+  });
+  it('let a choice win over the preset, and a change of preset move an unchosen look', () => {
+    const s = mem();
+    rememberStart(s, 'younger_child');
+    savePrefs(s, { mode: 'standard', theme: 'dracula', scheme: 'system' });
+    expect(readPrefs(s).mode).toBe('standard');
+    const t = mem();
+    rememberStart(t, 'younger_child');
+    rememberStart(t, 'older_child');
+    expect(readPrefs(t).mode).toBe('standard');
   });
   it('keep twelve themes with the designated last one last', () => {
     expect(themeIds).toHaveLength(12);
