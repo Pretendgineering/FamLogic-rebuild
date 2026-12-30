@@ -266,6 +266,7 @@ export type CalendarRide = components['schemas']['CalendarRide'];
 export type CalendarRides = components['schemas']['CalendarRides'];
 export type CalendarInvite = components['schemas']['CalendarInvite'];
 export type CalendarAttendance = components['schemas']['CalendarAttendance'];
+export type CalendarJob = components['schemas']['CalendarJob'];
 export type CalendarProposal = components['schemas']['CalendarProposal'];
 export type CalendarInvitation = components['schemas']['CalendarInvitation'];
 export type AppPassword = components['schemas']['AppPassword'];
@@ -432,6 +433,17 @@ export class Api {
   eventInvites = (groupId: string, eventId: string) => this.call<{ invites: CalendarInvite[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/invites`);
   setEventInvites = (groupId: string, eventId: string, invites: { member: string; required: boolean }[]) =>
     this.call<{ invites: CalendarInvite[] }>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/invites`, { invites });
+  eventJobs = (groupId: string, eventId: string) => this.call<{ jobs: CalendarJob[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/jobs`);
+  addEventJob = (groupId: string, eventId: string, body: { title: string; occurrence?: string; assignee?: string }) =>
+    this.call<CalendarJob>('POST', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/jobs`, body);
+  editEventJob = (groupId: string, eventId: string, jobId: string, body: { title?: string; assignee?: string }) =>
+    this.call<void>('PATCH', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/jobs/${encodeURIComponent(jobId)}`, body);
+  deleteEventJob = (groupId: string, eventId: string, jobId: string) =>
+    this.call<void>('DELETE', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/jobs/${encodeURIComponent(jobId)}`);
+  setEventJobMine = (groupId: string, eventId: string, jobId: string, mine: boolean) =>
+    this.call<void>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/jobs/${encodeURIComponent(jobId)}/mine`, { mine });
+  setEventJobDone = (groupId: string, eventId: string, jobId: string, done: boolean) =>
+    this.call<void>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/jobs/${encodeURIComponent(jobId)}/done`, { done });
   eventAttendance = (groupId: string, eventId: string) => this.call<{ attendance: CalendarAttendance[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/attendance`);
   setEventAttendance = (groupId: string, eventId: string, body: { member: string; status: CalendarAttendance['status'] | ''; occurrence?: string }) =>
     this.call<void>('PUT', `/v1/groups/${encodeURIComponent(groupId)}/events/${encodeURIComponent(eventId)}/attendance`, { member: body.member, ...(body.status ? { status: body.status } : {}), ...(body.occurrence ? { occurrence: body.occurrence } : {}) });

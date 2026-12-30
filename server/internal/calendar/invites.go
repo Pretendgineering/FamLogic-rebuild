@@ -124,6 +124,10 @@ func (s *Service) Invite(ctx context.Context, a Actor, eventID string, in []Invi
 			if _, err := tx.ExecContext(ctx, `DELETE FROM calendar_attendance WHERE event_id = ? AND member_id = ?`, eventID, m); err != nil {
 				return err
 			}
+			// Someone no longer invited gives their jobs back, so they are open again.
+			if _, err := tx.ExecContext(ctx, `UPDATE calendar_jobs SET assignee = '', done_at = '', done_by = '' WHERE event_id = ? AND assignee = ?`, eventID, m); err != nil {
+				return err
+			}
 		}
 	}
 	for _, i := range in {

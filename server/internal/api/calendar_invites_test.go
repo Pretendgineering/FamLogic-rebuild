@@ -468,3 +468,66 @@ func TestCalendarAttendanceAPI(t *testing.T) {
 		t.Fatalf("after clearing: %s", rec.Body)
 	}
 }
+
+// Jobs on an event: the organiser hands them out to invited people; invitees take open ones and tick their own.
+func TestCalendarEventJobsAPI(t *testing.T) {
+	fx := newCalFx(t)
+	h, g := fx.h, fx.g
+	var cal Calendar
+	_ = json.Unmarshal(do(h, "POST", g+"/calendars", fx.rt.Token, map[string]any{"name": "Robin", "changeId": "c1"}).Body.Bytes(), &cal)
+	var ev CalendarEvent
+	_ = json.Unmarshal(do(h, "POST", g+"/events", fx.rt.Token, map[string]any{"calendarId": cal.Id, "title": "Pool party", "start": "2099-01-10T15:00:00", "zone": "UTC", "changeId": "e1"}).Body.Bytes(), &ev)
+	if rec := do(h, "PUT", g+"/events/"+ev.Id+"/invites", fx.rt.Token, map[string]any{"invites": []map[string]any{{"member": fx.mem["Jules"]}}}); rec.Code != 200 {
+		t.Fatalf("invite: %d %s", rec.Code, rec.Body)
+	}
+	jobs := g + "/events/" + ev.Id + "/jobs"
+	if rec := do(h, "POST", jobs, fx.jt.Token, map[string]any{"title": "Bring cups"}); rec.Code != 403 {
+		t.Fatalf("an invitee added a job: %d", rec.Code)
+	}
+	if rec := do(h, "POST", jobs, fx.rt.Token, map[string]any{"title": ""}); rec.Code != 400 {
+		t.Fatalf("an empty title: %d", rec.Code)
+	}
+	if rec := do(h, "POST", jobs, fx.rt.Token, map[string]any{"title": "Bring cups", "assignee": fx.mem["Casey"]}); rec.Code != 400 {
+		t.Fatalf("a holder who was not invited: %d", rec.Code)
+	}
+	var cups CalendarJob
+	rec := do(h, "POST", jobs, fx.rt.Token, map[string]any{"title": "Bring cups"})
+	_ = json.Unmarshal(rec.Body.Bytes(), &cups)
+	if rec.Code != 201 || cups.Id == "" || cups.Assignee != nil || cups.Done {
+		t.Fatalf("add: %d %s", rec.Code, rec.Body)
+	}
+	if rec := do(h, "GET", jobs, fx.ct.Token, nil); rec.Code != 404 && rec.Code != 403 {
+		t.Fatalf("someone not asked read the jobs: %d", rec.Code)
+	}
+	one := jobs + "/" + cups.Id
+	if rec := do(h, "PUT", one+"/mine", fx.jt.Token, map[string]any{"mine": true}); rec.Code != 204 {
+		t.Fatalf("take: %d %s", rec.Code, rec.Body)
+	}
+	if rec := do(h, "PUT", one+"/done", fx.jt.Token, map[string]any{"done": true}); rec.Code != 204 {
+		t.Fatalf("tick: %d %s", rec.Code, rec.Body)
+	}
+	var list CalendarJobList
+	rec = do(h, "GET", jobs, fx.jt.Token, nil)
+	_ = json.Unmarshal(rec.Body.Bytes(), &list)
+	if rec.Code != 200 || len(list.Jobs) != 1 || list.Jobs[0].Assignee == nil || *list.Jobs[0].Assignee != fx.mem["Jules"] || !list.Jobs[0].Done {
+		t.Fatalf("list: %d %s", rec.Code, rec.Body)
+	}
+	if rec := do(h, "PATCH", one, fx.jt.Token, map[string]any{"title": "Bring big cups"}); rec.Code != 403 {
+		t.Fatalf("an invitee renamed a job: %d", rec.Code)
+	}
+	if rec := do(h, "PATCH", one, fx.rt.Token, map[string]any{"title": "Bring big cups", "assignee": ""}); rec.Code != 204 {
+		t.Fatalf("rename and give back: %d %s", rec.Code, rec.Body)
+	}
+	rec = do(h, "GET", jobs, fx.rt.Token, nil)
+	list = CalendarJobList{}
+	_ = json.Unmarshal(rec.Body.Bytes(), &list)
+	if list.Jobs[0].Title != "Bring big cups" || list.Jobs[0].Assignee != nil || list.Jobs[0].Done {
+		t.Fatalf("after editing: %s", rec.Body)
+	}
+	if rec := do(h, "DELETE", one, fx.jt.Token, nil); rec.Code != 403 {
+		t.Fatalf("an invitee removed a job: %d", rec.Code)
+	}
+	if rec := do(h, "DELETE", one, fx.rt.Token, nil); rec.Code != 204 {
+		t.Fatalf("remove: %d", rec.Code)
+	}
+}

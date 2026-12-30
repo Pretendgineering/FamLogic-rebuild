@@ -35,7 +35,7 @@ async function start(viewport, repeating = false) {
   const event = repeating ? { ...baseEvent, rule: 'FREQ=WEEKLY' } : baseEvent;
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
-  const state = { leave: null, leaveDeleted: false, proposals: [], proposed: [], votes: [], applied: [], accepted: [], offers: [], leaveBody: null, attendance: [], marked: [] };
+  const state = { leave: null, leaveDeleted: false, proposals: [], proposed: [], votes: [], applied: [], accepted: [], offers: [], leaveBody: null, attendance: [], marked: [], jobs: [], jobCalls: [] };
   state.proposals = repeating ? [] : [{ id: 'p1', eventId: 'e1', start: `${day}T17:00:00`, end: `${day}T18:00:00`, proposedBy: 'm1', createdAt: new Date().toISOString(), yesCount: 1, noCount: 0, myClash: true, votes: [{ memberId: 'm2', vote: 'yes', clash: true }] }];
   await page.addInitScript(() => localStorage.setItem('famlogic.session', JSON.stringify({ token: 't', deviceId: 'd', accountId: 'a' })));
   await page.route('**/v1/**', (route) => {
@@ -66,6 +66,18 @@ async function start(viewport, repeating = false) {
         return route.fulfill({ status: 204 });
       }
       return json({ attendance: state.attendance });
+    }
+    if (u.pathname.includes('/jobs')) {
+      const parts = u.pathname.split('/jobs')[1].split('/').filter(Boolean);
+      state.jobCalls.push(`${m} ${parts.join('/')}`);
+      if (parts.length === 0 && m === 'POST') { const b = body(); const j = { id: `j${state.jobs.length + 1}`, title: b.title, done: false, ...(b.assignee ? { assignee: b.assignee } : {}) }; state.jobs.push(j); return json(j, 201); }
+      if (parts.length === 0) return json({ jobs: state.jobs });
+      const j = state.jobs.find((x) => x.id === parts[0]);
+      if (m === 'DELETE') { state.jobs = state.jobs.filter((x) => x !== j); return route.fulfill({ status: 204 }); }
+      if (parts[1] === 'done') j.done = body().done;
+      if (parts[1] === 'mine') { if (body().mine) j.assignee = 'm1'; else { delete j.assignee; j.done = false; } }
+      if (m === 'PATCH') { const b = body(); if (b.title) j.title = b.title; if (b.assignee !== undefined) { if (b.assignee) j.assignee = b.assignee; else delete j.assignee; } }
+      return route.fulfill({ status: 204 });
     }
     if (u.pathname.endsWith('/rides')) return json({ rides: [] });
     if (u.pathname.endsWith('/leave-by')) {
@@ -143,6 +155,30 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
     check(/free all day/.test(freeText) && /Casey: busy .* to /.test(freeText), `${label}: who is free read ${freeText}`);
     check(!(await overflow(page)), `${label}: sideways scroll with who is free`);
     await shot(page, `${label}-who-is-free`);
+    // Jobs on the event: handed out by an editor, shown with their holder, ticked and given back.
+    await page.getByText('Jobs', { exact: true }).waitFor();
+    check(await page.getByText('No notice goes out when one is added or taken').count() === 1, `${label}: the jobs privacy line is missing`);
+    await page.getByLabel('New job').fill('Bring cups');
+    await page.getByLabel('Who has it').selectOption('m2');
+    await page.getByRole('button', { name: 'Add job' }).click();
+    await page.getByText('Casey', { exact: true }).first().waitFor();
+    await page.getByLabel('New job').fill('Bring ice');
+    await page.getByRole('button', { name: 'Add job' }).click();
+    await page.getByText('Open', { exact: true }).first().waitFor();
+    check(state.jobs.length === 2 && state.jobs[0].assignee === 'm2' && state.jobs[1].assignee === undefined, `${label}: jobs not added right ${JSON.stringify(state.jobs)}`);
+    check(!(await overflow(page)), `${label}: sideways scroll with jobs`);
+    if (shots) await page.locator('fieldset', { hasText: 'New job' }).screenshot({ path: path.join(shots, `${label}-event-jobs.png`) });
+    // The organiser is not on the invitation list, so cannot take a job, but may tick or give back anyone's.
+    check(await page.getByRole('button', { name: 'Take it' }).count() === 0, `${label}: someone not invited was offered Take it`);
+    await page.getByRole('button', { name: 'Done', exact: true }).first().click();
+    await page.getByText('Casey, done').waitFor();
+    check(state.jobs[0].done === true, `${label}: the tick was not sent ${JSON.stringify(state.jobs)}`);
+    await page.getByRole('button', { name: 'Give back' }).first().click();
+    await page.waitForFunction(() => !document.body.innerText.includes('Casey, done'));
+    check(state.jobs[0].assignee === undefined && state.jobs[0].done === false, `${label}: giving back did not clear it ${JSON.stringify(state.jobs)}`);
+    await page.getByRole('button', { name: 'Remove' }).last().click();
+    await page.waitForFunction(() => !document.body.innerText.includes('Bring ice'));
+    check(state.jobs.length === 1, `${label}: the job was not removed`);
     await page.getByRole('button', { name: 'Move the event here' }).first().click();
     await page.waitForFunction(() => !document.querySelector('form'));
     check(state.applied.length === 1 && state.applied[0].baseRevision === 3 && state.applied[0].changeId, `${label}: apply body wrong`);
