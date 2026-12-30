@@ -124,6 +124,7 @@ fun EventEditor(editor: EventEditorModel, polls: org.famlogic.core.polls.PollsMo
         editor.leaveBy?.let { LeaveBySection(it) }
         editor.proposals?.let { ProposalsSection(it) }
         editor.attendance?.let { AttendanceSection(it) }
+        editor.jobs?.let { EventJobsSection(it) }
         val eventId = editor.eventId
         if (polls != null && eventId != null) {
             LaunchedEffect(eventId) { polls.open(editor.groupId, eventId, "") }

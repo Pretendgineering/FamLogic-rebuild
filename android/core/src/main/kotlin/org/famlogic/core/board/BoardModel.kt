@@ -156,6 +156,8 @@ data class BoardState(
     /** Ask people to acknowledge the notice, optionally by a time. */
     val required: Boolean = false,
     val ackBy: String = "",
+    /** The adult (membership id) to tell once if people are still waiting after the deadline; empty for nobody. */
+    val escalateTo: String = "",
     /** Take the notice down with an event: its id and whether at its start or end. */
     val eventId: String = "",
     val eventAt: CreateBoardNoticeRequest.EventAt = CreateBoardNoticeRequest.EventAt.end,
@@ -305,9 +307,10 @@ class BoardModel(
                     expires = if (s.eventId.isEmpty()) BoardWords.expiry(s.expires) else null,
                     event = s.eventId.ifEmpty { null }, eventAt = if (s.eventId.isEmpty()) null else s.eventAt,
                     ackDeadline = deadline,
+                    escalateTo = if (deadline != null) s.escalateTo.ifEmpty { null } else null,
                     publishAt = if (s.eventId.isEmpty()) org.famlogic.core.feed.FeedWords.publishAt(s.later) else null,
                 ))
-                _state.update { it.copy(title = "", text = "", expires = "", later = "", ackBy = "", eventId = "", required = false, priority = BoardNotice.Priority.normal, pinned = false) }
+                _state.update { it.copy(title = "", text = "", expires = "", later = "", ackBy = "", escalateTo = "", eventId = "", required = false, priority = BoardNotice.Priority.normal, pinned = false) }
                 load()
             } catch (e: ShellProblem) { problem(e, "Could not post that.") }
             _state.update { it.copy(busy = false) }

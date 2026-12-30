@@ -1103,6 +1103,17 @@ class ServerRoundTripTest {
         assertEquals("came", cal.attendance(gid, partyId).single().status.value)
         cal.setAttendance(gid, partyId, noorId, null, null)
         assertTrue(cal.attendance(gid, partyId).isEmpty())
+        // Jobs on the event: added open, handed to someone, ticked off and removed, against the real server.
+        assertTrue(cal.jobs(gid, partyId).isEmpty())
+        cal.addJob(gid, partyId, "Bring cups", null, null)
+        cal.addJob(gid, partyId, "Hang banner", null, noorId)
+        val made = cal.jobs(gid, partyId)
+        assertEquals(listOf("Bring cups", "Hang banner"), made.map { it.title })
+        assertEquals(noorId, made.first { it.title == "Hang banner" }.assignee)
+        cal.setJobDone(gid, partyId, made.first { it.title == "Bring cups" }.id, true)
+        assertTrue(cal.jobs(gid, partyId).first { it.title == "Bring cups" }.done)
+        cal.deleteJob(gid, partyId, made.first { it.title == "Bring cups" }.id)
+        assertEquals(listOf("Hang banner"), cal.jobs(gid, partyId).map { it.title })
         // Other groups: the person's own setting is kept, and the other group is named, and its events (none yet) come tagged with its name.
         assertEquals(false, cal.otherGroupsOn(gid))
         cal.setOtherGroupsOn(gid, true)
