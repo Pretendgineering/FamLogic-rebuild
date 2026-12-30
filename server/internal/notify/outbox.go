@@ -9,6 +9,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strconv"
 	"time"
 
 	"github.com/pretendgineering/famlogic/server/internal/ids"
@@ -233,7 +234,7 @@ func (s *Service) Next(ctx context.Context, deviceID string, limit int) ([]Item,
 			return nil, err
 		} else if !ok {
 			reason = "no longer an active member"
-		} else if s.Allow != nil {
+		} else if s.Allow != nil && c.Category != "digest" {
 			ok, err := s.Allow(ctx, c.account, c.GroupID, c.Category, "view")
 			if err != nil {
 				return nil, err
@@ -241,6 +242,9 @@ func (s *Service) Next(ctx context.Context, deviceID string, limit int) ([]Item,
 			if !ok {
 				reason = "no longer allowed to see this"
 			}
+		}
+		if reason == "" && c.Category == "digest" {
+			c.Count, _ = strconv.Atoi(c.RecordRef) // how many updates it holds, counted when it was built
 		}
 		if reason == "" && c.Category == "chat" && c.Priority == Normal && s.ChatUnread != nil {
 			if n, err := s.ChatUnread(ctx, c.GroupID, c.account, c.RecordRef); err == nil {
