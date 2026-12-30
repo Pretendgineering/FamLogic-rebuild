@@ -38,6 +38,7 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
   const posted = [];
   const saved = [];
   const asked = [];
+  const opened = [];
   await page.addInitScript(() => localStorage.setItem('famlogic.calendar.view', 'agenda'));
   await page.addInitScript(() => localStorage.setItem('famlogic.session', JSON.stringify({ token: 't', deviceId: 'd', accountId: 'a' })));
   await page.route('**/v1/**', (route) => {
@@ -58,6 +59,7 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
     if (u.pathname === '/v1/groups/g1/me/settings/calendar.other_groups' && m === 'PUT') { on = route.request().postDataJSON().value; saved.push(on); return json({ key: 'calendar.other_groups', value: on }); }
     if (u.pathname === '/v1/groups/g1/calendars') return json({ calendars: [{ id: 'cal1', revision: 1, name: 'Family', color: 'blue', icon: '', description: '', source: '', readOnly: false, owner: 'm1', private: false, can: [], audience: { kind: 'everyone' } }] });
     if (u.pathname === '/v1/groups/g2/calendars') return json({ calendars: [{ id: 'cal9', revision: 1, name: 'Lake family', color: 'green', icon: '', description: '', source: '', readOnly: false, owner: 'm9', private: false, can: lakeCanAdd ? ['add_items'] : [], audience: { kind: 'everyone' } }] });
+    if (u.pathname === '/v1/groups/g2/events/x1' && m === 'GET') { opened.push('g2'); return json({ id: 'x1', revision: 1, uid: 'x1@famlogic', calendarId: 'cal9', title: 'Soccer practice', notes: '', location: '', start: `${day}T17:00:00`, end: `${day}T18:00:00`, zone: 'UTC', allDay: false, rule: '', exDates: [], rDates: [], overrides: {}, splitFrom: '', owner: 'm9', private: false, audience: { kind: 'everyone' }, reminders: [], category: '' }); }
     if (u.pathname === '/v1/groups/g2/events' && m === 'POST') { posted.push('g2'); return json({ id: 'ex', revision: 1, uid: 'u@x', calendarId: 'cal9', title: route.request().postDataJSON().title, notes: '', location: '', category: '', start: `${day}T09:00:00`, zone: 'UTC', allDay: false, rule: '', exDates: [], rDates: [], overrides: {}, owner: 'm9', private: false, audience: { kind: 'everyone' }, reminders: [], onlyKinds: [], exceptKinds: [], can: [] }, 201); }
     if (u.pathname === '/v1/groups/g1/events' && m === 'POST') { posted.push('g1'); return route.fulfill({ status: 400, contentType: 'application/json', body: '{"error":"x"}' }); }
     if (u.pathname === '/v1/groups/g1/calendar/layers') return json({ hidden: [] });
@@ -80,9 +82,11 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
   check(asked.join() === 'g2', `${label}: asked ${asked} (a suspended group must not be read)`);
   check(await page.getByText('Casey birthday').count() === 0, `${label}: another group's birthdays showed`);
   check(await page.getByText(/Also show my other groups \(Lake\)/).count() === 1, `${label}: the groups were not named`);
-  // Read only: clicking the other group's event opens nothing here.
+  // Another group's event opens under that group: its own calendar event is read, and Close leaves it as it was.
   await page.getByText('Lake: Soccer practice').first().click();
-  check(await page.getByRole('button', { name: 'Save when to leave' }).count() === 0 && await page.getByLabel('Title').count() === 0, `${label}: another group's event opened for editing`);
+  await page.getByRole('dialog').getByLabel('Title').waitFor();
+  check(await page.getByRole('dialog').getByLabel('Title').inputValue() === 'Soccer practice' && opened.join() === 'g2', `${label}: the other group's event did not open under its own group (${opened})`);
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
   check(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), `${label}: sideways scroll`);
   if (shots) await page.screenshot({ path: path.join(shots, `${label}-other-groups.png`), fullPage: true });
   // Each other group can be switched off on its own; a hidden group is not read at all.

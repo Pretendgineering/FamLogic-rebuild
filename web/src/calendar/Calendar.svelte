@@ -48,6 +48,8 @@
   // Events from the person's other groups, read only, shown when they turn that on (06P, S17 task 27).
   let otherGroups = $state(false);
   let otherNames = $state<string[]>([]);
+  // The occurrences of other groups as that group returned them, so one can be opened under its own group.
+  const otherOrigin = new Map<string, CalendarOccurrence>();
   let otherList = $state<{ groupId: string; groupName: string; membershipId: string }[]>([]);
   // Which other groups the person has switched off here; kept on this device, like the view.
   const HIDDEN_GROUPS = 'famlogic.calendar.hiddenGroups';
@@ -125,7 +127,10 @@
       const lists = await Promise.all(
         mine.filter((g) => !hiddenGroups.includes(g.groupId)).map((g) =>
           api.calendarOccurrences(g.groupId, localMidnight(r.first), localMidnight(r.after))
-            .then((x) => x.occurrences.filter((o) => !o.derived).map((o) => ({ ...o, title: `${g.groupName}: ${o.title}`, calendarId: `${OTHER}${g.groupId}`, otherGroup: g.groupName }) as CalendarOccurrence))
+            .then((x) => x.occurrences.filter((o) => !o.derived).map((o) => {
+              otherOrigin.set(`${g.groupId}|${o.eventId}|${o.occurrenceKey}`, o);
+              return { ...o, title: `${g.groupName}: ${o.title}`, calendarId: `${OTHER}${g.groupId}`, otherGroup: g.groupName } as CalendarOccurrence;
+            }))
             .catch(() => [] as CalendarOccurrence[]),
         ),
       );
@@ -286,8 +291,22 @@
   const DAYS = 'layer:days';
   const colorVar = (calendarId: string) => `var(--ev-${calendarId === BIRTHDAYS ? 'pink' : calendarId === DAYS ? 'teal' : (colorOf.get(calendarId) ?? 'gray')})`;
   const when = (o: CalendarOccurrence) => (o.allDay ? 'All day' : timeLabel(o.start));
-  function pick(o: CalendarOccurrence) {
-    if (o.derived || o.calendarId.startsWith(OTHER)) return; // another group's event is changed in that group // a birthday is not an event: nothing to open or change here
+  async function pick(o: CalendarOccurrence) {
+    if (o.derived) return; // a birthday is not an event: nothing to open or change here
+    if (o.calendarId.startsWith(OTHER)) {
+      // Another group's event opens under that group, by that group's own rules.
+      const groupId = o.calendarId.slice(OTHER.length);
+      const g = otherList.find((x) => x.groupId === groupId);
+      const original = otherOrigin.get(`${groupId}|${o.eventId}|${o.occurrenceKey}`);
+      if (!g || !original) return;
+      try {
+        dest = { groupId, me: g.membershipId, calendars: (await api.calendars(groupId)).calendars };
+        editing = { occurrence: original, day: anchor };
+      } catch {
+        error = `Could not open ${g.groupName}.`;
+      }
+      return;
+    }
     editing = { occurrence: o, day: anchor };
   }
   function startAdd(day: string) {
@@ -362,7 +381,7 @@
   {/if}
 
   <label class="check"><input type="checkbox" checked={otherGroups} onchange={(e) => void chooseOthers(e.currentTarget.checked)} /> Also show my other groups{otherGroups && otherNames.length > 0 ? ` (${otherNames.join(', ')})` : ''}</label>
-  {#if otherGroups}<p class="quiet">Their events are marked with the group's name. Change them in that group. Only you see them here.</p>{/if}
+  {#if otherGroups}<p class="quiet">Their events are marked with the group's name and open in that group. Only you see them here.</p>{/if}
   {#if otherGroups && otherList.length > 0}
     <div class="row" role="group" aria-label="Groups shown">
       {#each otherList as g (g.groupId)}
