@@ -8,3 +8,4 @@
 | S35 task 25 | Export My Data: optional password, every file encrypted with WinZip AES-256, 12 characters at least; checked against an independent reader | Done; import on another server and sensitive modules not built | S35-T25 |
 | S35 task 26 | Export My Data: Budget and Health, locked archives only; ReadLocked | Done; location history and import on another server not built | S35-T26 |
 | S35 import on another server: reading and checking an export archive (no writing, no route yet) | In progress | 27 |
+| S35 behind a reverse proxy: guide, example settings and a CI drill with nginx, Caddy and Traefik | In progress | 28 |
