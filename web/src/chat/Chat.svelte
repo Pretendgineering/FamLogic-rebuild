@@ -344,7 +344,7 @@
     {#if note}<Banner kind="info">{note}</Banner>{/if}
     {#if reportNote}<Banner kind="info">{reportNote}</Banner>{/if}
     {#if sup && sup.of.length > 0}
-      <Banner kind="info">{sup.of.map((i) => i.guardian.name).join(' and ')} can read your messages sent while Chat Supervision is on.</Banner>
+      <Banner kind="info">{[...new Set(sup.of.map((i) => i.guardian.name))].join(' and ')} can read your messages sent while Chat Supervision is on.</Banner>
     {/if}
     <nav aria-label="Conversations">
       <ul class="plain">
