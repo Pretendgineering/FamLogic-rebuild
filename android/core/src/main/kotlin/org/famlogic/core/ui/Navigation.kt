@@ -112,7 +112,7 @@ private fun Tab(item: NavItem, isSelected: Boolean, onClick: () -> Unit, modifie
             .defaultMinSize(minHeight = Fam.sizes.controlMin)
             .then(if (isSelected) Modifier.shadow(2.dp, shape, clip = false).background(c.surface, shape) else Modifier)
             .semantics { selected = isSelected }
-            .clickable(role = Role.Tab, onClick = onClick, interactionSource = remember { MutableInteractionSource() }, indication = null)
+            .famClickable(role = Role.Tab, onClick = onClick, interactionSource = remember { MutableInteractionSource() }, indication = null)
             .padding(horizontal = Fam.space(2), vertical = Fam.space(2)),
         contentAlignment = Alignment.Center,
     ) {
@@ -143,7 +143,7 @@ private fun FamBottomBarBody(items: List<NavItem>, selected: String, onSelect: (
                     .weight(1f)
                     .defaultMinSize(minHeight = Fam.sizes.controlMin)
                     .semantics { this.selected = isSel; if (isSel) stateDescription = "Current place" }
-                    .clickable(role = Role.Tab, onClick = { onSelect(it.id) }, interactionSource = remember { MutableInteractionSource() }, indication = null)
+                    .famClickable(role = Role.Tab, onClick = { onSelect(it.id) }, interactionSource = remember { MutableInteractionSource() }, indication = null)
                     .padding(vertical = Fam.space(1)),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -183,7 +183,7 @@ private fun FamRailBody(items: List<NavItem>, selected: String, onSelect: (Strin
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = Fam.sizes.controlMin)
                     .semantics { this.selected = isSel; if (isSel) stateDescription = "Current place" }
-                    .clickable(role = Role.Tab, onClick = { onSelect(it.id) }, interactionSource = remember { MutableInteractionSource() }, indication = null)
+                    .famClickable(role = Role.Tab, onClick = { onSelect(it.id) }, interactionSource = remember { MutableInteractionSource() }, indication = null)
                     .padding(vertical = Fam.space(1)),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -202,7 +202,7 @@ fun FamCheckbox(checked: Boolean, onChange: (Boolean) -> Unit, label: String, mo
         modifier
             .defaultMinSize(Fam.sizes.controlMin, Fam.sizes.controlMin)
             .semantics { contentDescription = label; stateDescription = if (checked) "Done" else "Not done"; if (!enabled) disabled() }
-            .clickable(enabled = enabled, role = Role.Checkbox, onClick = { onChange(!checked) }, interactionSource = remember { MutableInteractionSource() }, indication = null),
+            .famClickable(enabled = enabled, role = Role.Checkbox, onClick = { onChange(!checked) }, interactionSource = remember { MutableInteractionSource() }, indication = null),
         contentAlignment = Alignment.Center,
     ) {
         val tint = if (enabled) c.accent else c.muted

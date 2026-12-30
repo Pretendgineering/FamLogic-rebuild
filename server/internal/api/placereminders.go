@@ -20,7 +20,7 @@ type PlaceReminderService interface {
 }
 
 func apiReminder(r fences.Reminder) PlaceReminder {
-	return PlaceReminder{Id: r.ID, PlaceId: r.PlaceID, PlaceName: r.PlaceName, Direction: PlaceReminderDirection(r.Direction), Text: r.Text, Once: r.Once, CooldownMin: r.CooldownMin, LastFired: r.LastFired, Done: r.Done}
+	return PlaceReminder{Id: r.ID, PlaceId: r.PlaceID, PlaceName: r.PlaceName, Direction: PlaceReminderDirection(r.Direction), Text: r.Text, Once: r.Once, CooldownMin: r.CooldownMin, LastFired: r.LastFired, Done: r.Done, AskPurchase: optionalBool(r.AskPurchase)}
 }
 
 func placeReminderRoutes(mux *http.ServeMux, id Identity, gs Groups, rs PlaceReminderService) {
@@ -65,7 +65,7 @@ func placeReminderRoutes(mux *http.ServeMux, id Identity, gs Groups, rs PlaceRem
 			writeError(w, http.StatusBadRequest, "send valid JSON with the fields the contract names")
 			return
 		}
-		inp := fences.Input{PlaceID: in.PlaceId, Direction: string(in.Direction), Text: in.Text, Once: in.Once != nil && *in.Once}
+		inp := fences.Input{PlaceID: in.PlaceId, Direction: string(in.Direction), Text: in.Text, Once: in.Once != nil && *in.Once, AskPurchase: in.AskPurchase != nil && *in.AskPurchase}
 		if in.CooldownMin != nil {
 			inp.CooldownMin = *in.CooldownMin
 		}
@@ -83,4 +83,11 @@ func placeReminderRoutes(mux *http.ServeMux, id Identity, gs Groups, rs PlaceRem
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+}
+
+func optionalBool(b bool) *bool {
+	if !b {
+		return nil
+	}
+	return &b
 }

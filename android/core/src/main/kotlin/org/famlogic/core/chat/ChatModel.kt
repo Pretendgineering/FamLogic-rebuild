@@ -51,7 +51,7 @@ interface ChatBackend {
     /** Newest first, as the server sends them. */
     suspend fun messages(groupId: String, conversationId: String): List<ChatMessage> = emptyList()
     suspend fun markRead(groupId: String, conversationId: String) {}
-    suspend fun send(groupId: String, conversationId: String, text: String) { throw ShellProblem("This cannot be done yet.") }
+    suspend fun send(groupId: String, conversationId: String, text: String, changeId: String? = null) { throw ShellProblem("This cannot be done yet.") }
     suspend fun start(groupId: String, with: List<String>, title: String): ChatConversation = throw ShellProblem("This cannot be done yet.")
     suspend fun edit(groupId: String, messageId: String, text: String) { throw ShellProblem("This cannot be done yet.") }
     suspend fun delete(groupId: String, messageId: String, everyone: Boolean) { throw ShellProblem("This cannot be done yet.") }
@@ -102,7 +102,7 @@ class ApiChatBackend(baseUrl: String, client: Call.Factory = Hardened.client) : 
     override suspend fun conversations(groupId: String) = guarded { api.listChatConversations(groupId).conversations }
     override suspend fun messages(groupId: String, conversationId: String) = guarded { api.listChatMessages(groupId, conversationId).messages }
     override suspend fun markRead(groupId: String, conversationId: String) { guarded { api.markChatRead(groupId, conversationId) } }
-    override suspend fun send(groupId: String, conversationId: String, text: String) { guarded { api.sendChatMessage(groupId, conversationId, ChatSend(text)) } }
+    override suspend fun send(groupId: String, conversationId: String, text: String, changeId: String?) { guarded { api.sendChatMessage(groupId, conversationId, ChatSend(text, changeId = changeId)) } }
     override suspend fun start(groupId: String, with: List<String>, title: String) = guarded { api.startChatConversation(groupId, ChatStart(with = with, title = title.takeIf { it.isNotEmpty() })) }
     override suspend fun edit(groupId: String, messageId: String, text: String) { guarded { api.editChatMessage(groupId, messageId, ChatEdit(text)) } }
     override suspend fun delete(groupId: String, messageId: String, everyone: Boolean) {
@@ -194,6 +194,8 @@ data class ChatState(
     val openId: String = "",
     /** Oldest first, for reading top to bottom. */
     val messages: List<ChatMessage> = emptyList(),
+    /** Texts typed here with no connection, still waiting to be sent. */
+    val waiting: List<String> = emptyList(),
     val text: String = "",
     val withIds: Set<String> = emptySet(),
     val title: String = "",
@@ -246,6 +248,7 @@ class ChatModel(
     private val onSignedOut: () -> Unit = {},
     private val clock: () -> Instant = Instant::now,
     val zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+    private val queue: ChatQueue? = null,
 ) {
     private val _state = MutableStateFlow(ChatState())
     val state: StateFlow<ChatState> = _state
@@ -306,7 +309,7 @@ class ChatModel(
             val pins = runCatching { b.pins(g, id) }.getOrDefault(emptyList())
             val here = _state.value.conversations.firstOrNull { it.id == id }
             val read = if (here?.viaSupervision == true) runCatching { b.supervisedPolls(g, id) }.getOrDefault(emptyList()) else emptyList()
-            _state.update { it.copy(messages = list, pins = pins, supervisedPolls = read, error = "") }
+            _state.update { it.copy(messages = list, pins = pins, supervisedPolls = read, waiting = queue?.waiting(g, id).orEmpty(), error = "") }
             if (here != null && !here.viaSupervision && (here.unread ?: 0) > 0) {
                 b.markRead(g, id)
                 _state.update { s -> s.copy(conversations = s.conversations.map { if (it.id == id) it.copy(unread = 0) else it }) }
@@ -346,8 +349,25 @@ class ChatModel(
         val s = _state.value
         val t = s.text.trim()
         if ((t.isEmpty() && s.files.isEmpty()) || s.openId.isEmpty()) return
+        val q = queue
+        if (q == null || s.files.isNotEmpty()) {
+            act("send", "", "Could not send this message.") { b, g ->
+                if (s.files.isEmpty()) b.send(g, s.openId, t) else b.sendFiles(g, s.openId, t, s.files)
+                _state.update { it.copy(text = "", files = emptyList()) }
+            }
+            return
+        }
+        // Text can wait on the phone with its own change id; pictures and voice need a connection.
+        val changeId = org.famlogic.core.tasks.newChangeId()
+        val conversation = s.openId
+        fun keep() {
+            val g = groupId ?: return
+            q.add(g, conversation, t, changeId)
+            _state.update { it.copy(text = "", busy = "", error = "", waiting = q.waiting(g, conversation)) }
+        }
+        if (q.offline) { keep(); return }
         act("send", "", "Could not send this message.") { b, g ->
-            if (s.files.isEmpty()) b.send(g, s.openId, t) else b.sendFiles(g, s.openId, t, s.files)
+            try { b.send(g, conversation, t, changeId) } catch (p: ShellProblem) { if (p.offline) { keep(); return@act } else throw p }
             _state.update { it.copy(text = "", files = emptyList()) }
         }
     }

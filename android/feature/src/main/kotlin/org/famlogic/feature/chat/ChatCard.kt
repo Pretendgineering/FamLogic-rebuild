@@ -1,6 +1,7 @@
 package org.famlogic.feature.chat
 
 import androidx.compose.foundation.background
+import org.famlogic.core.ui.famClickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -86,7 +87,7 @@ private fun RoundIcon(label: String, icon: List<String>, onClick: () -> Unit) {
     Box(
         Modifier.size(maxOf(Fam.sizes.controlMin, 48.dp)).background(c.accentSoft, CircleShape)
             .semantics { contentDescription = label; role = Role.Button }
-            .clickable(role = Role.Button, onClick = onClick),
+            .famClickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { FamIcon(icon, size = 24.dp, color = c.secondary) }
 }
@@ -144,7 +145,7 @@ private fun ConversationRow(model: ChatModel, cv: org.famlogic.core.api.models.C
     Row(
         Modifier.fillMaxWidth().background(c.surface, shape).border(1.dp, c.line, shape)
             .semantics(mergeDescendants = true) { contentDescription = ChatWords.name(cv, model.myId) + (if (tags.isNotEmpty()) " ($tags)" else "") + ChatWords.unread(unread) }
-            .clickable(role = Role.Button, onClickLabel = "Open") { model.openConversation(cv.id) }
+            .famClickable(role = Role.Button, onClickLabel = "Open") { model.openConversation(cv.id) }
             .padding(Fam.space(3)),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Fam.space(2)),
     ) {
@@ -186,6 +187,8 @@ private fun ColumnScope.ConversationScreen(model: ChatModel, s: ChatState, cur: 
             }
             Message(model, s, cur, m, polls)
         }
+        // Typed with no connection: shown at the end, marked, until it is sent.
+        for (w in s.waiting) FamText("Waiting to send: $w", style = FamTextStyle.Hint, color = c.muted, modifier = Modifier.fillMaxWidth().padding(start = Fam.space(5)).semantics { contentDescription = "Waiting to send: $w" })
     }
     if (!cur.viaSupervision) Composer(model, s)
 }
@@ -268,7 +271,7 @@ private fun Message(model: ChatModel, s: ChatState, cur: org.famlogic.core.api.m
             Modifier.widthIn(max = 320.dp)
                 .background(if (system) c.bg else if (m.mine) c.accentSoft else c.surface, shape)
                 .then(if (system) Modifier else Modifier.border(1.dp, if (selected) c.accent else c.line, shape))
-                .then(if (system || gone) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = if (selected) "Hide actions" else "Show actions") { model.select(m.id) })
+                .then(if (system || gone) Modifier else Modifier.famClickable(role = Role.Button, onClickLabel = if (selected) "Hide actions" else "Show actions") { model.select(m.id) })
                 .padding(horizontal = Fam.space(3), vertical = Fam.space(2)),
             verticalArrangement = Arrangement.spacedBy(Fam.space(1)),
         ) {

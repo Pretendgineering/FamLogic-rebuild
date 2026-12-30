@@ -1,5 +1,6 @@
 package org.famlogic.feature.tasks
 
+import org.famlogic.core.ui.famClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -219,7 +220,7 @@ private fun RoutineEditor(e: org.famlogic.core.routines.RoutineEditing, s: org.f
 
 @Composable
 private fun Tick(label: String, on: Boolean, change: (Boolean) -> Unit) {
-    Row(Modifier.clickable { change(!on) }, verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.famClickable { change(!on) }, verticalAlignment = Alignment.CenterVertically) {
         FamSwitch(on, change, label = label)
         FamText(label)
     }

@@ -1,6 +1,7 @@
 package org.famlogic.feature.meals
 
 import androidx.compose.foundation.BorderStroke
+import org.famlogic.core.ui.famClickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -134,7 +135,7 @@ private fun MealChip(
         Modifier
             .onGloballyPositioned { origin = it.positionInRoot() }
             .border(BorderStroke(2.dp, c.text), RoundedCornerShape(Fam.radius("field")))
-            .clickable(role = Role.Button, onClickLabel = "Open ${m.title}") { model.open(m) }
+            .famClickable(role = Role.Button, onClickLabel = "Open ${m.title}") { model.open(m) }
             .pointerInput(m.id, m.day, m.slot) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { off -> pos = origin + off; target = null; onStart() },

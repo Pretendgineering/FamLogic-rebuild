@@ -1,6 +1,7 @@
 package org.famlogic.feature.people
 
 import android.content.ClipData
+import org.famlogic.core.ui.famClickable
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -91,7 +92,7 @@ private fun MemberRow(m: Member, index: Int, group: GroupMembership, s: PeopleSt
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = maxOf(Fam.sizes.controlMin, 48.dp))
                 .semantics(mergeDescendants = true) { contentDescription = m.displayName + if (role.isNotEmpty()) ", $role" else ""; stateDescription = if (open) "Open" else "Closed" }
-                .clickable(role = Role.Button, onClickLabel = if (open) "Close ${m.displayName}" else "Open ${m.displayName}") { model.toggle(m.membershipId) },
+                .famClickable(role = Role.Button, onClickLabel = if (open) "Close ${m.displayName}" else "Open ${m.displayName}") { model.toggle(m.membershipId) },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Fam.space(2)),
         ) {
             Box(Modifier.size(40.dp).background(androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(color)), CircleShape), contentAlignment = Alignment.Center) {

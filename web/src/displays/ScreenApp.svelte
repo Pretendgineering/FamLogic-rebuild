@@ -2,7 +2,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { ApiError, type BoardNotice, type DisplayScreen, type GroupMembership, type Timeline } from '../api/client';
   import { activeBlock, minuteIn, segments } from './daybar';
-  import { ScreenApi } from './screenApi';
+  import { ScreenApi, type ScreenRoutine } from './screenApi';
   import { qrSvg } from '../lib/qr';
   import { joinLink } from '../lib/join';
   import { clearToken, clearWaiting, pageIndex, readToken, readWaiting, saveToken, saveWaiting, type Waiting } from '../lib/screen';
@@ -254,6 +254,25 @@
   const minuteOfDay = $derived(dayBar ? minuteIn(dayBar.zone, now) : now.getHours() * 60 + now.getMinutes());
   const pieces = $derived(dayBar ? segments(dayBar.blocks) : []);
   const current = $derived(dayBar ? activeBlock(dayBar.blocks, minuteOfDay) : null);
+  // The routine a block links shows as a read-only list while that block runs. The screen asks once per block, and
+  // a routine that is not turned on for screens never comes back, so it simply does not appear.
+  let linked = $state<ScreenRoutine | null>(null);
+  let linkedFor = '';
+  $effect(() => {
+    const id = current?.routineId ?? '';
+    if (id === linkedFor) return;
+    linkedFor = id;
+    linked = null;
+    if (!id) return;
+    void api
+      .displayRoutine(id)
+      .then((r) => {
+        if (linkedFor === id) linked = r;
+      })
+      .catch(() => {
+        if (linkedFor === id) linked = null;
+      });
+  });
 </script>
 
 <svelte:window onkeydown={key} onpointerdown={touch} />
@@ -334,6 +353,14 @@
           </div>
         </div>
       {/if}
+      {#if linked}
+        <aside class="routine" aria-label="Now: {linked.title}" data-testid="linked-routine">
+          <strong>{linked.emoji ?? ''} {linked.title}</strong>
+          <ol>
+            {#each linked.steps as st, i (st.id ?? i)}<li>{st.picture ?? ''} {st.text}</li>{/each}
+          </ol>
+        </aside>
+      {/if}
       {#if announcement}
         <aside class="announce" data-urgent={announcement.priority === 'urgent'} aria-live="polite">
           <strong>{announcement.priority === 'urgent' ? 'Urgent' : 'To read'}{announcement.title ? `: ${announcement.title}` : ''}</strong>
@@ -392,6 +419,8 @@
   .frame[data-size='large'] .bar { height: 1.4em; }
   .fill { position: absolute; inset: 0 auto 0 0; background: var(--c-accent, var(--c-text)); }
   .tick { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--c-line); }
+  .routine { position: absolute; left: var(--s5); bottom: calc(var(--s5) + 4em); z-index: 6; max-width: 24em; background: var(--c-surface); border: 2px solid var(--c-line); border-radius: var(--r-tile); box-shadow: var(--shadow); padding: var(--s3); }
+  .routine ol { margin: var(--s2) 0 0; padding-left: 1.4em; display: grid; gap: var(--s1); }
   .join { position: absolute; right: var(--s5); bottom: var(--s5); z-index: 7; display: grid; gap: var(--s2); justify-items: center; text-align: center; max-width: 22em; background: var(--c-surface); border: 3px solid var(--c-accent); border-radius: var(--r-tile); box-shadow: var(--shadow-lg); padding: var(--s4); }
   .join-title { margin: 0; font-family: var(--serif); font-weight: 700; font-size: 1.4em; }
   .join-qr { width: 14em; height: 14em; }

@@ -1,5 +1,6 @@
 package org.famlogic.feature.profiles
 
+import org.famlogic.core.ui.famClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -47,7 +48,7 @@ internal fun CareCardsBlock(model: CareCardsModel, groupId: String?, p: Profile,
     if (s.error.isNotEmpty() && s.making == null) FamBanner(BannerKind.Error, s.error)
     val now = model.now()
     for (card in s.cards) {
-        FamText(card.recipient, weight = FontWeight.SemiBold, modifier = Modifier.clickable { model.look(card) })
+        FamText(card.recipient, weight = FontWeight.SemiBold, modifier = Modifier.famClickable { model.look(card) })
         FamText(CareLabels.status(card, now) + " \u00B7 " + CareLabels.opened(card), style = FamTextStyle.Hint, color = c.muted)
     }
     FamButton("New care card", model::startMaking, kind = ButtonKind.Secondary)
@@ -123,13 +124,13 @@ private fun Making(model: CareCardsModel, s: CareCardsState) {
             FamText(ProfileKinds.title(sec), style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
             for (f in sec.fields) {
                 val label = f.label + ": " + f.value
-                Row(Modifier.clickable { model.toggle(f.id) }, verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.famClickable { model.toggle(f.id) }, verticalAlignment = Alignment.CenterVertically) {
                     FamCheckbox(f.id in d.ticked, { model.toggle(f.id) }, label = label)
                     FamText(label)
                 }
             }
         }
-        Row(Modifier.clickable { model.edit(d.copy(allowPrint = !d.allowPrint)) }, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.famClickable { model.edit(d.copy(allowPrint = !d.allowPrint)) }, verticalAlignment = Alignment.CenterVertically) {
             FamSwitch(d.allowPrint, { model.edit(d.copy(allowPrint = it)) }, label = "Allow printing")
             FamText("Allow printing")
         }

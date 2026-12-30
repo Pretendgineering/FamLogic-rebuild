@@ -43,9 +43,11 @@ const val SOS_HOLD_MS = 1200L
 fun SosHoldButton(onHeld: () -> Unit, enabled: Boolean = true, modifier: Modifier = Modifier) {
     val c = Fam.colors
     var pressed by remember { mutableStateOf(false) }
+    // With No movement chosen the bar does not fill over time; it shows half full while the hold lasts, and the hold itself is unchanged.
+    val still = Fam.touch.noMovement
     val fill by animateFloatAsState(
-        if (pressed) 1f else 0f,
-        if (pressed) tween(SOS_HOLD_MS.toInt(), easing = LinearEasing) else snap(),
+        if (pressed) (if (still) 0.5f else 1f) else 0f,
+        if (pressed && !still) tween(SOS_HOLD_MS.toInt(), easing = LinearEasing) else snap(),
         label = "sos-hold",
     )
     val shape = RoundedCornerShape(Fam.radius("button"))

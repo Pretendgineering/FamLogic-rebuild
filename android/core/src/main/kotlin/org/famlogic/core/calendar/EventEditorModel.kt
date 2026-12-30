@@ -128,6 +128,10 @@ class EventEditorModel(
     var attendance: AttendanceModel? = null
         private set
 
+    /** Guest links for the event being changed; null for a new event. */
+    var guests: EventGuestLinksModel? = null
+        private set
+
     /** Jobs on the event being changed; null for a new event. */
     var jobs: EventJobsModel? = null
         private set
@@ -172,6 +176,7 @@ class EventEditorModel(
             proposals = ProposalsModel(backend, scope, groupId, e.id, me, canEdit, key.ifEmpty { null }, e.allDay, e.start, e.end, e.revision, onSignedOut)
             rides = RidesModel(backend, scope, groupId, e.id, me, canEdit, key.ifEmpty { null }, onSignedOut)
             attendance = AttendanceModel(backend, scope, groupId, e.id, canEdit, recurring, key.ifEmpty { null }, onSignedOut)
+            guests = EventGuestLinksModel(backend, scope, groupId, e.id, canEdit, onSignedOut)
             jobs = EventJobsModel(backend, scope, groupId, e.id, me, canEdit, recurring, key.ifEmpty { null }, onSignedOut)
             _state.update {
                 it.copy(
