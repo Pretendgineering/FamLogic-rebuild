@@ -1,5 +1,6 @@
 // What the Family Feed screen shows for a post, kept apart so it can be tested.
 import type { FeedActivity, FeedPost, FeedReactionKind } from '../api/client';
+import { clockHour12 } from '../lib/clockPref.svelte';
 type FeedReaction = FeedPost['reactions'][number];
 
 /** The day heading a post sits under, such as "Tuesday, 22 December". */
@@ -138,5 +139,5 @@ export const photoExplainer = 'Up to 5 pictures a post. Pictures are cleaned of 
 /** What a scheduled post says in place of its time: only its author sees it until then. */
 export function scheduledLine(at: string): string {
   const d = new Date(at);
-  return `Scheduled for ${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Only you can see it until then`;
+  return `Scheduled for ${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: clockHour12() })}. Only you can see it until then`;
 }

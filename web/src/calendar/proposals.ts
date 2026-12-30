@@ -38,7 +38,7 @@ export function everyDateStart(occurrence: string, time: string): string {
 /** One person's day in plain words from their busy stretches: "busy 5:00 PM to 7:00 PM, 9:00 PM to 10:00 PM" or "free all day". Never says with what. */
 export function busyText(busy: { start: string; end: string }[]): string {
   if (busy.length === 0) return 'free all day';
-  const t = (v: string) => new Date(v).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const t = (v: string) => new Date(v).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
   return 'busy ' + busy.map((b) => `${t(b.start)} to ${t(b.end)}`).join(', ');
 }
 
