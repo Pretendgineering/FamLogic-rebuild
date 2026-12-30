@@ -16444,6 +16444,13 @@ export interface components {
             reactions: components["schemas"]["FeedReaction"][];
             /** @description The post's pictures in the order the author chose, up to 5. Open one with the post's photo route. A shared screen is never told of them. */
             photos?: components["schemas"]["FeedPhoto"][];
+            /**
+             * Format: date-time
+             * @description When a scheduled post goes out. Posted is this time while it is ahead.
+             */
+            publishAt?: string;
+            /** @description True while the publish time is still ahead. Only the author is shown such a post. */
+            scheduled?: boolean;
         };
         FeedPhoto: {
             id: string;
@@ -16513,6 +16520,11 @@ export interface components {
             changeId: string;
             /** @description Pictures uploaded first with purpose feed_photo (JPEG, PNG, GIF or WebP). Location and camera details are removed when they are uploaded. They are removed with the post. */
             photoIds?: string[];
+            /**
+             * Format: date-time
+             * @description Hold the post back until this time, which must be in the future and within a year. Until then only the author sees it, and nobody can comment or react. Empty publishes it now.
+             */
+            publishAt?: string;
         };
         Board: {
             id: string;

@@ -134,3 +134,9 @@ export function oldestDay(posts: FeedPost[], activity: FeedActivity[], view: 'co
 /** How many pictures one post takes, the same as a chat message. */
 export const photoLimit = 5;
 export const photoExplainer = 'Up to 5 pictures a post. Pictures are cleaned of their location, time and camera details before anyone else can see them.';
+
+/** What a scheduled post says in place of its time: only its author sees it until then. */
+export function scheduledLine(at: string): string {
+  const d = new Date(at);
+  return `Scheduled for ${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Only you can see it until then`;
+}

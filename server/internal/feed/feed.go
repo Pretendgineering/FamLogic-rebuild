@@ -83,6 +83,10 @@ type Post struct {
 	Reactions []ReactionCount
 	// Photos are the post's pictures, in the order the author chose.
 	Photos []Photo
+	// PublishAt is when a scheduled post goes out (RFC 3339), empty for a post that went out when it was written.
+	// Scheduled is true while that time is still ahead: only the author sees such a post, and Posted is that time.
+	PublishAt string
+	Scheduled bool
 }
 
 // Photo is a picture on a post.
@@ -96,10 +100,12 @@ type Photo struct {
 // PostInput is a new post. Pinned and Expires need the same permission as
 // posting; an expiry must be in the future.
 type PostInput struct {
-	Text     string
-	Pinned   bool
-	Expires  string
-	ChangeID string
+	Text    string
+	Pinned  bool
+	Expires string
+	// PublishAt holds the post back until then (RFC 3339, in the future, within a year); empty publishes it now.
+	PublishAt string
+	ChangeID  string
 	// PhotoIDs are pictures the author uploaded for a feed post first (purpose blobs.PurposeFeedPhoto), up to MaxPhotos.
 	PhotoIDs []string
 }
@@ -121,12 +127,23 @@ func (s *Service) CreatePost(ctx context.Context, a Actor, in PostInput) (Post, 
 			return Post{}, fmt.Errorf("%w: an expiry must be a time in the future", ErrBad)
 		}
 	}
+	if in.PublishAt != "" {
+		t, err := time.Parse(time.RFC3339, in.PublishAt)
+		if err != nil || !t.After(s.now()) || t.After(s.now().AddDate(1, 0, 0)) {
+			return Post{}, fmt.Errorf("%w: a publish time must be in the future, within a year", ErrBad)
+		}
+		if in.Expires != "" {
+			if e, err := time.Parse(time.RFC3339, in.Expires); err == nil && !e.After(t) {
+				return Post{}, fmt.Errorf("%w: a post must expire after it is published", ErrBad)
+			}
+		}
+	}
 	if in.ChangeID == "" {
 		return Post{}, fmt.Errorf("%w: a change id is required", ErrBad)
 	}
 	res, err := s.Records.Create(ctx, a, records.CreateInput{Family: Family, Schema: 1, Class: records.ClassShared,
 		Audience: policy.Audience{Kind: policy.AudienceEveryone}, ChangeID: in.ChangeID,
-		Payload: map[string]any{"kind": "post", "text": text, "pinned": in.Pinned, "expires": in.Expires, "photos": photoPayload(photos)}})
+		Payload: map[string]any{"kind": "post", "text": text, "pinned": in.Pinned, "expires": in.Expires, "publishAt": in.PublishAt, "photos": photoPayload(photos)}})
 	if err != nil {
 		return Post{}, err
 	}
@@ -140,6 +157,7 @@ func (s *Service) CreatePost(ctx context.Context, a Actor, in PostInput) (Post, 
 		}
 	}
 	p := postOf(res.Record)
+	p.Scheduled = p.PublishAt != "" && s.publishedAfter(p.PublishAt)
 	p.CanRemove = true // the author may always remove their own post
 	return p, nil
 }
@@ -148,7 +166,10 @@ func postOf(r records.Record) Post {
 	p := r.Payload
 	str := func(k string) string { v, _ := p[k].(string); return v }
 	pinned, _ := p["pinned"].(bool)
-	post := Post{ID: r.ID, Revision: r.Revision, Author: r.OwnerID, Text: str("text"), Pinned: pinned, Expires: str("expires"), Posted: r.CreatedAt}
+	post := Post{ID: r.ID, Revision: r.Revision, Author: r.OwnerID, Text: str("text"), Pinned: pinned, Expires: str("expires"), Posted: r.CreatedAt, PublishAt: str("publishAt")}
+	if t, err := time.Parse(time.RFC3339, post.PublishAt); err == nil && t.After(r.CreatedAt) {
+		post.Posted = t // a scheduled post sits in the feed at the time it goes out
+	}
 	if list, ok := p["photos"].([]any); ok {
 		for _, it := range list {
 			m, _ := it.(map[string]any)
@@ -211,6 +232,11 @@ func (s *Service) OpenPhoto(ctx context.Context, a Actor, postID, fileID string)
 		return blobs.Blob{}, nil, ErrNotFound
 	}
 	p := postOf(r)
+	if p.PublishAt != "" && s.publishedAfter(p.PublishAt) {
+		if me, err := s.Records.MembershipOf(ctx, a); err != nil || me != p.Author {
+			return blobs.Blob{}, nil, ErrNotFound
+		}
+	}
 	if p.Expires != "" {
 		if t, err := time.Parse(time.RFC3339, p.Expires); err == nil && !t.After(s.now()) {
 			return blobs.Blob{}, nil, ErrNotFound
@@ -251,6 +277,12 @@ func (s *Service) Posts(ctx context.Context, a Actor, before time.Time, limit in
 	return out, nil
 }
 
+// publishedAfter reports whether a publish time is still ahead.
+func (s *Service) publishedAfter(at string) bool {
+	t, err := time.Parse(time.RFC3339, at)
+	return err == nil && t.After(s.now())
+}
+
 // readable is every post this member may read that has not expired (older than before when given),
 // in no particular order.
 func (s *Service) readable(ctx context.Context, a Actor, before time.Time) ([]Post, error) {
@@ -278,6 +310,13 @@ func (s *Service) readable(ctx context.Context, a Actor, before time.Time) ([]Po
 			continue
 		}
 		p := postOf(r)
+		if p.PublishAt != "" && s.publishedAfter(p.PublishAt) {
+			// Not out yet: only the author sees it, marked as scheduled.
+			if p.Author != me {
+				continue
+			}
+			p.Scheduled = true
+		}
 		p.CanRemove = (p.Author == me && own) || others
 		p.Comments, p.Reactions = comments[p.ID], reactions[p.ID]
 		if p.Expires != "" {
@@ -328,6 +367,9 @@ func (s *Service) ScreenPosts(ctx context.Context, groupID string) ([]Post, erro
 			continue
 		}
 		p := postOf(r)
+		if p.PublishAt != "" && s.publishedAfter(p.PublishAt) {
+			continue
+		}
 		if p.Expires != "" {
 			if t, err := time.Parse(time.RFC3339, p.Expires); err == nil && !t.After(now) {
 				continue

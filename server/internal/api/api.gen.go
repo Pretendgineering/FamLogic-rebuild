@@ -8043,6 +8043,9 @@ type CreateFeedPostRequest struct {
 	PhotoIds *[]string `json:"photoIds,omitempty"`
 	Pinned   *bool     `json:"pinned,omitempty"`
 
+	// PublishAt Hold the post back until this time, which must be in the future and within a year. Until then only the author sees it, and nobody can comment or react. Empty publishes it now.
+	PublishAt *time.Time `json:"publishAt,omitempty"`
+
 	// Text The words. May be empty only when the post has pictures.
 	Text string `json:"text"`
 }
@@ -9250,10 +9253,16 @@ type FeedPost struct {
 	Pinned bool         `json:"pinned"`
 	Posted time.Time    `json:"posted"`
 
+	// PublishAt When a scheduled post goes out. Posted is this time while it is ahead.
+	PublishAt *time.Time `json:"publishAt,omitempty"`
+
 	// Reactions How many people left each reaction, in a fixed order, and whether I am one of them.
 	Reactions []FeedReaction `json:"reactions"`
 	Revision  int            `json:"revision"`
-	Text      string         `json:"text"`
+
+	// Scheduled True while the publish time is still ahead. Only the author is shown such a post.
+	Scheduled *bool  `json:"scheduled,omitempty"`
+	Text      string `json:"text"`
 }
 
 // FeedPostList defines model for FeedPostList.

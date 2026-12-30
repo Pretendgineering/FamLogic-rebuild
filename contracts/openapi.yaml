@@ -40464,6 +40464,13 @@ components:
           description: The post's pictures in the order the author chose, up to 5. Open one with the post's photo route. A shared screen is never told of them.
           items:
             $ref: '#/components/schemas/FeedPhoto'
+        publishAt:
+          type: string
+          format: date-time
+          description: When a scheduled post goes out. Posted is this time while it is ahead.
+        scheduled:
+          type: boolean
+          description: True while the publish time is still ahead. Only the author is shown such a post.
     FeedPhoto:
       type: object
       required: [id, name, contentType, size]
@@ -40593,6 +40600,10 @@ components:
           description: Pictures uploaded first with purpose feed_photo (JPEG, PNG, GIF or WebP). Location and camera details are removed when they are uploaded. They are removed with the post.
           items:
             type: string
+        publishAt:
+          type: string
+          format: date-time
+          description: Hold the post back until this time, which must be in the future and within a year. Until then only the author sees it, and nobody can comment or react. Empty publishes it now.
     Board:
       type: object
       required: [id, revision, name, owner, private, audience, canPost, canRemove]
