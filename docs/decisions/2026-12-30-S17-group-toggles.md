@@ -1,0 +1,1 @@
+| 2026-12-30 | In the calendar's combined view each other group has its own Shown or Hidden toggle, kept on the device; a hidden group is not read. Proposed (coordinator's pick); Taylor has not confirmed. | [S17 task 31](status/S17-calendar.md) |

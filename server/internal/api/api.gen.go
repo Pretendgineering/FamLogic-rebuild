@@ -7342,6 +7342,9 @@ type ChatScheduleNew struct {
 	// AttachmentIds Files uploaded for chat (up to 5) to send with it. The file kinds the sender may send are checked again when it goes out. A repeating message cannot carry files.
 	AttachmentIds *[]string `json:"attachmentIds,omitempty"`
 
+	// ChangeId Optional, used when scheduling. A repeat with the same id from the same person returns the first scheduled message and schedules nothing more.
+	ChangeId *string `json:"changeId,omitempty"`
+
 	// ConversationId Needed when scheduling, ignored when changing.
 	ConversationId *string `json:"conversationId,omitempty"`
 
@@ -7372,7 +7375,7 @@ type ChatScheduled struct {
 	RepeatUntil *string `json:"repeatUntil,omitempty"`
 	SendAt      string  `json:"sendAt"`
 
-	// State pending, held (waiting for the sender to look at it) or failed.
+	// State pending, held (waiting for the sender to look at it) or failed. A repeat of a send that has already gone out answers sent.
 	State string `json:"state"`
 	Text  string `json:"text"`
 }
@@ -7386,6 +7389,9 @@ type ChatScheduledList struct {
 type ChatSend struct {
 	// AttachmentIds Files uploaded first with the purpose chat. Pictures are cleaned of location and camera details on upload.
 	AttachmentIds *[]string `json:"attachmentIds,omitempty"`
+
+	// ChangeId Optional. An id the sender makes for this send. A repeat from the same person with the same id returns the first message and posts nothing, so a queued send can be tried again safely. A 409 means the first is still being made; try again shortly.
+	ChangeId *string `json:"changeId,omitempty"`
 
 	// Text May be empty when files are sent.
 	Text string `json:"text"`
@@ -9212,6 +9218,9 @@ type ExportRequest struct {
 
 	// Modules What to export. Tasks include checklists, chores and routines.
 	Modules []ExportRequestModules `json:"modules"`
+
+	// Password Locks every file in the archive with this password (WinZip AES-256; 7-Zip and most archive programs open it). At least 12 characters. File names stay readable. Left out means no lock. Nothing keeps the password: lose it and the archive cannot be opened.
+	Password *string `json:"password,omitempty"`
 
 	// To A day such as 2026-12-31. Limits tasks to those made on or before it.
 	To *string `json:"to,omitempty"`

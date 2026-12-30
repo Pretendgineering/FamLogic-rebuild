@@ -220,3 +220,7 @@ Home, Arrange, Templates and sharing: keep a template, preview and add it, and s
 ## Calendar and Bulletin Board catch-up (Android)
 
 Calendar, settings: switch on Also show my other groups with a second group that has events today. They should appear marked with that group's name, not open, and stay on after the app is closed and opened again. Open an event you can edit that has an invited person, choose Show who is free that day, then (once the event has started) note who came. Bulletin Board: post a notice for a few minutes ahead. It should show as scheduled to you only, then appear for others at its time.
+
+## Routine steps offline (Android)
+
+On a real phone, switch on flight mode, open a routine and tick a step. It should show Waiting to send and not be tickable. Switch flight mode off. Within a minute it should show as done once, and the waiting note should be gone. Not yet run on a real phone.
