@@ -193,3 +193,5 @@ Use a phone with an installed FamLogic test build (`org.famlogic.app.dev`) signe
 7. Damage test: change one byte of the APK in the server's `/apps` folder (keep the size). Tap Update: it should say the file did not match and change nothing.
 8. Take away the connection halfway through a download: it should say it cannot reach the server, and leave no half file behind.
 
+
+- Launcher App updates (S25-T18): on a real phone with the launcher installed from an older release, open Settings, App updates, and check the same steps as the main app's updates check above (an offered newer build, Update with progress, the unknown-sources prompt, Obtainium step-aside), then that "Install updates automatically" starts off, and when turned on the idle job updates the launcher with the phone plugged in and idle, and the launcher is still the Home app afterwards. Not passed: never run on a phone.
