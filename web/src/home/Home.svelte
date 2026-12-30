@@ -7,7 +7,7 @@
   import Button from '../ui/Button.svelte';
   import Skeleton from '../ui/Skeleton.svelte';
   import catalogFile from './catalog.gen.json';
-  import { add, compact, move, remove, type Item, type Layout } from './grid';
+  import { add, compact, move, place, remove, type Item, type Layout } from './grid';
   import { defaultLayout } from './defaults';
   import { placeStarter } from './starters';
   import TileGallery from './TileGallery.svelte';
@@ -44,6 +44,7 @@
   import FamilyMembers from './tiles/FamilyMembers.svelte';
   import WakeClock from './tiles/WakeClock.svelte';
   import TileSettings from './TileSettings.svelte';
+  import PlaceTile from './PlaceTile.svelte';
   import { sourceGroups, sourceOf } from './source';
 
   let { api, group, groups = [], unread, refresh = 0, serverAdmin = false }: { api: Api; group: GroupMembership; groups?: GroupMembership[]; unread: number; refresh?: number; serverAdmin?: boolean } = $props();
@@ -372,6 +373,18 @@
       commit(r.layout, describeMove(label(item.tile), moved, r.layout.pageRows));
     }
   }
+  // ---- placing a tile by number (an alternative to dragging) ----
+  let placing = $state<string | null>(null);
+  const placingItem = $derived(layout.items.find((i) => i.id === placing) ?? null);
+  function placeTile(p: { col: number; row: number; w: number; h: number }) {
+    const it = placingItem;
+    placing = null;
+    if (!it) return;
+    const r = place(layout, it.id, p.col, p.row, { w: p.w, h: p.h });
+    if (r.mode === 'unchanged' || r.mode === 'refused') return;
+    const moved = r.layout.items.find((i) => i.id === it.id)!;
+    commit(r.layout, `${describeMove(label(it.tile), moved, r.layout.pageRows)} Size ${moved.w} by ${moved.h}.`);
+  }
   // ---- tile settings ------------------------------------------------------
   let editing = $state<string | null>(null);
   const editingItem = $derived(layout.items.find((i) => i.id === editing) ?? null);
@@ -582,7 +595,7 @@
           class={['tile', drag?.active && drag.id === item.id && 'dragging']}
           role={arranging ? 'group' : undefined}
           tabindex={arranging ? 0 : undefined}
-          aria-label={arranging ? `${label(item.tile)}, column ${item.col + 1}, row ${(item.row % shown.pageRows) + 1}, page ${Math.floor(item.row / shown.pageRows) + 1}. Hold Alt and press an arrow key to move it.` : undefined}
+          aria-label={arranging ? `${label(item.tile)}, column ${item.col + 1}, row ${(item.row % shown.pageRows) + 1}, page ${Math.floor(item.row / shown.pageRows) + 1}. Hold Alt and press an arrow key to move it, or choose Place.` : undefined}
           style:grid-column={placement(item).column}
           style:grid-row={placement(item).row}
           onpointerdown={(e) => begin(e, item)}
@@ -594,6 +607,7 @@
           <div class="face">
             {#if arranging}
               <div class="label">{label(item.tile)}</div>
+              <Button variant="secondary" onclick={() => (placing = item.id)}>Place<span class="sr"> {label(item.tile)}</span></Button>
               {#if hasSettings(item.tile)}<Button variant="secondary" onclick={() => (editing = item.id)}>Settings<span class="sr"> for {label(item.tile)}</span></Button>{/if}
               <Button variant="secondary" onclick={() => removeTile(item)}>Remove<span class="sr"> {label(item.tile)}</span></Button>
             {:else if item.tile === 'clock'}
@@ -657,6 +671,9 @@
     </div>
   {/if}
 
+  {#if placingItem}
+    <PlaceTile name={label(placingItem.tile)} item={placingItem} {layout} pages={total} sizes={catalog.find((t) => t.id === placingItem.tile)?.sizes ?? []} onplace={placeTile} onclose={() => (placing = null)} />
+  {/if}
   {#if editingItem && editingTile}
     <TileSettings {api} tile={editingTile} settings={editingItem.settings} {group} {groups} onsave={saveSettings} onclose={() => (editing = null)} />
   {/if}

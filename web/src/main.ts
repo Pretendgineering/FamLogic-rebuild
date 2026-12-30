@@ -7,11 +7,13 @@ import { applyPrefs, readPrefs } from './ui/mode';
 import { applyReading, readReading } from './ui/reading';
 import { applyVision, readVision } from './ui/vision';
 import { applyInput, readInput, startPressGuard } from './ui/input';
+import { startScanner } from './ui/scan';
 
 applyPrefs(document.documentElement, readPrefs(localStorage), window.matchMedia('(prefers-color-scheme: dark)').matches);
 applyReading(document.documentElement, readReading(localStorage));
 applyVision(document.documentElement, readVision(localStorage));
 applyInput(document.documentElement, readInput(localStorage));
 startPressGuard(document, () => document.documentElement.dataset.guard === 'on');
+startScanner(document, () => Number(document.documentElement.dataset.scan) || 0);
 
 export default mount(App, { target: document.getElementById('app')! });

@@ -2455,6 +2455,24 @@ func (e HealthGoalKind) Valid() bool {
 	}
 }
 
+// Defines values for HealthIllnessLinkKind.
+const (
+	Dose    HealthIllnessLinkKind = "dose"
+	Reading HealthIllnessLinkKind = "reading"
+)
+
+// Valid indicates whether the value is a known member of the HealthIllnessLinkKind enum.
+func (e HealthIllnessLinkKind) Valid() bool {
+	switch e {
+	case Dose:
+		return true
+	case Reading:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomePageRuleDays.
 const (
 	HomePageRuleDaysFri HomePageRuleDays = "fri"
@@ -5830,11 +5848,14 @@ type AddHealthEntryRequestSource string
 
 // AddHealthIllnessRequest defines model for AddHealthIllnessRequest.
 type AddHealthIllnessRequest struct {
-	ChangeId string               `json:"changeId"`
-	Ended    *string              `json:"ended,omitempty"`
-	Log      *[]HealthIllnessLine `json:"log,omitempty"`
-	Started  string               `json:"started"`
-	Title    string               `json:"title"`
+	ChangeId string  `json:"changeId"`
+	Ended    *string `json:"ended,omitempty"`
+
+	// Links Ids of my own readings and doses to tie to this episode.
+	Links   *[]string            `json:"links,omitempty"`
+	Log     *[]HealthIllnessLine `json:"log,omitempty"`
+	Started string               `json:"started"`
+	Title   string               `json:"title"`
 }
 
 // AddHealthMedicineRequest defines model for AddHealthMedicineRequest.
@@ -6448,6 +6469,9 @@ type BoardNotice struct {
 
 	// CanRemove Whether I may remove this notice.
 	CanRemove bool `json:"canRemove"`
+
+	// EscalateTo Membership id of the adult the author asked to be told, once, if people still have not acknowledged after the deadline. Filled only for the notice's author.
+	EscalateTo *string `json:"escalateTo,omitempty"`
 
 	// Event A calendar event this notice expires with.
 	Event   *string             `json:"event,omitempty"`
@@ -8100,6 +8124,9 @@ type CreateBoardNoticeRequest struct {
 	AckDeadline *time.Time `json:"ackDeadline,omitempty"`
 	ChangeId    string     `json:"changeId"`
 
+	// EscalateTo Membership id of an adult in the group, other than me, to be told once if people still have not acknowledged after the deadline. Needs an acknowledgement deadline.
+	EscalateTo *string `json:"escalateTo,omitempty"`
+
 	// Event A calendar event I can see. The notice expires with it and takes no expiry of its own.
 	Event   *string                          `json:"event,omitempty"`
 	EventAt *CreateBoardNoticeRequestEventAt `json:"eventAt,omitempty"`
@@ -9090,12 +9117,15 @@ type EditHealthEntryRequestSource string
 
 // EditHealthIllnessRequest defines model for EditHealthIllnessRequest.
 type EditHealthIllnessRequest struct {
-	BaseRevision int                  `json:"baseRevision"`
-	ChangeId     string               `json:"changeId"`
-	Ended        *string              `json:"ended,omitempty"`
-	Log          *[]HealthIllnessLine `json:"log,omitempty"`
-	Started      *string              `json:"started,omitempty"`
-	Title        *string              `json:"title,omitempty"`
+	BaseRevision int     `json:"baseRevision"`
+	ChangeId     string  `json:"changeId"`
+	Ended        *string `json:"ended,omitempty"`
+
+	// Links Replaces the links; an empty list takes them all off.
+	Links   *[]string            `json:"links,omitempty"`
+	Log     *[]HealthIllnessLine `json:"log,omitempty"`
+	Started *string              `json:"started,omitempty"`
+	Title   *string              `json:"title,omitempty"`
 }
 
 // EditHealthMedicineRequest defines model for EditHealthMedicineRequest.
@@ -9975,8 +10005,14 @@ type HealthIllness struct {
 	By *string `json:"by,omitempty"`
 
 	// Ended A day, or empty while it goes on.
-	Ended    string              `json:"ended"`
-	Id       string              `json:"id"`
+	Ended string `json:"ended"`
+	Id    string `json:"id"`
+
+	// Linked What each link is now, as typed. Left out when none, and never in a carer's view.
+	Linked *[]HealthIllnessLink `json:"linked,omitempty"`
+
+	// Links Ids of my own readings and doses tied to this episode. Left out when none, and never in a carer's view.
+	Links    *[]string           `json:"links,omitempty"`
 	Log      []HealthIllnessLine `json:"log"`
 	Revision int                 `json:"revision"`
 	Started  string              `json:"started"`
@@ -9988,6 +10024,17 @@ type HealthIllnessLine struct {
 	Day  string `json:"day"`
 	Text string `json:"text"`
 }
+
+// HealthIllnessLink defines model for HealthIllnessLink.
+type HealthIllnessLink struct {
+	Day  string                `json:"day"`
+	Id   string                `json:"id"`
+	Kind HealthIllnessLinkKind `json:"kind"`
+	Text string                `json:"text"`
+}
+
+// HealthIllnessLinkKind defines model for HealthIllnessLink.Kind.
+type HealthIllnessLinkKind string
 
 // HealthIllnessList defines model for HealthIllnessList.
 type HealthIllnessList struct {
@@ -12797,6 +12844,31 @@ type PresetImpactEffect string
 // PresetImpactList defines model for PresetImpactList.
 type PresetImpactList struct {
 	Impacts []PresetImpact `json:"impacts"`
+}
+
+// PrivacyCheckup defines model for PrivacyCheckup.
+type PrivacyCheckup struct {
+	// Due True when none was finished in the last year.
+	Due bool `json:"due"`
+
+	// LastDoneAt When I last finished one, or empty.
+	LastDoneAt string                  `json:"lastDoneAt"`
+	Sections   []PrivacyCheckupSection `json:"sections"`
+}
+
+// PrivacyCheckupItem defines model for PrivacyCheckupItem.
+type PrivacyCheckupItem struct {
+	Text string `json:"text"`
+
+	// Where The screen that changes it, for example map:sharing, map:zones, map:history, map:journeys or safety:contacts.
+	Where *string `json:"where,omitempty"`
+}
+
+// PrivacyCheckupSection defines model for PrivacyCheckupSection.
+type PrivacyCheckupSection struct {
+	Id    string               `json:"id"`
+	Items []PrivacyCheckupItem `json:"items"`
+	Title string               `json:"title"`
 }
 
 // PrivacyZone defines model for PrivacyZone.

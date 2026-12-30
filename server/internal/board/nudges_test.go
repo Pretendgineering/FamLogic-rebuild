@@ -92,3 +92,68 @@ func TestAcknowledgementDeadlineReminders(t *testing.T) {
 		t.Fatalf("a very old notice was nudged: %d", again)
 	}
 }
+
+// Escalation to a named adult: the author may name one adult for a notice with a deadline. That person is told
+// once, and only after the deadline passed with someone still to answer, with no names. Only the author reads
+// back whom they named.
+func TestEscalationToANamedAdult(t *testing.T) {
+	f, ctx := newFx(t)
+	k := &sink{}
+	f.c.Notify = k
+	fam, _ := f.c.CreateBoard(ctx, f.robin, BoardInput{Name: "Family", Audience: everyone(), ChangeID: "b1"})
+	deadline := f.now.Add(48 * time.Hour).Format(time.RFC3339)
+	post := func(who string, change string) (Notice, error) {
+		return f.c.CreateNotice(ctx, f.robin, NoticeInput{BoardID: fam.ID, Title: "Trip money", Text: "Bring it", Required: true, AckDeadline: deadline, EscalateTo: who, ChangeID: change})
+	}
+	for name, c := range map[string]string{"a child": f.caseyMem, "the author": f.robinMem, "no such person": "mem_nobody"} {
+		if _, err := post(c, "bad-"+name); err == nil {
+			t.Fatalf("naming %s was accepted", name)
+		}
+	}
+	if _, err := f.c.CreateNotice(ctx, f.robin, NoticeInput{BoardID: fam.ID, Title: "x", Text: "y", Required: true, EscalateTo: f.julesMem, ChangeID: "nodeadline"}); err == nil {
+		t.Fatal("naming someone without a deadline was accepted")
+	}
+	n, err := post(f.julesMem, "n1")
+	if err != nil || n.EscalateTo != f.julesMem {
+		t.Fatalf("create: %+v %v", n, err)
+	}
+	list, err := f.c.Notices(ctx, f.robin, fam.ID)
+	if err != nil || len(list) != 1 || list[0].EscalateTo != f.julesMem {
+		t.Fatalf("the author did not read it back: %+v %v", list, err)
+	}
+	list, _ = f.c.Notices(ctx, f.jules, fam.ID)
+	if len(list) != 1 || list[0].EscalateTo != "" {
+		t.Fatalf("someone else read whom the author named: %+v", list)
+	}
+	// Before the deadline nobody is escalated to.
+	k.got = nil
+	_, _ = f.c.Sweep(ctx, f.now.Add(30*time.Hour))
+	for _, g := range k.to("acc_jules") {
+		if strings.Contains(g.Preview, "Not yet acknowledged") {
+			t.Fatalf("escalated before the deadline: %+v", g)
+		}
+	}
+	// After it, the named adult hears once, with the notice title and no names.
+	k.got = nil
+	late := f.now.Add(50 * time.Hour)
+	if _, err := f.c.Sweep(ctx, late); err != nil {
+		t.Fatal(err)
+	}
+	var escalations int
+	for _, g := range k.to("acc_jules") {
+		if strings.HasPrefix(g.Preview, "Not yet acknowledged by everyone") {
+			escalations++
+			if !strings.Contains(g.Preview, "Trip money") || strings.Contains(g.Preview, "Casey") {
+				t.Fatalf("preview: %q", g.Preview)
+			}
+		}
+	}
+	if escalations != 1 {
+		t.Fatalf("the named adult was told %d times: %+v", escalations, k.got)
+	}
+	k.got = nil
+	_, _ = f.c.Sweep(ctx, late.Add(time.Hour))
+	if len(k.to("acc_jules")) != 0 {
+		t.Fatalf("escalated twice: %+v", k.got)
+	}
+}

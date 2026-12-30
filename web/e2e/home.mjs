@@ -110,6 +110,25 @@ const placed = (state, tile) => state.layout?.items.find((i) => i.tile === tile)
   await ctx.close();
 }
 
+// --- place by number (no dragging, no arrow keys) ---------------------------
+{
+  const { ctx, page, state } = await start();
+  await page.click('text=Arrange');
+  await page.locator('.tile', { hasText: 'Clock' }).first().getByRole('button', { name: /^Place/ }).click();
+  const dlg = page.locator('dialog[open]');
+  check(await dlg.count() === 1, 'Place did not open a dialog');
+  await dlg.getByLabel(/^Column/).fill('2');
+  await dlg.getByLabel(/^Row/).fill('3');
+  await dlg.getByRole('button', { name: 'Place tile' }).click();
+  await settle(page);
+  const c = placed(state, 'clock');
+  check(c?.col === 1 && c?.row === 2, `Place left the clock at column ${c?.col}, row ${c?.row}`);
+  check(!problem(state.layout), `Place saved a layout the server would refuse: ${problem(state.layout)}`);
+  const said = await page.locator('p[aria-live=polite]').last().textContent();
+  check(/moved to column 2, row 3/.test(said ?? ''), `screen reader text after Place was "${said}"`);
+  await ctx.close();
+}
+
 // --- keyboard ---------------------------------------------------------------
 {
   const { ctx, page, state } = await start();
