@@ -44,7 +44,6 @@ import org.famlogic.core.launcher.LauncherModel
 import org.famlogic.core.session.Hardened
 import org.famlogic.core.session.ApiBackend
 import kotlinx.coroutines.plus
-import org.famlogic.core.session.Hardened
 import org.famlogic.core.session.Screen
 import org.famlogic.core.session.ShellModel
 import org.famlogic.core.store.KeystoreSessionStore
