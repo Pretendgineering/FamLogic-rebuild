@@ -34,6 +34,7 @@ const people = [
 await page.addInitScript(() => localStorage.setItem('famlogic.session', JSON.stringify({ token: 't', deviceId: 'd', accountId: 'a' })));
 const journeys = [];
 let saved = [];
+let checkupDone = '';
 const zones = [];
 await page.route('https://tiles.example.test/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64') }));
 await page.route('**/v1/**', (route) => {
@@ -82,6 +83,13 @@ await page.route('**/v1/**', (route) => {
   }
   if (u.pathname === '/v1/groups/g1/privacy-zones/preview') { calls.push('PREVIEW'); return json({ text: 'Only the words: At school' }); }
   if (u.pathname === '/v1/groups/g1/privacy-zones/z1' && req.method() === 'DELETE') { zones.length = 0; calls.push('ZONE REMOVED'); return route.fulfill({ status: 204 }); }
+  if (u.pathname === '/v1/groups/g1/privacy-checkup' || u.pathname === '/v1/groups/g1/privacy-checkup/done') {
+    if (req.method() === 'POST') { calls.push('CHECKUP DONE'); checkupDone = '2026-12-30T10:00:00Z'; }
+    return json({ lastDoneAt: checkupDone, due: checkupDone === '', sections: [
+      { id: 'location', title: 'Your location', items: [{ text: 'You share your location with Casey, roughly, blurred a little.', where: 'map:sharing' }, { text: 'You have no private zones, so your location is shown everywhere you go.', where: 'map:zones' }] },
+      { id: 'safety', title: 'When you need help', items: [{ text: 'You have not chosen anyone to tell if you send an SOS.', where: 'safety:contacts' }] },
+    ] });
+  }
   const jm = u.pathname.match(/^\/v1\/groups\/g1\/journeys(?:\/(incoming|saved|[^/]+))?(?:\/([^/]+))?$/);
   if (jm) {
     const [, a, b] = jm;
@@ -158,6 +166,17 @@ await page.getByRole('button', { name: 'Save trip' }).click();
 await page.waitForSelector('text=Trip saved.');
 check(calls.includes('SAVED Practice leaving p1'), 'the trip was saved to start when leaving School: ' + calls.join('|'));
 check((await page.innerText('.journeys')).includes('starts when you leave School'), 'the saved trip says when it starts');
+await page.getByRole('tab', { name: 'Privacy check-up', exact: true }).click();
+await page.waitForSelector('section[aria-label="Privacy check-up"] >> text=Take a look at what you share');
+const cu = await page.locator('section[aria-label="Privacy check-up"]').innerText();
+check(cu.includes('share your location with Casey, roughly') && cu.includes('no private zones') && cu.includes('SOS'), 'the check-up lines were not shown');
+check(cu.includes('Change in Safety.'), 'a line for another screen names it');
+await page.getByRole('button', { name: /^Change in Private zones/ }).click();
+await page.waitForSelector('section[aria-label="Private zones"]');
+await page.getByRole('tab', { name: 'Privacy check-up', exact: true }).click();
+await page.getByRole('button', { name: 'I have looked at this' }).click();
+await page.waitForSelector('text=offered again in a year');
+check(calls.includes('CHECKUP DONE'), 'finishing did not reach the server');
 await page.getByRole('tab', { name: 'People and places', exact: true }).click();
 check(await page.locator('figure[aria-label="Map picture"]').count() === 1, 'a map picture is shown when map pictures are on');
 check((await page.locator('figure[aria-label="Map picture"] figcaption').innerText()) === 'Test map data', 'the attribution is shown');

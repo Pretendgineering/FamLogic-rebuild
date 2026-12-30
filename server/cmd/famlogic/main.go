@@ -64,6 +64,7 @@ import (
 	"github.com/pretendgineering/famlogic/server/internal/places"
 	"github.com/pretendgineering/famlogic/server/internal/policy"
 	"github.com/pretendgineering/famlogic/server/internal/polls"
+	"github.com/pretendgineering/famlogic/server/internal/privacycheck"
 	"github.com/pretendgineering/famlogic/server/internal/privacyzones"
 	"github.com/pretendgineering/famlogic/server/internal/profiles"
 	"github.com/pretendgineering/famlogic/server/internal/progress"
@@ -376,6 +377,9 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 	zoneSvc := &privacyzones.Service{DB: db, Allow: taskSvc.Allow, Seal: keyring}
 	safetySvc.Zones = zoneInside{zoneSvc}
 	locationSvc := &thereabouts.Service{DB: db, Allow: taskSvc.Allow, Seal: keyring, Observer: fenceSvc, Zones: zoneSvc, Near: journeySvc, Places: placeSvc}
+	// The yearly privacy check-up reads each module's own choices fresh; other modules add their part to Providers.
+	checkupSources := &privacycheck.Sources{DB: db, Location: locationSvc, Zones: zoneSvc, Contacts: safetySvc, Trips: journeySvc}
+	checkupSvc := &privacycheck.Service{DB: db, Providers: []privacycheck.Provider{checkupSources.Provider()}}
 	// A settled arrival is kept as a stay, and ends a Safe Journey headed there, and only from a reading outside every private zone.
 	var routineDeparted, routineArrived func(ctx context.Context, group, member, place string) error // set once the routines service exists
 	fenceSvc.OnVisit = func(ctx context.Context, a records.Actor, member, place, dir string, pt places.Point) error {
@@ -656,6 +660,7 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 			Places:         placeSvc,
 			Location:       locationSvc,
 			PrivacyZones:   zoneSvc,
+			PrivacyCheckup: checkupSvc,
 			Settings:       &settings.Service{DB: db, Cat: settingsCat},
 			AwayShared: func(ctx context.Context, group string, members []string, at time.Time) map[string]string {
 				st := &settings.Service{DB: db, Cat: settingsCat}

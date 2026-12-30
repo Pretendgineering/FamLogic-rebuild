@@ -32642,6 +32642,84 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /v1/groups/{groupId}/privacy-checkup:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getPrivacyCheckup
+      summary: The yearly privacy check-up, built fresh from my settings
+      description: Who can see what about me, in plain words, with the screen that changes each line. It reads only my own choices and changes nothing.
+      tags: [map]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The check-up.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivacyCheckup'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/privacy-checkup/done:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: finishPrivacyCheckup
+      summary: Say I have been through it
+      description: It is not offered again for a year.
+      tags: [map]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The check-up after finishing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivacyCheckup'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/privacy-zones:
     parameters:
       - name: groupId
@@ -45840,6 +45918,41 @@ components:
       required: [results]
       properties:
         results: {type: array, items: {$ref: '#/components/schemas/MapSearchResult'}}
+    PrivacyCheckup:
+      type: object
+      required: [sections, lastDoneAt, due]
+      properties:
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrivacyCheckupSection'
+        lastDoneAt:
+          type: string
+          description: When I last finished one, or empty.
+        due:
+          type: boolean
+          description: True when none was finished in the last year.
+    PrivacyCheckupSection:
+      type: object
+      required: [id, title, items]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrivacyCheckupItem'
+    PrivacyCheckupItem:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+        where:
+          type: string
+          description: The screen that changes it, for example map:sharing, map:zones, map:history, map:journeys or safety:contacts.
     PrivacyZone:
       type: object
       required: [id, name, lat, lng, radiusM, mode, status, until]

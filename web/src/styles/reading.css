@@ -140,3 +140,10 @@ html[data-motion='calm'] {
   --feedback-ms: 0ms;
   --panel-ms: 0ms;
 }
+
+/* Switch scanning: the highlighted control is always clear, whatever the focus ring setting. */
+html:not([data-scan='off']) [data-scanning] {
+  outline: 6px solid var(--c-accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--c-surface), 0 0 0 9px var(--c-text);
+}

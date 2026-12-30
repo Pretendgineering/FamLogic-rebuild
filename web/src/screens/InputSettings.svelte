@@ -31,7 +31,20 @@
       <option value="thick">Thick</option>
     </select>
   </label>
+  <label>
+    Switch scanning
+    <select bind:value={i.scan} onchange={change}>
+      <option value="off">Off</option>
+      <option value="1">Every second</option>
+      <option value="2">Every 2 seconds</option>
+      <option value="3">Every 3 seconds</option>
+      <option value="5">Every 5 seconds</option>
+    </select>
+  </label>
 </div>
+{#if i.scan !== 'off'}
+  <p class="hint">A highlight steps through the buttons and fields by itself. Press Space or Enter, or your switch, to choose the highlighted one. Escape pauses and starts it again.</p>
+{/if}
 <label class="switch-label opt">
   <input type="checkbox" bind:checked={i.guard} onchange={change} />
   <span>Ignore a quick second press of the same button</span>
