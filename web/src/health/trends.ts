@@ -102,3 +102,10 @@ export function sleepChart(entries: HealthEntry[], now = Date.now(), days = 14):
   if (pts.length < 2) return null;
   return { kind: 'bar', title: 'Sleep a night', unit: 'hours', series: [{ name: 'Sleep', points: pts }], days };
 }
+
+/** How many of the days in a chart reached the goal. A goal in another unit than the chart is not compared. */
+export function goalDays(chart: Chart, goal: { target: string; unit: string }): { met: number; of: number } | null {
+  const target = num(goal.target);
+  if (chart.kind !== 'bar' || !chart.days || Number.isNaN(target) || goal.unit !== chart.unit) return null;
+  return { met: chart.series[0].points.filter((p) => p.v >= target).length, of: chart.days };
+}

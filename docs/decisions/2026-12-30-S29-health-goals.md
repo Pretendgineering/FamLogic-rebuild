@@ -1,0 +1,1 @@
+| 2026-12-30 | Water and sleep goals are private to the person: one per kind, never shown to carers or Group Admins, never judged. They sit beside the Trends chart and say on how many of the last 14 days the goal was reached. Internal only. Proposed: the coordinator's pick, not Taylor's | [S29 task 10](status/S29-health.md) |

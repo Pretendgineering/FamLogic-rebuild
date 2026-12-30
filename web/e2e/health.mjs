@@ -25,6 +25,7 @@ const page = await (await browser.newContext({ viewport: { width: 390, height: 1
 const calls = [];
 const lines = [];
 page.on('pageerror', (e) => lines.push(e.message));
+let goals = [];
 let entries = [];
 let meds = [];
 let doses = [];
@@ -42,6 +43,9 @@ await page.route('**/v1/**', (route) => {
   if (u.pathname === '/v1/unread') return json({ counts: {} });
   if (u.pathname.endsWith('/open')) return route.fulfill({ status: 204 });
   if (u.pathname.endsWith('/changes')) return json({ changes: [], next: 0 });
+  if (u.pathname === '/v1/groups/g1/health/goals' && req.method() === 'GET') return json({ goals });
+  if (u.pathname.startsWith('/v1/groups/g1/health/goals/') && req.method() === 'PUT') { const b = req.postDataJSON(); const kind = u.pathname.split('/').pop(); goals = goals.filter((g) => g.kind !== kind).concat([{ kind, target: b.target, unit: kind === 'sleep' ? 'hours' : b.unit }]); calls.push(`GOAL ${kind} ${b.target} ${b.unit}`); return json(goals.find((g) => g.kind === kind)); }
+  if (u.pathname.startsWith('/v1/groups/g1/health/goals/') && req.method() === 'DELETE') { const kind = u.pathname.split('/').pop(); goals = goals.filter((g) => g.kind !== kind); calls.push(`NOGOAL ${kind}`); return route.fulfill({ status: 204 }); }
   if (u.pathname === '/v1/groups/g1/health/entries' && req.method() === 'GET') return json({ entries });
   if (u.pathname === '/v1/groups/g1/health/entries' && req.method() === 'POST') {
     const b = req.postDataJSON();
@@ -217,6 +221,25 @@ check((await page.locator('.trends table tbody tr').count()) === 2, 'the table l
 await page.selectOption('.trends select', 'blood_pressure');
 check((await page.locator('.trends .legend').count()) === 1 && (await page.locator('.trends path.line').count()) === 2, 'two lines and a legend for blood pressure');
 if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/health-trends-phone.png' });
+// A water goal sits beside the chart and says on how many days it was reached; it is the person's own.
+const ago = (n) => new Date(Date.now() - n * 86400000).toISOString();
+entries = entries.concat([
+  { id: 'wa1', revision: 1, kind: 'water', value: '2000', unit: 'ml', at: ago(1), source: 'manual' },
+  { id: 'wa2', revision: 1, kind: 'water', value: '900', unit: 'ml', at: ago(2), source: 'manual' },
+]);
+await page.reload();
+await page.click('[role=tab]:has-text("Trends")');
+await page.waitForSelector('.trends select');
+await page.selectOption('.trends select', 'water');
+await page.fill('.trends label:has-text("Goal a day") input', '1800');
+await page.fill('.trends label:has-text("Unit") input', 'ml');
+await page.click('.trends button:has-text("Save goal")');
+await page.waitForSelector('.trends .goal');
+check(calls.includes('GOAL water 1800 ml'), 'the goal was sent: ' + calls.filter((c) => c.startsWith('GOAL')).join('|'));
+check((await page.locator('.trends .goal').textContent()).includes('Reached on 1 of the last 14 days'), 'the screen says how many days reached it: ' + (await page.locator('.trends .goal').textContent()));
+await page.click('.trends button:has-text("Clear goal")');
+await page.waitForFunction(() => !document.querySelector('.trends .goal'));
+check(calls.includes('NOGOAL water'), 'the goal was cleared');
 // Visit notes: private, with questions to ask.
 await page.click('[role=tab]:has-text("Visit notes")');
 await page.waitForSelector('.visits >> text=private to you');
