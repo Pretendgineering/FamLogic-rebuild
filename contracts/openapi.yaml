@@ -38209,6 +38209,29 @@ components:
         by:
           type: string
           description: The carer who added it. Left out when the person made it.
+        links:
+          type: array
+          items:
+            type: string
+          description: Ids of my own readings and doses tied to this episode. Left out when none, and never in a carer's view.
+        linked:
+          type: array
+          items:
+            $ref: '#/components/schemas/HealthIllnessLink'
+          description: What each link is now, as typed. Left out when none, and never in a carer's view.
+    HealthIllnessLink:
+      type: object
+      required: [id, kind, day, text]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [reading, dose]
+        day:
+          type: string
+        text:
+          type: string
     HealthIllnessList:
       type: object
       required: [illnesses]
@@ -38233,6 +38256,11 @@ components:
             $ref: '#/components/schemas/HealthIllnessLine'
         changeId:
           type: string
+        links:
+          type: array
+          items:
+            type: string
+          description: Ids of my own readings and doses to tie to this episode.
     EditHealthIllnessRequest:
       type: object
       required: [baseRevision, changeId]
@@ -38252,6 +38280,11 @@ components:
             $ref: '#/components/schemas/HealthIllnessLine'
         changeId:
           type: string
+        links:
+          type: array
+          items:
+            type: string
+          description: Replaces the links; an empty list takes them all off.
     ProfileSection:
       type: object
       required: [id, profileId, revision, kind, title, fields, audience, sensitive, owner, updatedAt]

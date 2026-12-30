@@ -1,0 +1,1 @@
+| 2026-12-30 | An illness episode can be tied to the person's own readings and doses; they are worded as the person typed them, print with the episode they chose to print, and are never shown to a carer (a reading or dose is its own section). Internal only. Proposed: the spec line for IDEA-161, not Taylor's | [S29 task 12](status/S29-health.md) |

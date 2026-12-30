@@ -15068,6 +15068,17 @@ export interface components {
             log: components["schemas"]["HealthIllnessLine"][];
             /** @description The carer who added it. Left out when the person made it. */
             by?: string;
+            /** @description Ids of my own readings and doses tied to this episode. Left out when none, and never in a carer's view. */
+            links?: string[];
+            /** @description What each link is now, as typed. Left out when none, and never in a carer's view. */
+            linked?: components["schemas"]["HealthIllnessLink"][];
+        };
+        HealthIllnessLink: {
+            id: string;
+            /** @enum {string} */
+            kind: "reading" | "dose";
+            day: string;
+            text: string;
         };
         HealthIllnessList: {
             illnesses: components["schemas"]["HealthIllness"][];
@@ -15078,6 +15089,8 @@ export interface components {
             ended?: string;
             log?: components["schemas"]["HealthIllnessLine"][];
             changeId: string;
+            /** @description Ids of my own readings and doses to tie to this episode. */
+            links?: string[];
         };
         EditHealthIllnessRequest: {
             baseRevision: number;
@@ -15086,6 +15099,8 @@ export interface components {
             ended?: string;
             log?: components["schemas"]["HealthIllnessLine"][];
             changeId: string;
+            /** @description Replaces the links; an empty list takes them all off. */
+            links?: string[];
         };
         ProfileSection: {
             id: string;
