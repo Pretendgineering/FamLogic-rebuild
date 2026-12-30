@@ -16,6 +16,7 @@
   import PinCard from './PinCard.svelte';
   import ParentPinCard from './ParentPinCard.svelte';
   import { hhmm, minutes, weekdayNames } from '../timelines/words';
+  import { buildStarter, starters, type Starter } from './starters';
   import { moduleWords, parseSize, placeable, ruleWords, viewerModules, type Offered } from './words';
 
   let { api, group, refresh = 0 }: { api: Api; group: GroupMembership; refresh?: number } = $props();
@@ -133,9 +134,14 @@
       bar: { enabled: p.timeline.enabled, timelineId: p.timeline.timelineId ?? '', edge: p.timeline.edge, size: p.timeline.size, ticks: p.timeline.ticks },
     };
   }
-  function startNew() {
+  function startNew(starter?: Starter) {
     draft = blank();
     pageNo = 0;
+    if (!starter) return;
+    // A starter is an ordinary profile, edited and copied like any other.
+    draft.name = starter.name;
+    draft.pages = [{ id: 'p-' + rid(), ...buildStarter(starter, offered, rid) }];
+    draft.bar = { ...draft.bar, enabled: starter.timelineBar };
   }
   function startEdit(p: DisplayProfile) {
     draft = fromProfile(p);
@@ -388,7 +394,13 @@
       {/each}
     </ul>
   {/if}
-  {#if canMake}<div class="top"><Button onclick={startNew}>New profile</Button></div>{/if}
+  {#if canMake}
+    <div class="top">
+      <Button onclick={() => startNew()}>New profile</Button>
+      {#each starters as st (st.id)}<Button variant="secondary" onclick={() => startNew(st)}>New {st.label}</Button>{/each}
+    </div>
+    {#each starters as st (st.id)}<p class="quiet">{st.label}: {st.note}</p>{/each}
+  {/if}
 </section>
 
 {#if draft}

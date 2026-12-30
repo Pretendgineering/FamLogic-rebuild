@@ -48,6 +48,8 @@ type ChatService interface {
 	AddPeople(ctx context.Context, a records.Actor, convID string, with []string) (chat.Conversation, error)
 	Leave(ctx context.Context, a records.Actor, convID string) error
 	ScheduleWith(ctx context.Context, a records.Actor, in chat.ScheduleInput) (chat.Scheduled, error)
+	SendOnce(ctx context.Context, a records.Actor, conv, text string, files []string, change string) (chat.Message, error)
+	ScheduleOnce(ctx context.Context, a records.Actor, in chat.ScheduleInput, change string) (chat.Scheduled, error)
 	Scheduled(ctx context.Context, a records.Actor) ([]chat.Scheduled, error)
 	EditScheduledWith(ctx context.Context, a records.Actor, id string, in chat.ScheduleInput) (chat.Scheduled, error)
 	CancelScheduled(ctx context.Context, a records.Actor, id string) error
@@ -138,6 +140,8 @@ func chatRoutes(mux *http.ServeMux, id Identity, gs Groups, cs ChatService) {
 		switch {
 		case errors.Is(err, chat.ErrNotFound):
 			writeError(w, http.StatusNotFound, "not found")
+		case errors.Is(err, chat.ErrInFlight):
+			writeError(w, http.StatusConflict, "that message is still being sent, try again shortly")
 		case errors.Is(err, chat.ErrTooLate):
 			writeError(w, http.StatusConflict, "it is too late to change that message")
 		case errors.Is(err, chat.ErrNotAllowed):
@@ -281,7 +285,11 @@ func chatRoutes(mux *http.ServeMux, id Identity, gs Groups, cs ChatService) {
 		if in.AttachmentIds != nil {
 			files = *in.AttachmentIds
 		}
-		m, err := cs.SendWith(r.Context(), a, r.PathValue("conversationId"), in.Text, files)
+		change := ""
+		if in.ChangeId != nil {
+			change = *in.ChangeId
+		}
+		m, err := cs.SendOnce(r.Context(), a, r.PathValue("conversationId"), in.Text, files, change)
 		if err != nil {
 			fail(w, err)
 			return
@@ -500,7 +508,11 @@ func chatRoutes(mux *http.ServeMux, id Identity, gs Groups, cs ChatService) {
 		if in.ConversationId != nil {
 			conv = *in.ConversationId
 		}
-		x, err := cs.ScheduleWith(r.Context(), a, scheduleInput(in, conv))
+		change := ""
+		if in.ChangeId != nil {
+			change = *in.ChangeId
+		}
+		x, err := cs.ScheduleOnce(r.Context(), a, scheduleInput(in, conv), change)
 		if err != nil {
 			fail(w, err)
 			return
