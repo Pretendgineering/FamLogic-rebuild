@@ -13935,6 +13935,9 @@ type SaveJourneyRequest struct {
 	Name        string                   `json:"name"`
 	PlaceId     *string                  `json:"placeId,omitempty"`
 	Recipients  *[]JourneyRecipientInput `json:"recipients,omitempty"`
+
+	// StartsOnLeaving Optional. A saved place the person can see. Leaving it starts this trip by itself, once an hour at most, telling only the people already chosen for it. Leave out to start it by hand only.
+	StartsOnLeaving *string `json:"startsOnLeaving,omitempty"`
 }
 
 // SaveLauncherCarProfileRequest defines model for SaveLauncherCarProfileRequest.
@@ -14054,6 +14057,9 @@ type SavedJourney struct {
 	Name        string                  `json:"name"`
 	PlaceId     string                  `json:"placeId"`
 	Recipients  []JourneyRecipientInput `json:"recipients"`
+
+	// StartsOnLeaving The saved place whose leaving starts this trip by itself, or empty.
+	StartsOnLeaving *string `json:"startsOnLeaving,omitempty"`
 }
 
 // SavedJourneyList defines model for SavedJourneyList.
