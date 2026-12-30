@@ -1,6 +1,8 @@
 package org.famlogic.feature.board
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.github.takahirom.roborazzi.captureRoboImage
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -60,10 +62,12 @@ class FakeBoard(var offline: Boolean = false, var canMake: Boolean = true, var c
     override suspend fun post(groupId: String, boardId: String, request: CreateBoardNoticeRequest): BoardNotice {
         log += "post $boardId title=${request.title} priority=${request.priority?.value} pinned=${request.pinned} expires=${request.expires}"
         extra += "post required=${request.required} event=${request.event}/${request.eventAt?.value} by=${request.ackDeadline}"
+        later += "${request.publishAt}"
         return notice("n9", boardId, request.title.orEmpty(), request.text).also { all += it }
     }
     override suspend fun remove(groupId: String, noticeId: String) { log += "remove $noticeId"; all.removeAll { it.id == noticeId } }
     val extra = mutableListOf<String>()
+    val later = mutableListOf<String>()
     var interact = true
     override suspend fun canAcknowledge(groupId: String, boardId: String) = interact
     override suspend fun acknowledge(groupId: String, noticeId: String) { extra += "ack $noticeId" }
@@ -108,6 +112,24 @@ class BoardTest {
         rule.onNodeWithText("Mira Cedar \u00b7 Expired 10 December").assertExists()
         rule.onNodeWithText("Hide expired notices").performClick()
         rule.onNodeWithText("Bake sale").assertDoesNotExist()
+    }
+
+    @Test fun aNoticeCanBeSetToGoOutLaterAndItsAuthorSeesItWaiting() {
+        val b = FakeBoard()
+        b.all += notice("n8", "b1", "Party plan", "Surprise on Friday", at = "2026-12-24T09:00:00Z").copy(scheduled = true, publishAt = OffsetDateTime.parse("2026-12-24T09:00:00Z"), required = true)
+        val m = model(b)
+        rule.setContent { FamTheme(UiPrefs()) { BoardScreen(m, {}) } }
+        rule.onNodeWithText("Scheduled for Thu 24 Dec, 9:00 AM. Only you can see it until then").assertExists()
+        rule.onNodeWithText("I have read this").assertDoesNotExist()
+        rule.onNodeWithText("Post it later (leave empty to post now)").assertExists()
+        rule.onRoot().captureRoboImage(System.getenv("FAMLOGIC_SHOTS")?.let { "$it/scheduled-notice-phone.png" } ?: "build/outputs/scheduled-notice-phone.png")
+        m.edit { it.copy(text = "Remember the bins", later = "2099-01-02 08:30") }
+        rule.waitForIdle()
+        rule.onNodeWithText("Only you see it until then. People are told when it goes out.").assertExists()
+        m.post()
+        rule.waitForIdle()
+        assertTrue(b.later.last().startsWith("2099-01-02T08:30"))
+        assertEquals("", m.state.value.later)
     }
 
     @Test fun anEmptyArchiveSaysSo() {

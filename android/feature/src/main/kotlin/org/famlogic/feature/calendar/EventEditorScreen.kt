@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import org.famlogic.core.calendar.ChangeScope
 import org.famlogic.core.calendar.CalendarModel
@@ -122,6 +123,7 @@ fun EventEditor(editor: EventEditorModel, polls: org.famlogic.core.polls.PollsMo
         editor.rides?.let { RidesSection(it, editor.hasDate) }
         editor.leaveBy?.let { LeaveBySection(it) }
         editor.proposals?.let { ProposalsSection(it) }
+        editor.attendance?.let { AttendanceSection(it) }
         val eventId = editor.eventId
         if (polls != null && eventId != null) {
             LaunchedEffect(eventId) { polls.open(editor.groupId, eventId, "") }
@@ -286,6 +288,13 @@ fun ProposalsSection(model: org.famlogic.core.calendar.ProposalsModel) {
         if (s.everyDate && model.canChangeEvery) FamField("New time for every date (such as 18:30)", s.newTime, model::newTime)
         else org.famlogic.core.ui.FamDateTimeField("Propose another " + if (model.allDay) "date" else "date and time", s.when_, model::`when`, dateOnly = model.allDay)
         FamButton("Propose this time", { model.propose() }, kind = ButtonKind.Secondary, busy = s.busy)
+        if (!model.allDay) {
+            FamButton(if (s.free != null) "Refresh who is free" else "Show who is free that day", { model.showFree() }, kind = ButtonKind.Secondary, busy = s.busy)
+            s.free?.let { rows ->
+                Column(Modifier.semantics { contentDescription = "Who is free that day" }) { for ((id, line) in rows) FamText("${model.nameOf(id)}: $line") }
+                FamText(org.famlogic.core.calendar.FreeWords.NOTE, style = FamTextStyle.Hint, color = Fam.colors.muted)
+            }
+        }
     }
     if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
 }
@@ -309,4 +318,29 @@ private fun OffersSection(editor: EventEditorModel, o: org.famlogic.core.calenda
     }
     if (o.error.isNotEmpty()) FamBanner(BannerKind.Error, o.error)
     FamButton("Done", { editor.finishOffers() }, kind = if (o.open.isEmpty()) ButtonKind.Primary else ButtonKind.Secondary)
+}
+
+/** Who came: the people who may edit note which invitees came, privately. Nobody is told. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AttendanceSection(model: org.famlogic.core.calendar.AttendanceModel) {
+    val s by model.state.collectAsState()
+    if (!model.canEdit || s.loading || s.invited.isEmpty()) return
+    FamText("Who came", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    if (model.needsDate) { FamText(org.famlogic.core.calendar.AttendanceWords.OPEN_A_DATE, color = Fam.colors.muted); return }
+    for (id in s.invited) {
+        val name = model.nameOf(id)
+        FamText(name)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
+            val now = model.markOf(id)
+            for ((st, label) in listOf(
+                org.famlogic.core.api.models.SetCalendarAttendanceRequest.Status.came to org.famlogic.core.calendar.AttendanceWords.CAME,
+                org.famlogic.core.api.models.SetCalendarAttendanceRequest.Status.did_not_come to org.famlogic.core.calendar.AttendanceWords.DID_NOT_COME,
+            )) {
+                FamButton(label, { model.mark(id, st) }, kind = if (now == st) ButtonKind.Primary else ButtonKind.Secondary, enabled = !s.busy, modifier = Modifier.semantics { contentDescription = "$label, $name" })
+            }
+        }
+    }
+    FamText(org.famlogic.core.calendar.AttendanceWords.NOTE + " " + org.famlogic.core.calendar.AttendanceWords.HOW, style = FamTextStyle.Hint, color = Fam.colors.muted)
+    if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
 }

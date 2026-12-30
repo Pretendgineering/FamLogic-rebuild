@@ -56,6 +56,7 @@ import org.famlogic.core.ui.Fam
 import org.famlogic.core.ui.FamBanner
 import org.famlogic.core.ui.FamButton
 import org.famlogic.core.ui.FamCard
+import org.famlogic.core.ui.FamChoice
 import org.famlogic.core.ui.FamCheckbox
 import org.famlogic.core.ui.FamField
 import org.famlogic.core.ui.FamSkeleton
@@ -113,6 +114,8 @@ fun CalendarScreen(state: CalendarState, model: CalendarModel, groupName: String
         }
         if (settings || state.addingCalendar) FamCard(title = "Calendars and settings") {
             if (state.calendars.isNotEmpty() || state.hasBirthdays) Layers(state, model)
+            FamChoice("Also show my other groups" + if (state.otherGroups && state.otherNames.isNotEmpty()) " (${state.otherNames.joinToString(", ")})" else "", state.otherGroups, { model.chooseOthers(!state.otherGroups) })
+            if (state.otherGroups) FamText("Their events are marked with the group's name. Change them in that group. Only you see them here.", style = FamTextStyle.Hint, color = Fam.colors.muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
                 if (may("calendar", "create_personal")) FamButton(if (state.addingCalendar) "Cancel" else "New calendar", { model.showNewCalendar(!state.addingCalendar) }, kind = ButtonKind.Secondary)
                 FamButton("Connect other calendars", model::openConnect, kind = ButtonKind.Secondary)
@@ -344,7 +347,7 @@ private fun EventRow(o: CalendarOccurrence, state: CalendarState, model: Calenda
             .background(c.surface, shape)
             .border(1.dp, c.line, shape)
             .semantics { contentDescription = "${o.title}, ${when_(o, model.viewer)}" + if (o.location.isNotEmpty()) ", ${o.location}" else "" }
-            .clickable(enabled = o.derived != true, role = Role.Button, interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .clickable(enabled = o.derived != true && !o.calendarId.startsWith(org.famlogic.core.calendar.OTHER_PREFIX), role = Role.Button, interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .padding(Fam.space(3)),
         horizontalArrangement = Arrangement.spacedBy(Fam.space(3)),
     ) {

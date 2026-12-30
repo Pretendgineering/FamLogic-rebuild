@@ -69,7 +69,22 @@ data class ProposalsState(
     val error: String = "",
     /** Set once a proposal has moved the event. */
     val applied: Boolean = false,
+    /** Each invitee's day in plain words once asked for; null until then. Busy time never says with what. */
+    val free: List<Pair<String, String>>? = null,
 )
+
+object FreeWords {
+    const val NOTE = "Busy time is anything else they are going to or may be going to, with no details. The event itself is left out."
+    const val COULD_NOT = "Could not compare who is free."
+
+    /** One person's day from their busy stretches: "busy 5:00 PM to 7:00 PM, 9:00 PM to 10:00 PM" or "free all day". Never says with what. */
+    fun busyText(busy: List<Pair<java.time.OffsetDateTime, java.time.OffsetDateTime>>, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
+        if (busy.isEmpty()) return "free all day"
+        val t = org.famlogic.core.clock.ClockFormat.formatter()
+        fun at(v: java.time.OffsetDateTime) = t.format(v.atZoneSameInstant(zone).toLocalTime())
+        return "busy " + busy.joinToString(", ") { "${at(it.first)} to ${at(it.second)}" }
+    }
+}
 
 /** Another time for an event (06Q): someone who may edit it proposes a time, invitees answer, the organiser moves the event. */
 class ProposalsModel(
@@ -124,6 +139,18 @@ class ProposalsModel(
                 if (p.signedOut) onSignedOut()
                 _state.update { it.copy(busy = false, error = p.message ?: fallback) }
             }
+        }
+    }
+
+    /** Who is free on the day this event is on (the opened date, for a repeating event). Only people who may edit can ask. */
+    fun showFree(zone: java.time.ZoneId = java.time.ZoneId.systemDefault()) {
+        val key = if (!occurrence.isNullOrEmpty() && occurrence.length >= 10) occurrence else start
+        val day = runCatching { LocalDate.parse(key.take(10)) }.getOrNull() ?: return
+        val from = day.atStartOfDay(zone).toOffsetDateTime()
+        val to = day.plusDays(1).atStartOfDay(zone).toOffsetDateTime()
+        run(FreeWords.COULD_NOT) { b ->
+            val rows = b.availability(groupId, eventId, from, to)
+            _state.update { st -> st.copy(free = rows.map { it.memberId to FreeWords.busyText(it.busy.map { x -> x.start to x.end }, zone) }) }
         }
     }
 

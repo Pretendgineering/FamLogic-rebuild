@@ -35,6 +35,11 @@ interface CalendarBackend {
     suspend fun setHidden(groupId: String, hidden: List<String>): List<String>
     suspend fun occurrences(groupId: String, from: OffsetDateTime, to: OffsetDateTime): List<CalendarOccurrence>
     suspend fun invitations(groupId: String): List<CalendarInvitation>
+    /** Whether this person has chosen to also see their other groups' events here (their own setting, on every device). */
+    suspend fun otherGroupsOn(groupId: String): Boolean = false
+    suspend fun setOtherGroupsOn(groupId: String, on: Boolean) {}
+    /** What this person may read in each of their other groups, as read-only entries tagged with the group's name; a group that refuses has none. Returns the group names too. */
+    suspend fun otherGroups(groupId: String, from: OffsetDateTime, to: OffsetDateTime): Pair<List<String>, List<CalendarOccurrence>> = emptyList<String>() to emptyList()
     suspend fun answer(groupId: String, eventId: String, response: CalendarRsvpRequest.Response)
     suspend fun event(groupId: String, eventId: String): CalendarEvent
     /** Kinds of day (id and name) a reminder can be limited to; empty for someone who may not read them. */
@@ -66,6 +71,11 @@ interface CalendarBackend {
     suspend fun acceptOffer(groupId: String, templateId: String, title: String): Unit = error("no server")
     /** Other times proposed for an event, the answers to them, and moving the event to one. */
     suspend fun proposals(groupId: String, eventId: String): List<org.famlogic.core.api.models.CalendarProposal> = emptyList()
+    /** When each invitee is busy between two instants, with no detail of what. Only people who may edit the event may ask. */
+    suspend fun availability(groupId: String, eventId: String, from: OffsetDateTime, to: OffsetDateTime): List<org.famlogic.core.api.models.CalendarMemberBusy> = emptyList()
+    /** Who came, noted privately by the people who may edit the event. */
+    suspend fun attendance(groupId: String, eventId: String): List<org.famlogic.core.api.models.CalendarAttendance> = emptyList()
+    suspend fun setAttendance(groupId: String, eventId: String, member: String, status: org.famlogic.core.api.models.SetCalendarAttendanceRequest.Status?, occurrence: String?): Unit = error("no server")
     suspend fun propose(groupId: String, eventId: String, request: org.famlogic.core.api.models.CreateCalendarProposalRequest): org.famlogic.core.api.models.CalendarProposal = error("no server")
     suspend fun voteProposal(groupId: String, proposalId: String, vote: org.famlogic.core.api.models.VoteCalendarProposalRequest.Vote): Unit = error("no server")
     suspend fun withdrawProposal(groupId: String, proposalId: String): Unit = error("no server")
@@ -100,6 +110,10 @@ data class NewFeed(val name: String, val url: String)
 /** What to put into a calendar app: the address, the user name and the app password, shown once. */
 data class NewAppPassword(val name: String, val address: String, val username: String, val secret: String)
 
+/** My setting that turns the other groups' events on, and the calendar id their entries carry here. */
+const val OTHER_GROUPS_KEY = "calendar.other_groups"
+const val OTHER_PREFIX = "other:"
+
 class ApiCalendarBackend(private val baseUrl: String, private val client: Call.Factory = ApiClient.defaultClient) : CalendarBackend {
     private val api = CalendarApi(baseUrl, client)
 
@@ -108,6 +122,23 @@ class ApiCalendarBackend(private val baseUrl: String, private val client: Call.F
     override suspend fun setHidden(groupId: String, hidden: List<String>) = guarded { api.setCalendarLayers(groupId, CalendarLayers(hidden)).hidden }
     override suspend fun occurrences(groupId: String, from: OffsetDateTime, to: OffsetDateTime) = guarded { api.listCalendarOccurrences(groupId, from, to).occurrences }
     override suspend fun invitations(groupId: String) = guarded { api.listCalendarInvitations(groupId).invitations }
+    override suspend fun otherGroupsOn(groupId: String) = try {
+        org.famlogic.core.api.apis.SettingsApi(baseUrl, client).listMySettings(groupId).settings.firstOrNull { it.key == OTHER_GROUPS_KEY }?.`value` == true
+    } catch (e: Exception) { false }
+    override suspend fun setOtherGroupsOn(groupId: String, on: Boolean) {
+        try { org.famlogic.core.api.apis.SettingsApi(baseUrl, client).setMySetting(groupId, OTHER_GROUPS_KEY, org.famlogic.core.api.models.SetMySettingRequest(on)) } catch (_: Exception) { /* the choice still applies on this screen */ }
+    }
+    override suspend fun otherGroups(groupId: String, from: OffsetDateTime, to: OffsetDateTime): Pair<List<String>, List<CalendarOccurrence>> = try {
+        val mine = GroupsApi(baseUrl, client).listGroups().groups.filter {
+            it.groupId != groupId && !it.suspended && !it.archived && it.deletionState == org.famlogic.core.api.models.GroupMembership.DeletionState.DeletionNone
+        }
+        val lists = mine.map { g ->
+            runCatching { api.listCalendarOccurrences(g.groupId, from, to).occurrences }.getOrDefault(emptyList())
+                .filter { it.derived != true }
+                .map { it.copy(title = "${g.groupName}: ${it.title}", calendarId = "$OTHER_PREFIX${g.groupId}") }
+        }
+        mine.map { it.groupName } to lists.flatten()
+    } catch (e: Exception) { emptyList<String>() to emptyList() }
     override suspend fun answer(groupId: String, eventId: String, response: CalendarRsvpRequest.Response) =
         guarded { api.answerCalendarEventInvite(groupId, eventId, CalendarRsvpRequest(response)) }
     override suspend fun event(groupId: String, eventId: String) = guarded { api.getCalendarEvent(groupId, eventId) }
@@ -160,6 +191,10 @@ class ApiCalendarBackend(private val baseUrl: String, private val client: Call.F
     override suspend fun offers(groupId: String, matches: List<org.famlogic.core.api.models.ChecklistTemplateLink>) = guarded { org.famlogic.core.api.apis.TasksApi(baseUrl, client).offerChecklistTemplates(groupId, org.famlogic.core.api.models.ChecklistTemplateOffersRequest(matches)).templates }
     override suspend fun acceptOffer(groupId: String, templateId: String, title: String) { guarded { org.famlogic.core.api.apis.TasksApi(baseUrl, client).acceptChecklistTemplate(groupId, templateId, org.famlogic.core.api.models.AcceptChecklistTemplateRequest(changeId = org.famlogic.core.tasks.newChangeId(), title = title)) } }
     override suspend fun proposals(groupId: String, eventId: String) = guarded { api.listCalendarEventProposals(groupId, eventId).proposals }
+    override suspend fun availability(groupId: String, eventId: String, from: OffsetDateTime, to: OffsetDateTime) = guarded { api.getCalendarEventAvailability(groupId, eventId, from, to).members }
+    override suspend fun attendance(groupId: String, eventId: String) = guarded { api.getCalendarEventAttendance(groupId, eventId).attendance }
+    override suspend fun setAttendance(groupId: String, eventId: String, member: String, status: org.famlogic.core.api.models.SetCalendarAttendanceRequest.Status?, occurrence: String?) =
+        guarded { api.setCalendarEventAttendance(groupId, eventId, org.famlogic.core.api.models.SetCalendarAttendanceRequest(member, occurrence = occurrence, status = status)) }
     override suspend fun propose(groupId: String, eventId: String, request: org.famlogic.core.api.models.CreateCalendarProposalRequest) = guarded { api.proposeCalendarEventTime(groupId, eventId, request) }
     override suspend fun voteProposal(groupId: String, proposalId: String, vote: org.famlogic.core.api.models.VoteCalendarProposalRequest.Vote) { guarded { api.voteCalendarProposal(groupId, proposalId, org.famlogic.core.api.models.VoteCalendarProposalRequest(vote)) } }
     override suspend fun withdrawProposal(groupId: String, proposalId: String) { guarded { api.withdrawCalendarProposal(groupId, proposalId) } }

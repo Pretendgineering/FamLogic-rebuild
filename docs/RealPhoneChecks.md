@@ -216,3 +216,7 @@ Recipes, open a recipe, Cook. Leave the phone untouched for longer than its scre
 ## Home templates and sharing (Android)
 
 Home, Arrange, Templates and sharing: keep a template, preview and add it, and send a layout to a second signed-in phone. The other phone should see the layout under Layouts sent to you, preview it, and add it after its own pages with nothing of its own changed. Check the panel is easy to scroll at the largest text size.
+
+## Calendar and Bulletin Board catch-up (Android)
+
+Calendar, settings: switch on Also show my other groups with a second group that has events today. They should appear marked with that group's name, not open, and stay on after the app is closed and opened again. Open an event you can edit that has an invited person, choose Show who is free that day, then (once the event has started) note who came. Bulletin Board: post a notice for a few minutes ahead. It should show as scheduled to you only, then appear for others at its time.
