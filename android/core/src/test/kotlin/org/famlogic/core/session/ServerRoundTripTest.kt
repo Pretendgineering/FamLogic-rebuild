@@ -678,6 +678,8 @@ class ServerRoundTripTest {
         dietaryRoundTrip(b, gid)
         syncRoundTrip(b, gid)
         storesRoundTrip(b, gid)
+        clockRoundTrip(b, gid)
+        supportRoundTrip(b)
         tripsRoundTrip(b, gid, mine)
         taskRemindersRoundTrip(b, gid)
         emergencyAndSafeJourneyRoundTrip(b, gid)
@@ -1093,6 +1095,21 @@ class ServerRoundTripTest {
         b.tasks.delete(gid, shop.id)
         st.remove(gid, store.id)
         assertTrue(st.stores(gid).isEmpty())
+    }
+
+    private suspend fun clockRoundTrip(b: ApiBackend, gid: String) {
+        assertEquals(org.famlogic.core.clock.ClockStyle.Twelve, b.clock.style(gid))
+        b.clock.setStyle(gid, org.famlogic.core.clock.ClockStyle.TwentyFour)
+        assertEquals(org.famlogic.core.clock.ClockStyle.TwentyFour, b.clock.style(gid))
+        b.clock.setStyle(gid, org.famlogic.core.clock.ClockStyle.Phone)
+        assertEquals(org.famlogic.core.clock.ClockStyle.Phone, b.clock.style(gid))
+    }
+
+    private suspend fun supportRoundTrip(b: ApiBackend) {
+        val text = b.support.report("The map did not open")
+        assertTrue(text.isNotBlank())
+        assertTrue(text.contains("The map did not open"))
+        b.support.reportApp("FamLogic", "1.0.0-test")
     }
 
     private suspend fun tripsRoundTrip(b: ApiBackend, gid: String, mine: String) {

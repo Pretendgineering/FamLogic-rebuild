@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -24,7 +26,7 @@ import org.famlogic.core.ui.isDark
 
 /** View, Theme and Colors: the same three choices as the web client, with the same names and order. */
 @Composable
-fun AppearanceCard(prefs: UiPrefs, systemDark: Boolean, onChange: (UiPrefs) -> Unit) {
+fun AppearanceCard(prefs: UiPrefs, systemDark: Boolean, clock: org.famlogic.core.clock.ClockModel? = null, onChange: (UiPrefs) -> Unit) {
     FamCard(title = "Appearance") {
         FamText("Changes how things look on this device. It never changes what anyone is allowed to do.", color = Fam.colors.muted, style = FamTextStyle.Hint)
         Section("View") {
@@ -33,6 +35,13 @@ fun AppearanceCard(prefs: UiPrefs, systemDark: Boolean, onChange: (UiPrefs) -> U
         }
         Section("Colors") {
             for (s in SchemePref.entries) FamChoice(s.label, prefs.scheme == s, { onChange(prefs.copy(scheme = s)) })
+        }
+        if (clock != null) {
+            val cs by clock.state.collectAsState()
+            Section("Clock") {
+                for (st in org.famlogic.core.clock.ClockStyle.entries) FamChoice(st.label, cs.style == st, { clock.choose(st) })
+                if (cs.error.isNotEmpty()) org.famlogic.core.ui.FamBanner(org.famlogic.core.ui.BannerKind.Error, cs.error)
+            }
         }
         Section("Theme") {
             val scheme = if (prefs.scheme.isDark(systemDark)) "dark" else "light"

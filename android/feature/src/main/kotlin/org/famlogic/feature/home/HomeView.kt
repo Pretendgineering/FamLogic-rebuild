@@ -613,6 +613,9 @@ private fun TileContent(item: TileItem, group: GroupMembership, unread: Int, min
     }
 }
 
+/** The person's clock style in the open group. */
+val LocalClockStyle = androidx.compose.runtime.compositionLocalOf { org.famlogic.core.clock.ClockStyle.Twelve }
+
 @Composable
 private fun ClockTile(item: TileItem) {
     val clock = LocalNow.current
@@ -622,8 +625,10 @@ private fun ClockTile(item: TileItem) {
     }
     val t = now.value
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        val hour24 = item.settings["hour24"] == true
-        FamText(t.format(if (hour24) DateTimeFormatter.ofPattern("HH:mm") else DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)), style = if (item.w >= 2) FamTextStyle.Card else FamTextStyle.Body, weight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, softWrap = false)
+        // The clock tile's own choice wins over the person's clock style; "This device's choice" follows the phone.
+        val device24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
+        val hour24 = org.famlogic.core.clock.ClockFormat.hour24(LocalClockStyle.current, item.settings["hour24"] as? Boolean, device24)
+        FamText(t.format(if (hour24) DateTimeFormatter.ofPattern("HH:mm") else DateTimeFormatter.ofPattern("h:mm a")), style = if (item.w >= 2) FamTextStyle.Card else FamTextStyle.Body, weight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, softWrap = false)
         if (item.w >= 2) FamText(t.format(DateTimeFormatter.ofPattern("MMMM d")), style = FamTextStyle.Hint, color = Fam.colors.muted)
         if (item.w >= 2 && item.h >= 2) FamText(t.format(DateTimeFormatter.ofPattern("EEEE")), style = FamTextStyle.Hint, color = Fam.colors.muted)
     }
