@@ -224,3 +224,5 @@ Calendar, settings: switch on Also show my other groups with a second group that
 ## Routine steps offline (Android)
 
 On a real phone, switch on flight mode, open a routine and tick a step. It should show Waiting to send and not be tickable. Switch flight mode off. Within a minute it should show as done once, and the waiting note should be gone. Not yet run on a real phone.
+
+- Wake by tap (S24-T29): on a real shared screen with a night span set (try Dim, Clock and Off), check a tap during the night wakes it onto the page its schedule picks, not a page turned to by hand, that it goes back to night mode after about two minutes, that a quiet time message is not woken by a tap, and that the screen wakes by itself when the night span ends. Not passed: never run on a real screen.
