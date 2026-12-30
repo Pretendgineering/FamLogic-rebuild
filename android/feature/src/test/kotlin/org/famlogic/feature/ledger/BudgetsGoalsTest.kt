@@ -21,6 +21,7 @@ import org.famlogic.core.api.models.LedgerFlows
 import org.famlogic.core.api.models.LedgerGoal
 import org.famlogic.core.api.models.LedgerGoalRequest
 import org.famlogic.core.api.models.LedgerReportLine
+import org.famlogic.core.ledger.BudgetSuite
 import org.famlogic.core.ledger.BudgetsBackend
 import org.famlogic.core.ledger.BudgetsModel
 import org.famlogic.core.ledger.GoalsBackend
@@ -79,21 +80,21 @@ class BudgetsGoalsTest {
     private val scope = CoroutineScope(Dispatchers.Unconfined)
     private val today = { LocalDate.of(2026, 12, 24) }
 
-    private class Rig(val ledger: LedgerModel, val budgets: BudgetsModel, val goals: GoalsModel, val b: FakeBudgets, val g: FakeGoals, val l: FakeLedger)
+    private class Rig(val suite: BudgetSuite, val b: FakeBudgets, val g: FakeGoals, val l: FakeLedger) {
+        val ledger get() = suite.ledger
+        val budgets get() = suite.budgets
+        val goals get() = suite.goals
+    }
 
     private fun rig(): Rig {
         val l = FakeLedger(); val b = FakeBudgets(); val g = FakeGoals()
-        val ledger = LedgerModel({ l }, scope, today = today)
-        val digits = { c: String -> ledger.state.value.digits(c) }
-        val budgets = BudgetsModel({ b }, scope, digits, today = today)
-        val goals = GoalsModel({ g }, scope, digits, today = today)
-        ledger.open("g1"); budgets.open("g1"); goals.open("g1")
-        return Rig(ledger, budgets, goals, b, g, l)
+        val suite = BudgetSuite.over(scope, ledger = l, budgets = b, goals = g, today = today).also { it.open("g1") }
+        return Rig(suite, b, g, l)
     }
 
     @Test fun aBudgetShowsPlanAgainstWhatHappenedAndWhenItIsOver() {
         val r = rig()
-        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(r.ledger, r.budgets, r.goals) } }
+        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(r.suite) } }
         rule.onNodeWithText("Budgets").performClick()
         rule.onNodeWithText("Cedar December").assertExists()
         rule.onNodeWithText("Monthly, unspent money carries over, in USD").assertExists()
@@ -106,7 +107,7 @@ class BudgetsGoalsTest {
 
     @Test fun addingABudgetReadsEveryLimitExactlyAndNeedsAtLeastOneCategory() {
         val r = rig()
-        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(r.ledger, r.budgets, r.goals) } }
+        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(r.suite) } }
         rule.onNodeWithText("Budgets").performClick()
         rule.onNodeWithText("Add a budget").performClick()
         rule.onNodeWithContentDescription("Budget name").performTextReplacement("Cedar January")
@@ -130,7 +131,7 @@ class BudgetsGoalsTest {
 
     @Test fun aBudgetCanBeArchivedAndDeleted() {
         val r = rig()
-        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(r.ledger, r.budgets, r.goals) } }
+        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(r.suite) } }
         rule.onNodeWithText("Budgets").performClick()
         rule.onNodeWithText("Archive").performClick()
         rule.onNodeWithText("Delete this budget").performClick()
@@ -139,7 +140,7 @@ class BudgetsGoalsTest {
 
     @Test fun aNewCategoryCanBeMadeWhileBuildingABudget() {
         val r = rig()
-        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(r.ledger, r.budgets, r.goals) } }
+        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(r.suite) } }
         rule.onNodeWithText("Budgets").performClick()
         rule.onNodeWithText("Add a budget").performClick()
         rule.onNodeWithContentDescription("New category name").performTextReplacement("Fuel")
@@ -149,7 +150,7 @@ class BudgetsGoalsTest {
 
     @Test fun goalsShowProgressAndAnExactMonthlyPlan() {
         val r = rig()
-        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(r.ledger, r.budgets, r.goals) } }
+        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(r.suite) } }
         rule.onNodeWithText("Goals").performClick()
         rule.onNodeWithText("Lake trip").assertExists()
         rule.onNodeWithText("Saved 300.00 USD of 1,200.00 USD, 25%").assertExists()
@@ -160,7 +161,7 @@ class BudgetsGoalsTest {
 
     @Test fun addingAGoalAndPuttingMoneyByAreReadExactly() {
         val r = rig()
-        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(r.ledger, r.budgets, r.goals) } }
+        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(r.suite) } }
         rule.onNodeWithText("Goals").performClick()
         rule.onNodeWithText("Add a goal").performClick()
         rule.onNodeWithContentDescription("Goal name").performTextReplacement("New bikes")
@@ -183,7 +184,7 @@ class BudgetsGoalsTest {
 
     @Test fun aGoalCanBeDeleted() {
         val r = rig()
-        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(r.ledger, r.budgets, r.goals) } }
+        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(r.suite) } }
         rule.onNodeWithText("Goals").performClick()
         rule.onNodeWithText("Delete Lake trip").performClick()
         assertEquals(listOf("delete g1"), r.g.log)
@@ -191,7 +192,7 @@ class BudgetsGoalsTest {
 
     @Test fun picturesInEasyDarkAndLargeScreen() {
         val r = rig()
-        rule.setContent { FamTheme(UiPrefs(mode = UiMode.Easy, scheme = SchemePref.Dark)) { LedgerCard(r.ledger, r.budgets, r.goals) } }
+        rule.setContent { FamTheme(UiPrefs(mode = UiMode.Easy, scheme = SchemePref.Dark)) { LedgerCard(r.suite) } }
         rule.onNodeWithText("Budgets").performClick()
         shot("budgets-easy-dark")
     }

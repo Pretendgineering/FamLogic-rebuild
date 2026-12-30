@@ -12,8 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import org.famlogic.core.api.models.LedgerAccountRequest
-import org.famlogic.core.ledger.BudgetsModel
-import org.famlogic.core.ledger.GoalsModel
+import org.famlogic.core.ledger.BudgetSuite
 import org.famlogic.core.ledger.LedgerForm
 import org.famlogic.core.ledger.LedgerModel
 import org.famlogic.core.ledger.LedgerState
@@ -35,16 +34,26 @@ import org.famlogic.core.ui.FamTabs
 import org.famlogic.core.ui.FamText
 import org.famlogic.core.ui.FamTextStyle
 
-/** Budget on Android: my accounts, budgets and goals, one tab each, all in the person's own ledger. Never a total across currencies. */
+/** Budget on Android: accounts, budgets, goals, bills, subscriptions, one tab each, all in the person's own ledger. Never a total across currencies. */
 @Composable
-fun LedgerCard(model: LedgerModel, budgets: BudgetsModel, goals: GoalsModel) {
+fun LedgerCard(suite: BudgetSuite) {
     var tab by rememberSaveable { mutableStateOf("accounts") }
+    var family by rememberSaveable { mutableStateOf(false) }
+    val tabs = listOf("accounts" to "Accounts", "budgets" to "Budgets", "goals" to "Goals", "bills" to "Bills", "subscriptions" to "Subscriptions")
     FamCard(title = "Budget") {
-        FamTabs(listOf(NavItem("accounts", "Accounts", emptyList()), NavItem("budgets", "Budgets", emptyList()), NavItem("goals", "Goals", emptyList())), tab, { tab = it })
+        FamTabs(tabs.map { NavItem(it.first, it.second, emptyList()) }, tab, { tab = it })
+        if (tab == "bills" || tab == "subscriptions") {
+            FamChoiceRow {
+                FamChoice("Mine", !family, { family = false })
+                FamChoice("The family's", family, { family = true })
+            }
+        }
         when (tab) {
-            "budgets" -> BudgetsPanel(budgets, model)
-            "goals" -> GoalsPanel(goals, model)
-            else -> AccountsPanel(model)
+            "budgets" -> BudgetsPanel(suite.budgets, suite.ledger)
+            "goals" -> GoalsPanel(suite.goals, suite.ledger)
+            "bills" -> BillsPanel(if (family) suite.familyBills else suite.bills, suite.ledger, family)
+            "subscriptions" -> SubscriptionsPanel(if (family) suite.familySubscriptions else suite.subscriptions, suite.ledger, family)
+            else -> AccountsPanel(suite.ledger)
         }
     }
 }
