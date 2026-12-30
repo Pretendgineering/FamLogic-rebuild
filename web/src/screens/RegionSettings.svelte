@@ -1,6 +1,7 @@
 <script lang="ts">
   // Regional formats (XC-LANG, IDEA-382): how dates, times and numbers are written, and which day a week starts on.
   // Kept in this browser. It never changes what anyone has written, only how it is shown.
+  import { t } from '../i18n';
   import { regions, defaultLocalePrefs, type LocalePrefs } from '../lib/locale';
   import { localePrefs, setLocalePrefs } from '../lib/locale.svelte';
   let p = $state<LocalePrefs>({ ...localePrefs() });
@@ -13,28 +14,28 @@
   const number = $derived((1234567.5).toLocaleString(p.region === 'device' ? undefined : p.region));
 </script>
 
-<p class="section-label head">Region and formats</p>
-<p class="hint">How dates, times and numbers are written. Words in the app stay in English for now.</p>
+<p class="section-label head">{t('region.title')}</p>
+<p class="hint">{t('region.hint')}</p>
 <div class="grid">
   <label>
-    Region
+    {t('region.region')}
     <select bind:value={p.region} onchange={change}>
-      <option value="device">Same as this device</option>
+      <option value="device">{t('region.device')}</option>
       {#each regions as r (r.tag)}<option value={r.tag}>{r.label}</option>{/each}
     </select>
   </label>
   <label>
-    Week starts on
+    {t('region.week')}
     <select bind:value={p.week} onchange={change}>
-      <option value="region">Follow the region</option>
-      <option value="0">Sunday</option>
-      <option value="1">Monday</option>
-      <option value="6">Saturday</option>
+      <option value="region">{t('region.week.region')}</option>
+      <option value="0">{t('region.week.sunday')}</option>
+      <option value="1">{t('region.week.monday')}</option>
+      <option value="6">{t('region.week.saturday')}</option>
     </select>
   </label>
 </div>
-<p class="sample" aria-live="polite">Looks like: {sample} · {number}</p>
-<div><button type="button" class="reset" onclick={reset} disabled={p.region === 'device' && p.week === 'region'}>Back to standard</button></div>
+<p class="sample" aria-live="polite">{t('region.sample', { date: sample, number })}</p>
+<div><button type="button" class="reset" onclick={reset} disabled={p.region === 'device' && p.week === 'region'}>{t('common.reset')}</button></div>
 
 <style>
   .head { margin: var(--s5) 0 var(--s2); }
