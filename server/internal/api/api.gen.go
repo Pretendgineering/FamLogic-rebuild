@@ -14355,6 +14355,17 @@ type StartTripPackingRequest struct {
 	TemplateId string    `json:"templateId"`
 }
 
+// SupportReport defines model for SupportReport.
+type SupportReport struct {
+	Text string `json:"text"`
+}
+
+// SupportReportRequest defines model for SupportReportRequest.
+type SupportReportRequest struct {
+	// Words What happened, in the person's own words.
+	Words *string `json:"words,omitempty"`
+}
+
 // Task defines model for Task.
 type Task struct {
 	Assignees   []string     `json:"assignees"`
@@ -16677,3 +16688,6 @@ type ElevateSessionJSONRequestBody = ElevateRequest
 
 // SetupJSONRequestBody defines body for Setup for application/json ContentType.
 type SetupJSONRequestBody = SetupRequest
+
+// MakeSupportReportJSONRequestBody defines body for MakeSupportReport for application/json ContentType.
+type MakeSupportReportJSONRequestBody = SupportReportRequest
