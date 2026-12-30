@@ -213,7 +213,8 @@ private fun MainScreen(state: ShellState, home: HomeState, model: ShellModel, su
         Section.Calendar -> {
             if (active == null) NoGroupYet() else {
                 val cal by model.calendar.state.collectAsState()
-                CalendarScreen(cal, model.calendar, active.groupName)
+                val syncNow by model.sync.state.collectAsState()
+                CalendarScreen(cal, model.calendar, active.groupName, waiting = remember(syncNow.pending, syncNow.rejected, active.groupId) { model.calendar.waiting() })
             }
         }
         Section.Home -> HomeSection(state, home, model, me.username, active)
