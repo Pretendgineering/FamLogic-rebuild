@@ -1,5 +1,6 @@
 package org.famlogic.core.wake
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
@@ -84,7 +85,7 @@ object NoWakeBackend : WakeBackend {
     override suspend fun retire(groupId: String, scheduleId: String) = error("no server")
 }
 
-class ApiWakeBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : WakeBackend {
+class ApiWakeBackend(baseUrl: String, client: Call.Factory = Hardened.client) : WakeBackend {
     private val api = WakeclockApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
     override suspend fun list(groupId: String) = guarded { api.listWakeSchedules(groupId).schedules }

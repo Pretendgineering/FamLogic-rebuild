@@ -1,5 +1,6 @@
 package org.famlogic.core.calendar
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.time.OffsetDateTime
 import okhttp3.Call
@@ -76,6 +77,12 @@ interface CalendarBackend {
     /** Who came, noted privately by the people who may edit the event. */
     suspend fun attendance(groupId: String, eventId: String): List<org.famlogic.core.api.models.CalendarAttendance> = emptyList()
     suspend fun setAttendance(groupId: String, eventId: String, member: String, status: org.famlogic.core.api.models.SetCalendarAttendanceRequest.Status?, occurrence: String?): Unit = error("no server")
+    /** Jobs on an event: short things to do, each held by one invited person or open to be taken. */
+    suspend fun jobs(groupId: String, eventId: String): List<org.famlogic.core.api.models.CalendarJob> = emptyList()
+    suspend fun addJob(groupId: String, eventId: String, title: String, occurrence: String?, assignee: String?): Unit = error("no server")
+    suspend fun setJobMine(groupId: String, eventId: String, jobId: String, mine: Boolean): Unit = error("no server")
+    suspend fun setJobDone(groupId: String, eventId: String, jobId: String, done: Boolean): Unit = error("no server")
+    suspend fun deleteJob(groupId: String, eventId: String, jobId: String): Unit = error("no server")
     suspend fun propose(groupId: String, eventId: String, request: org.famlogic.core.api.models.CreateCalendarProposalRequest): org.famlogic.core.api.models.CalendarProposal = error("no server")
     suspend fun voteProposal(groupId: String, proposalId: String, vote: org.famlogic.core.api.models.VoteCalendarProposalRequest.Vote): Unit = error("no server")
     suspend fun withdrawProposal(groupId: String, proposalId: String): Unit = error("no server")
@@ -114,7 +121,7 @@ data class NewAppPassword(val name: String, val address: String, val username: S
 const val OTHER_GROUPS_KEY = "calendar.other_groups"
 const val OTHER_PREFIX = "other:"
 
-class ApiCalendarBackend(private val baseUrl: String, private val client: Call.Factory = ApiClient.defaultClient) : CalendarBackend {
+class ApiCalendarBackend(private val baseUrl: String, private val client: Call.Factory = Hardened.client) : CalendarBackend {
     private val api = CalendarApi(baseUrl, client)
 
     override suspend fun calendars(groupId: String) = guarded { api.listCalendars(groupId).calendars }
@@ -195,6 +202,13 @@ class ApiCalendarBackend(private val baseUrl: String, private val client: Call.F
     override suspend fun attendance(groupId: String, eventId: String) = guarded { api.getCalendarEventAttendance(groupId, eventId).attendance }
     override suspend fun setAttendance(groupId: String, eventId: String, member: String, status: org.famlogic.core.api.models.SetCalendarAttendanceRequest.Status?, occurrence: String?) =
         guarded { api.setCalendarEventAttendance(groupId, eventId, org.famlogic.core.api.models.SetCalendarAttendanceRequest(member, occurrence = occurrence, status = status)) }
+    override suspend fun jobs(groupId: String, eventId: String) = guarded { api.listCalendarEventJobs(groupId, eventId).jobs }
+    override suspend fun addJob(groupId: String, eventId: String, title: String, occurrence: String?, assignee: String?) {
+        guarded { api.addCalendarEventJob(groupId, eventId, org.famlogic.core.api.models.AddCalendarJobRequest(title = title, occurrence = occurrence, assignee = assignee)) }
+    }
+    override suspend fun setJobMine(groupId: String, eventId: String, jobId: String, mine: Boolean) { guarded { api.setCalendarEventJobMine(groupId, eventId, jobId, org.famlogic.core.api.models.SetCalendarJobMineRequest(mine)) } }
+    override suspend fun setJobDone(groupId: String, eventId: String, jobId: String, done: Boolean) { guarded { api.setCalendarEventJobDone(groupId, eventId, jobId, org.famlogic.core.api.models.SetCalendarJobDoneRequest(done)) } }
+    override suspend fun deleteJob(groupId: String, eventId: String, jobId: String) { guarded { api.deleteCalendarEventJob(groupId, eventId, jobId) } }
     override suspend fun propose(groupId: String, eventId: String, request: org.famlogic.core.api.models.CreateCalendarProposalRequest) = guarded { api.proposeCalendarEventTime(groupId, eventId, request) }
     override suspend fun voteProposal(groupId: String, proposalId: String, vote: org.famlogic.core.api.models.VoteCalendarProposalRequest.Vote) { guarded { api.voteCalendarProposal(groupId, proposalId, org.famlogic.core.api.models.VoteCalendarProposalRequest(vote)) } }
     override suspend fun withdrawProposal(groupId: String, proposalId: String) { guarded { api.withdrawCalendarProposal(groupId, proposalId) } }

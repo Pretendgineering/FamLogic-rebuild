@@ -20363,6 +20363,140 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/wrapup:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getWrapUp
+      summary: My end-of-day wrap-up setting
+      description: Off until the person turns it on.
+      tags: [wrapup]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WrapUpSetting'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: setWrapUp
+      summary: Turn my end-of-day wrap-up on or off
+      description: Needs create_shared on tasks to turn on. At the hour, in the person's home time zone, they get one notice a day that carries no content.
+      tags: [wrapup]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WrapUpSetting'
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WrapUpSetting'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/wrapup/today:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getWrapUpToday
+      summary: How today went
+      description: Counts and titles from what the person may already read. Nothing is changed.
+      tags: [wrapup]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WrapUpToday'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/meals/shopping-preview:
     parameters:
       - name: groupId
@@ -30046,6 +30180,41 @@ paths:
                 $ref: '#/components/schemas/Error'
         '404':
           description: This screen has no day bar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/display/routines/{routineId}:
+    get:
+      operationId: getDisplayRoutine
+      summary: A linked routine on a screen
+      description: >-
+        Called with the screen's own token. Answers only if the screen may show routines. Gives the title,
+        emoji and steps of a routine for everyone that someone turned on for screens, read only, with no
+        names, schedule or progress. A routine that names people, is not turned on, or is gone is not found.
+      tags: [display]
+      security:
+        - displayAuth: []
+      parameters:
+        - name: routineId
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreenRoutine'
+        '401':
+          description: This screen is not paired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: This screen may not show routines, or there is no such routine on screens.
           content:
             application/json:
               schema:
@@ -43483,6 +43652,22 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ChoreShare'
+    ScreenRoutine:
+      type: object
+      required: [id, title, steps]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        emoji: {type: string}
+        steps:
+          type: array
+          items:
+            type: object
+            required: [text]
+            properties:
+              id: {type: string}
+              text: {type: string}
+              picture: {type: string}
     RoutineStep:
       type: object
       required: [text]
@@ -43525,6 +43710,7 @@ components:
             $ref: '#/components/schemas/RoutineStep'
         endsOnLeaving: {type: string, description: "A saved place: when the person leaves it, their run of this routine closes. Empty clears it; left out keeps what is stored."}
         startsOnArriving: {type: string, description: "A saved place: when a person this routine is for arrives there, a run starts for them. Empty clears it; left out keeps what is stored."}
+        onScreens: {type: boolean, description: "Show the steps, read only and with no names, on a shared screen whose day bar links this routine. Only a routine with no named people can be on a screen; naming people turns it off. Left out keeps what is stored."}
     Routine:
       type: object
       required: [id, title, kind, members, endsAfterMin, endWhenDone, carryover, guided, retired, steps]
@@ -43555,6 +43741,7 @@ components:
             $ref: '#/components/schemas/RoutineStep'
         endsOnLeaving: {type: string, description: "A saved place: when the person leaves it, their run of this routine closes. Empty or left out: no such rule. Left out on a save keeps what is stored."}
         startsOnArriving: {type: string, description: "A saved place: when a person this routine is for arrives there, a run starts for them. Empty or left out: no such rule. Left out on a save keeps what is stored."}
+        onScreens: {type: boolean, description: "On a shared screen whose day bar links this routine. Off unless turned on, and only for a routine with no named people."}
     RoutineScheduleEntry:
       type: object
       required: [routineId, title, emoji, members, zone, key, start, end]
@@ -43957,6 +44144,21 @@ components:
         enabled: {type: boolean}
         askHour: {type: integer, minimum: 0, maximum: 22}
         closeHour: {type: integer, minimum: 1, maximum: 23}
+    WrapUpSetting:
+      type: object
+      required: [enabled, hour]
+      properties:
+        enabled: {type: boolean}
+        hour: {type: integer, minimum: 0, maximum: 23}
+    WrapUpToday:
+      type: object
+      required: [day, done, stillDue, tomorrow]
+      properties:
+        day: {type: string, description: "The person's own day, 2026-12-20"}
+        done: {type: integer, description: Tasks and chores finished today}
+        stillDue: {type: integer, description: Open tasks due today or earlier}
+        tomorrow: {type: array, items: {type: string}, description: Up to three titles}
+        moreAfter: {type: integer, description: How many more events there are tomorrow}
     MealPreviewLine:
       type: object
       required: [name, meals]
@@ -46191,6 +46393,7 @@ components:
         cooldownMin: {type: integer}
         lastFired: {type: string}
         done: {type: boolean}
+        askPurchase: {type: boolean, description: "A leave reminder that asks what was bought. It only asks; Pantry changes when the answer is confirmed there."}
     PlaceReminderList:
       type: object
       required: [reminders]
@@ -46205,6 +46408,7 @@ components:
         text: {type: string, maxLength: 200}
         once: {type: boolean}
         cooldownMin: {type: integer, description: "Minutes before the same reminder may fire again. Left out means 30, up to 1440."}
+        askPurchase: {type: boolean, description: "Only for a leave reminder."}
     ExportRequest:
       type: object
       required: [modules]

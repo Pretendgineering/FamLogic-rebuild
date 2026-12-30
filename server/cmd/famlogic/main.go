@@ -98,6 +98,7 @@ import (
 	"github.com/pretendgineering/famlogic/server/internal/wakeclock"
 	"github.com/pretendgineering/famlogic/server/internal/webhooks"
 	"github.com/pretendgineering/famlogic/server/internal/webui"
+	"github.com/pretendgineering/famlogic/server/internal/wrapup"
 )
 
 func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(string) string) int {
@@ -368,6 +369,7 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 	mealSvc := &meals.Service{DB: db, Allow: taskSvc.Allow, Recipes: recipeSvc, Lists: taskSvc, Stock: pantrySvc}
 	placeSvc := &places.Service{DB: db, Allow: taskSvc.Allow}
 	taskSvc.Zone, calendarSvc.Zone = placeSvc.HomeZone, placeSvc.HomeZone
+	wrapUpSvc := &wrapup.Service{DB: db, Allow: taskSvc.Allow, Tasks: taskSvc, Events: calendarSvc, Notify: outbox, Zone: placeSvc.HomeZone}
 	fenceSvc := &fences.Service{DB: db, Places: placeSvc, Notify: outbox}
 	mapSvc := &mapservices.Service{DB: db, Allow: taskSvc.Allow, TileURL: getenv("FAMLOGIC_TILE_URL"), Attribution: getenv("FAMLOGIC_TILE_ATTRIBUTION"), SearchURL: getenv("FAMLOGIC_SEARCH_URL")}
 	appUpdateSvc := &appupdate.Service{DB: db, Dir: getenv("FAMLOGIC_APPS_DIR")}
@@ -551,6 +553,10 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 	}
 	pantrySvc.Register(jobEngine, outbox)
 	maintSvc.Register(jobEngine, db, maintenance.TaskCreator{DB: db, Tasks: taskSvc}) // reminder tasks; before the loop starts
+	wrapUpSvc.Register(jobEngine)
+	if err := wrapup.EnsureSource(ctx, jobEngine); err != nil {
+		return fail(1, "wrap-up: %s", err)
+	}
 	mealSvc.RegisterDinnerPoll(jobEngine)
 	if err := meals.EnsureDinnerPollSource(ctx, jobEngine); err != nil {
 		return fail(1, "dinner polls: %s", err)
@@ -669,6 +675,7 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 			Timers:         timerSvc,
 			Recipes:        recipeSvc,
 			Meals:          mealSvc,
+			WrapUp:         wrapUpSvc,
 			Trips:          tripSvc,
 			Progress:       progressSvc,
 			Health:         healthSvc,

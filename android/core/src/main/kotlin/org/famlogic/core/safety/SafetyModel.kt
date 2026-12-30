@@ -1,5 +1,6 @@
 package org.famlogic.core.safety
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,7 +68,7 @@ interface SafetyBackend {
 
 object NoSafetyBackend : SafetyBackend
 
-class ApiSafetyBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : SafetyBackend {
+class ApiSafetyBackend(baseUrl: String, client: Call.Factory = Hardened.client) : SafetyBackend {
     private val api = SafetyApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
     override suspend fun members(groupId: String) = guarded { groups.listMembers(groupId).members }

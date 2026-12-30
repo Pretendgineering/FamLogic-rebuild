@@ -42,7 +42,7 @@ import org.famlogic.core.ui.FamTextStyle
 fun MapCard(model: MapModel, phone: PhoneLocation = NoPhoneLocation) {
     val s by model.state.collectAsState()
     val c = Fam.colors
-    val scope = rememberCoroutineScope()
+    val scope = rememberCoroutineScope { org.famlogic.core.session.Hardened.quiet }
     val active = s.settings?.sharing == true
     // While sharing is on, this phone sends where it is every minute for as long as this screen is open.
     LaunchedEffect(active, phone.allowed) {
@@ -113,7 +113,7 @@ fun MapCard(model: MapModel, phone: PhoneLocation = NoPhoneLocation) {
 @Composable
 private fun PrivateZones(model: MapModel, phone: PhoneLocation) {
     val s by model.state.collectAsState()
-    val scope = rememberCoroutineScope()
+    val scope = rememberCoroutineScope { org.famlogic.core.session.Hardened.quiet }
     val c = Fam.colors
     FamText("Private zones", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })
     FamText("Inside a private zone, people see less of you than you normally share. Only you can see this list. Where zones overlap, the most private one applies.", style = FamTextStyle.Hint, color = c.muted)
@@ -147,7 +147,7 @@ private fun PrivateZones(model: MapModel, phone: PhoneLocation) {
 @Composable
 private fun Sharing(model: MapModel, d: LocationSettings, phone: PhoneLocation) {
     val s by model.state.collectAsState()
-    val scope = rememberCoroutineScope()
+    val scope = rememberCoroutineScope { org.famlogic.core.session.Hardened.quiet }
     val set = s.settings
     val c = Fam.colors
     FamText("My sharing", style = FamTextStyle.Card, modifier = Modifier.semantics { heading() })

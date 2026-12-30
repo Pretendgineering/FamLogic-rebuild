@@ -1,5 +1,6 @@
 package org.famlogic.core.meals
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -86,7 +87,7 @@ object NoMealsBackend : MealsBackend {
     override suspend fun cooks(groupId: String): List<MealCook> = emptyList()
 }
 
-class ApiMealsBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : MealsBackend {
+class ApiMealsBackend(baseUrl: String, client: Call.Factory = Hardened.client) : MealsBackend {
     private val api = MealsApi(baseUrl, client)
     private val recipesApi = RecipesApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)

@@ -106,6 +106,22 @@ class FakeCalendar(
         attendanceLog += "$member ${status?.value} $occurrence"
         marks = marks.filterNot { it.member == member && it.occurrence == occurrence.orEmpty() } + listOfNotNull(status?.let { org.famlogic.core.api.models.CalendarAttendance(member, occurrence.orEmpty(), org.famlogic.core.api.models.CalendarAttendance.Status.entries.first { x -> x.value == it.value }) })
     }
+    var jobList = emptyList<org.famlogic.core.api.models.CalendarJob>()
+    val jobLog = mutableListOf<String>()
+    override suspend fun jobs(groupId: String, eventId: String) = jobList
+    override suspend fun addJob(groupId: String, eventId: String, title: String, occurrence: String?, assignee: String?) {
+        jobLog += "add $title $occurrence $assignee"
+        jobList = jobList + org.famlogic.core.api.models.CalendarJob("j${jobList.size + 1}", title, false, occurrence, assignee)
+    }
+    override suspend fun setJobMine(groupId: String, eventId: String, jobId: String, mine: Boolean) {
+        jobLog += "mine $jobId $mine"
+        jobList = jobList.map { if (it.id == jobId) it.copy(assignee = if (mine) "m-g1" else null) else it }
+    }
+    override suspend fun setJobDone(groupId: String, eventId: String, jobId: String, done: Boolean) {
+        jobLog += "done $jobId $done"
+        jobList = jobList.map { if (it.id == jobId) it.copy(done = done) else it }
+    }
+    override suspend fun deleteJob(groupId: String, eventId: String, jobId: String) { jobLog += "remove $jobId"; jobList = jobList.filter { it.id != jobId } }
     var proposalList = emptyList<org.famlogic.core.api.models.CalendarProposal>()
     val proposalLog = mutableListOf<String>()
     override suspend fun proposals(groupId: String, eventId: String) = proposalList

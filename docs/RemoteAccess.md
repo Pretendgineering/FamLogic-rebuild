@@ -29,6 +29,8 @@ In every case below, make FamLogic listen only on the computer, so the proxy or 
 
 Then restart with `docker compose -f deploy/docker-compose.yml up -d`. Do not forward port 8090 from your router.
 
+Behind any proxy, a few default settings (an upload limit, buffering of live updates, bot filters, a login page in front of the site) stop the Android app while the website still loads. [BehindAProxy.md](BehindAProxy.md) lists the settings for Nginx Proxy Manager, nginx, Caddy, Traefik and Cloudflare, and how to check them.
+
 ## A public address with Caddy
 
 This is one example of the proxy route. You need a domain name whose address points at your home (your router's public address), and your router forwarding ports 80 and 443 to the computer that runs Caddy.

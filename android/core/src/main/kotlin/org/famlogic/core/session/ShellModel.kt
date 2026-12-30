@@ -1,10 +1,12 @@
 package org.famlogic.core.session
 
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import org.famlogic.core.api.models.GroupMembership
 import org.famlogic.core.api.models.Me
 import org.famlogic.core.home.HomeEditor
@@ -75,7 +77,7 @@ data class ShellState(
 class ShellModel(
     private val settings: DeviceSettings,
     private val backendFor: (String) -> ShellBackend,
-    private val scope: CoroutineScope,
+    appScope: CoroutineScope,
     homeSaveDelayMs: Long = 500,
     private val outbox: org.famlogic.core.sync.Outbox = org.famlogic.core.sync.Outbox(org.famlogic.core.sync.MemoryOutboxStorage()),
     cursors: org.famlogic.core.sync.CursorStore = org.famlogic.core.sync.MemoryCursors(),
@@ -83,6 +85,27 @@ class ShellModel(
     /** The app and version this device runs, told to the server after sign-in so the device list and a problem report can say so. */
     private val appVersion: Pair<String, String>? = null,
 ) {
+    /**
+     * Every model works in this scope. A call that fails in a way its own screen did not expect (a server error, an unreadable
+     * answer) lands here and becomes a plain line on screen, never an ended app.
+     */
+    private val scope: CoroutineScope = appScope + CoroutineExceptionHandler { _, e ->
+        when {
+            e is ShellProblem && e.signedOut -> signedOutElsewhere()
+            e is org.famlogic.core.api.infrastructure.ClientException && e.statusCode == 401 -> signedOutElsewhere()
+            else -> {
+                val p = when {
+                    e is ShellProblem -> e
+                    e is java.io.IOException -> ShellProblem("Cannot reach the server. Check the connection and try again.", offline = true)
+                    else -> ShellProblem("Something went wrong. Try again.")
+                }
+                problem(p)
+                // Never leave the first screen waiting for an answer that will not come.
+                _state.update { if (it.screen == Screen.Loading) it.copy(screen = Screen.Unreachable(p.message ?: "Something went wrong.")) else it }
+            }
+        }
+    }
+
     private val _state = MutableStateFlow(ShellState(prefs = settings.load(), serverUrl = settings.serverUrl))
     val state: StateFlow<ShellState> = _state
 
@@ -125,6 +148,7 @@ class ShellModel(
         val b = backend ?: return org.famlogic.core.sync.SendResult.Retry
         return if (c.kind.startsWith("task.")) org.famlogic.core.tasks.sendTaskChange(b.tasks, c)
         else if (c.kind == org.famlogic.core.chores.CHORE_COMPLETE) org.famlogic.core.chores.sendChoreCompletion(b.chores, c)
+        else if (c.kind == org.famlogic.core.chat.CHAT_SEND) org.famlogic.core.chat.sendChatMessage(b.chat, c)
         else if (c.kind == org.famlogic.core.routines.ROUTINE_STEP) org.famlogic.core.routines.sendRoutineStep(b.routines, c)
         else if (c.kind == org.famlogic.core.calendar.EVENT_CREATE || c.kind == org.famlogic.core.calendar.EVENT_EDIT) org.famlogic.core.calendar.sendEventChange(b.calendar, c)
         else org.famlogic.core.sync.SendResult.Refused("This change could not be sent from this device.")
@@ -168,7 +192,16 @@ class ShellModel(
     val safeJourney = org.famlogic.core.safety.SafeJourneyModel({ backend?.safeJourney }, scope, onSignedOut = { signedOutElsewhere() }, positions = positions)
     val trips = org.famlogic.core.trips.TripsModel({ backend?.trips }, scope, onSignedOut = { signedOutElsewhere() })
     val health = org.famlogic.core.health.HealthModel({ backend?.health }, scope, onSignedOut = { signedOutElsewhere() })
-    val chat = org.famlogic.core.chat.ChatModel({ backend?.chat }, scope, onSignedOut = { signedOutElsewhere() })
+    val chat = org.famlogic.core.chat.ChatModel(
+        { backend?.chat }, scope, onSignedOut = { signedOutElsewhere() },
+        queue = object : org.famlogic.core.chat.ChatQueue {
+            override val offline get() = sync.state.value.offline
+            override fun add(groupId: String, conversationId: String, text: String, changeId: String) =
+                sync.queue(org.famlogic.core.chat.CHAT_SEND, groupId, mapOf("text" to text, "changeId" to changeId), conversationId, null)
+            override fun waiting(groupId: String, conversationId: String) =
+                sync.waiting(groupId).filter { it.kind == org.famlogic.core.chat.CHAT_SEND && it.recordId == conversationId }.map { it.payload["text"] as? String ?: "" }
+        },
+    )
     val tripPolls = org.famlogic.core.polls.PollsModel({ backend?.polls }, scope, onSignedOut = { signedOutElsewhere() })
     val emergency = org.famlogic.core.safety.EmergencyCardModel({ backend?.emergency }, scope, onSignedOut = { signedOutElsewhere() })
     val safety = org.famlogic.core.safety.SafetyModel({ backend?.safety }, scope, onSignedOut = { signedOutElsewhere() }, positions = positions)

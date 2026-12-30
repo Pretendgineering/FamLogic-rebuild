@@ -1,5 +1,6 @@
 package org.famlogic.core.polls
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -91,7 +92,7 @@ object NoPollsBackend : PollsBackend {
     override suspend fun close(groupId: String, pollId: String): Poll = error("no server")
 }
 
-class ApiPollsBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : PollsBackend {
+class ApiPollsBackend(baseUrl: String, client: Call.Factory = Hardened.client) : PollsBackend {
     private val api = PollsApi(baseUrl, client)
     private val calendarApi = CalendarApi(baseUrl, client)
 

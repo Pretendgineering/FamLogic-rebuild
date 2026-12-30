@@ -1,5 +1,6 @@
 package org.famlogic.core.notices
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
@@ -35,7 +36,7 @@ object NoSettingsBackend : SettingsBackend {
     override suspend fun list(groupId: String): List<MySetting> = emptyList()
 }
 
-class ApiSettingsBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : SettingsBackend {
+class ApiSettingsBackend(baseUrl: String, client: Call.Factory = Hardened.client) : SettingsBackend {
     private val api = SettingsApi(baseUrl, client)
     private val map = org.famlogic.core.api.apis.MapApi(baseUrl, client)
     override suspend fun list(groupId: String) = guarded { api.listMySettings(groupId).settings }

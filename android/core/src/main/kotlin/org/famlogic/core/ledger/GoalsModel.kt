@@ -1,5 +1,6 @@
 package org.famlogic.core.ledger
 
+import org.famlogic.core.session.Hardened
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -40,7 +41,7 @@ object NoGoalsBackend : GoalsBackend {
     override suspend fun delete(groupId: String, goalId: String) = error("no server")
 }
 
-class ApiGoalsBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : GoalsBackend {
+class ApiGoalsBackend(baseUrl: String, client: Call.Factory = Hardened.client) : GoalsBackend {
     private val api = LedgerApi(baseUrl, client)
     override suspend fun goals(groupId: String) = guardedLedger { api.listLedgerGoals(groupId).goals }
     override suspend fun create(groupId: String, request: LedgerGoalRequest) { guardedLedger { api.createLedgerGoal(groupId, request) } }

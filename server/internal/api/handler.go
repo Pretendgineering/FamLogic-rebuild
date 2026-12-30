@@ -190,6 +190,8 @@ type Deps struct {
 	Recipes RecipeService
 	// Meals serves the meal plan. Nil leaves it off.
 	Meals MealService
+	// WrapUp serves the optional end-of-day wrap-up. Nil leaves it off.
+	WrapUp WrapUpService
 	// Trips serves the trip planner. Nil leaves it off.
 	Trips TripService
 	// Pantry serves stock. Nil leaves it off. MealHandoff adds the plan's ingredients to a checklist.
@@ -411,7 +413,7 @@ func Handler(d Deps) http.Handler {
 			if d.Immich != nil {
 				pictures = d.Immich
 			}
-			displayScreenRoutes(mux, d.Displays, ScreenReaders{Calendar: d.Calendar, Meals: d.Meals, Board: d.Board, Wake: d.WakeClock, People: d.Profiles, Tasks: d.Tasks, Maintenance: d.Maintenance, Albums: pictures, Timelines: d.Timelines, Feed: d.Feed, Identity: d.ScreenIdentity, Cameras: d.Cameras})
+			displayScreenRoutes(mux, d.Displays, ScreenReaders{Calendar: d.Calendar, Meals: d.Meals, Board: d.Board, Wake: d.WakeClock, People: d.Profiles, Tasks: d.Tasks, Maintenance: d.Maintenance, Albums: pictures, Timelines: d.Timelines, Feed: d.Feed, Identity: d.ScreenIdentity, Cameras: d.Cameras, Routines: d.Routines})
 		}
 		if d.ScreenIdentity != nil && d.Groups != nil {
 			screenPinRoutes(mux, d.Identity, d.Groups, d.ScreenIdentity)
@@ -431,6 +433,9 @@ func Handler(d Deps) http.Handler {
 		}
 		if d.Recipes != nil && d.Groups != nil {
 			recipeRoutes(mux, d.Identity, d.Groups, d.Recipes, d.AgentAuth)
+		}
+		if d.WrapUp != nil && d.Groups != nil {
+			wrapUpRoutes(mux, d.Identity, d.Groups, d.WrapUp)
 		}
 		if d.Meals != nil && d.Groups != nil {
 			mealRoutes(mux, d.Identity, d.Groups, d.Meals, d.AgentAuth)

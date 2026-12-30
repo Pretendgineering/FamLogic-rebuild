@@ -1,5 +1,6 @@
 package org.famlogic.core.ledger
 
+import org.famlogic.core.session.Hardened
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -37,7 +38,7 @@ object NoForecastBackend : ForecastBackend {
     )
 }
 
-class ApiForecastBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : ForecastBackend {
+class ApiForecastBackend(baseUrl: String, client: Call.Factory = Hardened.client) : ForecastBackend {
     private val api = LedgerApi(baseUrl, client)
     override suspend fun forecast(groupId: String, days: Int, period: String) =
         guardedLedger { api.getLedgerForecast(groupId, days, LedgerApi.PeriodGetLedgerForecast.valueOf(period)) }
@@ -48,7 +49,7 @@ class ApiForecastBackend(baseUrl: String, client: Call.Factory = ApiClient.defau
     override suspend fun deletePay(groupId: String, id: String) { guardedLedger { api.deleteLedgerPay(groupId, id) } }
 }
 
-class ApiHouseholdForecastBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : ForecastBackend {
+class ApiHouseholdForecastBackend(baseUrl: String, client: Call.Factory = Hardened.client) : ForecastBackend {
     private val api = HouseholdBillsApi(baseUrl, client)
     override suspend fun forecast(groupId: String, days: Int, period: String) =
         guardedLedger { api.getHouseholdForecast(groupId, days, HouseholdBillsApi.PeriodGetHouseholdForecast.valueOf(period)) }

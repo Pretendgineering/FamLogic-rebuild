@@ -1,5 +1,6 @@
 package org.famlogic.core.map
 
+import org.famlogic.core.session.Hardened
 import java.time.Instant
 import java.time.OffsetDateTime
 import kotlinx.coroutines.CoroutineScope
@@ -48,7 +49,7 @@ object NoJourneysBackend : JourneysBackend {
     override suspend fun removeSaved(groupId: String, savedId: String) = error("no server")
 }
 
-class ApiJourneysBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : JourneysBackend {
+class ApiJourneysBackend(baseUrl: String, client: Call.Factory = Hardened.client) : JourneysBackend {
     private val api = MapApi(baseUrl, client)
     override suspend fun mine(groupId: String) = guarded { api.listMyJourneys(groupId).journeys }
     override suspend fun incoming(groupId: String) = guarded { api.listIncomingJourneys(groupId).journeys }

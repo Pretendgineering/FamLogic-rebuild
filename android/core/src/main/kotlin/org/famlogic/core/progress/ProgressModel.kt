@@ -1,5 +1,6 @@
 package org.famlogic.core.progress
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,7 +90,7 @@ object NoProgressBackend : ProgressBackend {
     override suspend fun archive(groupId: String, trackerId: String) = error("no server")
 }
 
-class ApiProgressBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : ProgressBackend {
+class ApiProgressBackend(baseUrl: String, client: Call.Factory = Hardened.client) : ProgressBackend {
     private val api = ProgressApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
     private val chores = ChoresApi(baseUrl, client)

@@ -1,6 +1,7 @@
 package org.famlogic.feature.calendar
 
 import androidx.compose.foundation.background
+import org.famlogic.core.ui.famClickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -145,7 +146,7 @@ private fun RoundIcon(label: String, icon: List<String>, onClick: () -> Unit) {
         Modifier.size(maxOf(Fam.sizes.controlMin, 48.dp))
             .background(c.accentSoft, CircleShape)
             .semantics { contentDescription = label; role = androidx.compose.ui.semantics.Role.Button }
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
+            .famClickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { org.famlogic.core.ui.FamIcon(icon, size = 24.dp, color = c.secondary) }
 }
@@ -235,7 +236,7 @@ private fun Swatch(color: String, selected: Boolean, onClick: () -> Unit) {
         Modifier
             .defaultMinSize(Fam.sizes.controlMin, Fam.sizes.controlMin)
             .semantics { contentDescription = if (selected) "$color, chosen" else color }
-            .clickable(role = Role.RadioButton, interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
+            .famClickable(role = Role.RadioButton, interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -275,7 +276,7 @@ private fun MonthGrid(state: CalendarState, model: CalendarModel, today: LocalDa
                                 contentDescription = CalDates.dayLabel(cell.day) + (if (isToday) ", today" else "") +
                                     (if (list.isEmpty()) "" else ", ${list.size} event${if (list.size == 1) "" else "s"}")
                             }
-                            .clickable(role = Role.Button, interactionSource = remember { MutableInteractionSource() }, indication = null) { model.openDay(cell.day) }
+                            .famClickable(role = Role.Button, interactionSource = remember { MutableInteractionSource() }, indication = null) { model.openDay(cell.day) }
                             .padding(Fam.space(1)),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -350,7 +351,7 @@ private fun EventRow(o: CalendarOccurrence, state: CalendarState, model: Calenda
             .background(c.surface, shape)
             .border(1.dp, c.line, shape)
             .semantics { contentDescription = "${o.title}, ${when_(o, model.viewer)}" + if (o.location.isNotEmpty()) ", ${o.location}" else "" }
-            .clickable(enabled = o.derived != true && !o.calendarId.startsWith(org.famlogic.core.calendar.OTHER_PREFIX), role = Role.Button, interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .famClickable(enabled = o.derived != true && !o.calendarId.startsWith(org.famlogic.core.calendar.OTHER_PREFIX), role = Role.Button, interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .padding(Fam.space(3)),
         horizontalArrangement = Arrangement.spacedBy(Fam.space(3)),
     ) {

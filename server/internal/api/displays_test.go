@@ -24,6 +24,7 @@ import (
 	"github.com/pretendgineering/famlogic/server/internal/migrate"
 	"github.com/pretendgineering/famlogic/server/internal/policy"
 	"github.com/pretendgineering/famlogic/server/internal/profiles"
+	"github.com/pretendgineering/famlogic/server/internal/routines"
 	"github.com/pretendgineering/famlogic/server/internal/tasks"
 	"github.com/pretendgineering/famlogic/server/internal/testdb"
 	"github.com/pretendgineering/famlogic/server/internal/tiles"
@@ -174,7 +175,7 @@ func TestDisplaysAPI(t *testing.T) {
 	}
 	// A screen's reads answer only for modules it may show, with the plain fields.
 	mux := http.NewServeMux()
-	displayScreenRoutes(mux, &displays.Service{DB: db, Allow: allow, Tiles: tc}, ScreenReaders{Calendar: fakeScreenCalendar{}, Meals: fakeScreenMeals{}, Board: fakeScreenBoard{}, Wake: fakeScreenWake{}, People: fakeScreenPeople{}, Tasks: fakeScreenTasks{}, Maintenance: fakeScreenMaintenance{}, Albums: fakeScreenAlbums{}, Timelines: fakeScreenTimelines{}, Feed: fakeScreenFeed{}, Cameras: fakeScreenCameras{screen: disp.Id}})
+	displayScreenRoutes(mux, &displays.Service{DB: db, Allow: allow, Tiles: tc}, ScreenReaders{Calendar: fakeScreenCalendar{}, Meals: fakeScreenMeals{}, Board: fakeScreenBoard{}, Wake: fakeScreenWake{}, People: fakeScreenPeople{}, Tasks: fakeScreenTasks{}, Maintenance: fakeScreenMaintenance{}, Albums: fakeScreenAlbums{}, Timelines: fakeScreenTimelines{}, Feed: fakeScreenFeed{}, Cameras: fakeScreenCameras{screen: disp.Id}, Routines: fakeScreenRoutines{}})
 	if rec := do(mux, "GET", "/v1/display/calendar/occurrences?from=2026-12-24T00:00:00Z&to=2026-12-25T00:00:00Z", *cl.Token, nil); rec.Code != 200 || !strings.Contains(rec.Body.String(), "Pizza night") || strings.Contains(rec.Body.String(), "good plates") {
 		t.Fatalf("the screen's calendar: %d %s", rec.Code, rec.Body.String())
 	}
@@ -191,14 +192,20 @@ func TestDisplaysAPI(t *testing.T) {
 	if rec := do(mux, "GET", "/v1/display/meals?from=2026-12-24&days=1", *cl.Token, nil); rec.Code != 200 || !strings.Contains(rec.Body.String(), "Soup") {
 		t.Fatalf("the screen's meals: %d %s", rec.Code, rec.Body.String())
 	}
-	for _, p := range []string{"/v1/display/boards", "/v1/display/boards/b1/notices", "/v1/display/announcements", "/v1/display/wake-schedules", "/v1/display/wake-schedules/w1/now", "/v1/display/profiles", "/v1/display/checklists", "/v1/display/maintenance/due", "/v1/display/albums", "/v1/display/photos", "/v1/display/photos/blob_1/file", "/v1/display/feed/posts", "/v1/display/cameras", "/v1/display/cameras/cam_1/snapshot"} {
+	for _, p := range []string{"/v1/display/boards", "/v1/display/boards/b1/notices", "/v1/display/announcements", "/v1/display/wake-schedules", "/v1/display/wake-schedules/w1/now", "/v1/display/routines/rt_on", "/v1/display/profiles", "/v1/display/checklists", "/v1/display/maintenance/due", "/v1/display/albums", "/v1/display/photos", "/v1/display/photos/blob_1/file", "/v1/display/feed/posts", "/v1/display/cameras", "/v1/display/cameras/cam_1/snapshot"} {
 		if rec := do(mux, "GET", p, *cl.Token, nil); rec.Code != 404 {
 			t.Fatalf("%s is not shown by this screen: %d", p, rec.Code)
 		}
 	}
-	sc["viewer"] = map[string]any{"modules": []string{"board", "wakeclock", "profiles", "shopping", "maintenance", "photos", "feed", "cameras"}, "albums": []string{"alb_1", "alb_2"}, "addGroceries": false, "timers": false}
+	sc["viewer"] = map[string]any{"modules": []string{"board", "wakeclock", "profiles", "shopping", "maintenance", "photos", "feed", "cameras", "routines"}, "albums": []string{"alb_1", "alb_2"}, "addGroceries": false, "timers": false}
 	if rec := do(h, "PUT", g+"/displays/"+disp.Id, jt.Token, sc); rec.Code != 200 {
 		t.Fatalf("allow board, wake clock and family: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := do(mux, "GET", "/v1/display/routines/rt_on", *cl.Token, nil); rec.Code != 200 || !strings.Contains(rec.Body.String(), "Shoes on") || strings.Contains(rec.Body.String(), "members") {
+		t.Fatalf("the screen's linked routine: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := do(mux, "GET", "/v1/display/routines/rt_off", *cl.Token, nil); rec.Code != 404 {
+		t.Fatalf("a routine not turned on for screens is not found: %d", rec.Code)
 	}
 	for p, want := range map[string]string{"/v1/display/boards": "Kitchen", "/v1/display/boards/b1/notices": "Recycling", "/v1/display/announcements": "Back door", "/v1/display/wake-schedules": "Casey", "/v1/display/wake-schedules/w1/now": "Casey", "/v1/display/profiles": "Pip", "/v1/display/checklists": "Groceries", "/v1/display/maintenance/due": "MOT"} {
 		if rec := do(mux, "GET", p, *cl.Token, nil); rec.Code != 200 || !strings.Contains(rec.Body.String(), want) {
@@ -414,4 +421,13 @@ func (f fakeScreenCameras) ScreenSnapshot(_ context.Context, _, displayID, camer
 		return cameras.Snapshot{}, cameras.ErrUnreachable
 	}
 	return cameras.Snapshot{ContentType: "image/jpeg", Data: []byte("JPEGBYTES")}, nil
+}
+
+type fakeScreenRoutines struct{}
+
+func (fakeScreenRoutines) ScreenRoutine(_ context.Context, _, id string) (routines.Routine, error) {
+	if id != "rt_on" {
+		return routines.Routine{}, routines.ErrNotFound
+	}
+	return routines.Routine{ID: id, Title: "Out the door", Steps: []routines.Step{{ID: "s1", Text: "Shoes on", Picture: "👟"}}}, nil
 }

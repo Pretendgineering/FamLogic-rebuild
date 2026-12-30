@@ -1,5 +1,6 @@
 package org.famlogic.core.export
 
+import org.famlogic.core.session.Hardened
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +33,7 @@ object NoExportBackend : ExportBackend {
     override suspend fun make(groupId: String, modules: List<String>, from: String, to: String): MadeExport = error("no server")
 }
 
-class ApiExportBackend(private val baseUrl: String, private val client: Call.Factory = ApiClient.defaultClient) : ExportBackend {
+class ApiExportBackend(private val baseUrl: String, private val client: Call.Factory = Hardened.client) : ExportBackend {
     private val api = ExportApi(baseUrl, client)
     private fun request(modules: List<String>, from: String, to: String) = ExportRequest(
         modules.mapNotNull { id -> ExportRequest.Modules.entries.firstOrNull { it.value == id } },

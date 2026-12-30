@@ -1,5 +1,6 @@
 package org.famlogic.core.alerts
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import okhttp3.Call
 import org.famlogic.core.api.apis.DeliveryApi
@@ -46,7 +47,7 @@ object NoAlertsBackend : AlertsBackend {
     override suspend fun confirm(ids: List<String>) = 0
 }
 
-class ApiAlertsBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : AlertsBackend {
+class ApiAlertsBackend(baseUrl: String, client: Call.Factory = Hardened.client) : AlertsBackend {
     private val api = DeliveryApi(baseUrl, client)
 
     override suspend fun waiting(limit: Int): List<Alert> = try {

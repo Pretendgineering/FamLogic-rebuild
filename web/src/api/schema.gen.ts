@@ -7879,6 +7879,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/wrapup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * My end-of-day wrap-up setting
+         * @description Off until the person turns it on.
+         */
+        get: operations["getWrapUp"];
+        /**
+         * Turn my end-of-day wrap-up on or off
+         * @description Needs create_shared on tasks to turn on. At the hour, in the person's home time zone, they get one notice a day that carries no content.
+         */
+        put: operations["setWrapUp"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/wrapup/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * How today went
+         * @description Counts and titles from what the person may already read. Nothing is changed.
+         */
+        get: operations["getWrapUpToday"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups/{groupId}/meals/shopping-preview": {
         parameters: {
             query?: never;
@@ -11532,6 +11580,26 @@ export interface paths {
          * @description Called with the screen's own token. Answers with the Timeline shared with the group that this screen's profile names for its day bar, as it stands now. Owner, any waiting change, linked routines and edit rights are left out. A screen with no day bar, or one naming a Timeline that is not shared with the whole group, gets not found.
          */
         get: operations["getDisplayTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/display/routines/{routineId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A linked routine on a screen
+         * @description Called with the screen's own token. Answers only if the screen may show routines. Gives the title, emoji and steps of a routine for everyone that someone turned on for screens, read only, with no names, schedule or progress. A routine that names people, is not turned on, or is gone is not found.
+         */
+        get: operations["getDisplayRoutine"];
         put?: never;
         post?: never;
         delete?: never;
@@ -18052,6 +18120,16 @@ export interface components {
             measure: "count" | "minutes" | "weight" | "stars";
             members: components["schemas"]["ChoreShare"][];
         };
+        ScreenRoutine: {
+            id: string;
+            title: string;
+            emoji?: string;
+            steps: {
+                id?: string;
+                text: string;
+                picture?: string;
+            }[];
+        };
         RoutineStep: {
             id?: string;
             text: string;
@@ -18090,6 +18168,8 @@ export interface components {
             endsOnLeaving?: string;
             /** @description A saved place: when a person this routine is for arrives there, a run starts for them. Empty clears it; left out keeps what is stored. */
             startsOnArriving?: string;
+            /** @description Show the steps, read only and with no names, on a shared screen whose day bar links this routine. Only a routine with no named people can be on a screen; naming people turns it off. Left out keeps what is stored. */
+            onScreens?: boolean;
         };
         Routine: {
             id: string;
@@ -18114,6 +18194,8 @@ export interface components {
             endsOnLeaving?: string;
             /** @description A saved place: when a person this routine is for arrives there, a run starts for them. Empty or left out: no such rule. Left out on a save keeps what is stored. */
             startsOnArriving?: string;
+            /** @description On a shared screen whose day bar links this routine. Off unless turned on, and only for a routine with no named people. */
+            onScreens?: boolean;
         };
         RoutineScheduleEntry: {
             routineId: string;
@@ -18438,6 +18520,22 @@ export interface components {
             enabled: boolean;
             askHour: number;
             closeHour: number;
+        };
+        WrapUpSetting: {
+            enabled: boolean;
+            hour: number;
+        };
+        WrapUpToday: {
+            /** @description The person's own day, 2026-12-20 */
+            day: string;
+            /** @description Tasks and chores finished today */
+            done: number;
+            /** @description Open tasks due today or earlier */
+            stillDue: number;
+            /** @description Up to three titles */
+            tomorrow: string[];
+            /** @description How many more events there are tomorrow */
+            moreAfter?: number;
         };
         MealPreviewLine: {
             name: string;
@@ -20473,6 +20571,8 @@ export interface components {
             cooldownMin: number;
             lastFired: string;
             done: boolean;
+            /** @description A leave reminder that asks what was bought. It only asks; Pantry changes when the answer is confirmed there. */
+            askPurchase?: boolean;
         };
         PlaceReminderList: {
             reminders: components["schemas"]["PlaceReminder"][];
@@ -20485,6 +20585,8 @@ export interface components {
             once?: boolean;
             /** @description Minutes before the same reminder may fire again. Left out means 30, up to 1440. */
             cooldownMin?: number;
+            /** @description Only for a leave reminder. */
+            askPurchase?: boolean;
         };
         ExportRequest: {
             /** @description What to export. Tasks include checklists, chores and routines. Budget and health are only exported with a password: asking for either without one is refused with 400. */
@@ -46584,6 +46686,184 @@ export interface operations {
             };
         };
     };
+    getWrapUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WrapUpSetting"];
+                };
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setWrapUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WrapUpSetting"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WrapUpSetting"];
+                };
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getWrapUpToday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WrapUpToday"];
+                };
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     previewMealShopping: {
         parameters: {
             query?: {
@@ -58750,6 +59030,46 @@ export interface operations {
                 };
             };
             /** @description This screen has no day bar. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getDisplayRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenRoutine"];
+                };
+            };
+            /** @description This screen is not paired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This screen may not show routines, or there is no such routine on screens. */
             404: {
                 headers: {
                     [name: string]: unknown;

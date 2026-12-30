@@ -1,5 +1,6 @@
 package org.famlogic.feature.profiles
 
+import org.famlogic.core.ui.famClickable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -86,7 +87,7 @@ fun ContactsCard(model: ContactsModel) {
             else -> {
                 FamField("Find a contact", s.query, model::query)
                 for (x in s.shown) {
-                    Row(Modifier.clickable { model.show(x) }.semantics { contentDescription = "Open ${x.name}" }, horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.famClickable { model.show(x) }.semantics { contentDescription = "Open ${x.name}" }, horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalAlignment = Alignment.CenterVertically) {
                         ContactAvatar(x, s.photos)
                         Column(Modifier.weight(1f)) {
                             FamText(x.name, weight = FontWeight.SemiBold)
@@ -115,8 +116,8 @@ private fun Detail(x: Contact, s: ContactsState, model: ContactsModel) {
     for (d in x.details) {
         FamText(d.label?.takeIf { it.isNotEmpty() } ?: d.kind.value.replaceFirstChar { it.uppercase() }, style = FamTextStyle.Hint, color = c.muted)
         when (d.kind) {
-            ContactDetail.Kind.phone -> FamText(d.value, color = c.accent, modifier = Modifier.clickable { runCatching { links.openUri("tel:" + d.value.filter { it.isDigit() || it == '+' }) } })
-            ContactDetail.Kind.email -> FamText(d.value, color = c.accent, modifier = Modifier.clickable { runCatching { links.openUri("mailto:" + d.value) } })
+            ContactDetail.Kind.phone -> FamText(d.value, color = c.accent, modifier = Modifier.famClickable { runCatching { links.openUri("tel:" + d.value.filter { it.isDigit() || it == '+' }) } })
+            ContactDetail.Kind.email -> FamText(d.value, color = c.accent, modifier = Modifier.famClickable { runCatching { links.openUri("mailto:" + d.value) } })
             else -> FamText(d.value)
         }
     }
@@ -213,7 +214,7 @@ private fun ImportCard(d: ImportDraft, s: ContactsState, model: ContactsModel, c
 
 @Composable
 private fun Tick(label: String, on: Boolean, change: (Boolean) -> Unit) {
-    Row(Modifier.clickable { change(!on) }, verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.famClickable { change(!on) }, verticalAlignment = Alignment.CenterVertically) {
         FamSwitch(on, change, label = label)
         FamText(label)
     }

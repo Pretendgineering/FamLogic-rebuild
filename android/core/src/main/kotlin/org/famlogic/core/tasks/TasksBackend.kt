@@ -1,5 +1,6 @@
 package org.famlogic.core.tasks
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.util.UUID
 import okhttp3.Call
@@ -96,7 +97,7 @@ sealed interface TaskChange {
 fun newChangeId(): String = UUID.randomUUID().toString()
 
 /** The real thing, over the generated client. Every change carries a fresh change id so a repeated send is applied once. */
-class ApiTasksBackend(private val baseUrl: String, private val client: Call.Factory = ApiClient.defaultClient) : TasksBackend {
+class ApiTasksBackend(private val baseUrl: String, private val client: Call.Factory = Hardened.client) : TasksBackend {
     private val api = TasksApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
 

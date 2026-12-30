@@ -1,5 +1,6 @@
 package org.famlogic.core.chores
 
+import org.famlogic.core.session.Hardened
 import okhttp3.Call
 import org.famlogic.core.api.apis.ChoresApi
 import org.famlogic.core.api.apis.GroupsApi
@@ -79,7 +80,7 @@ object NoChoresBackend : ChoresBackend {
     override suspend fun canSeeFairness(groupId: String, membershipId: String) = false
 }
 
-class ApiChoresBackend(private val baseUrl: String, private val client: Call.Factory = ApiClient.defaultClient) : ChoresBackend {
+class ApiChoresBackend(private val baseUrl: String, private val client: Call.Factory = Hardened.client) : ChoresBackend {
     private val api = ChoresApi(baseUrl, client)
     private val rewards = org.famlogic.core.api.apis.RewardsApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)

@@ -1,5 +1,6 @@
 package org.famlogic.core.photos
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
@@ -30,7 +31,7 @@ object NoPicturesBackend : PicturesBackend {
     override suspend fun bytes(groupId: String, fileId: String): ByteArray = error("no server")
 }
 
-class ApiPicturesBackend(private val baseUrl: String, private val client: Call.Factory = ApiClient.defaultClient) : PicturesBackend {
+class ApiPicturesBackend(private val baseUrl: String, private val client: Call.Factory = Hardened.client) : PicturesBackend {
     private val api = MediaApi(baseUrl, client)
 
     override suspend fun pictures(groupId: String, limit: Int) = guarded {

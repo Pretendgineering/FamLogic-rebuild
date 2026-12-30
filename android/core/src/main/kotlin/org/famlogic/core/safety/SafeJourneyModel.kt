@@ -1,5 +1,6 @@
 package org.famlogic.core.safety
 
+import org.famlogic.core.session.Hardened
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -36,7 +37,7 @@ object NoSafeJourneyBackend : SafeJourneyBackend {
     override suspend fun extend(groupId: String, journeyId: String, minutes: Int) = error("no server")
 }
 
-class ApiSafeJourneyBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : SafeJourneyBackend {
+class ApiSafeJourneyBackend(baseUrl: String, client: Call.Factory = Hardened.client) : SafeJourneyBackend {
     private val api = SafetyApi(baseUrl, client)
     override suspend fun list(groupId: String) = guarded { api.listSafeJourneys(groupId).journeys }
     override suspend fun start(groupId: String, input: SafeJourneyInput) { guarded { api.startSafeJourney(groupId, input) } }

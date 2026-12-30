@@ -1,5 +1,6 @@
 package org.famlogic.core.board
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -106,7 +107,7 @@ object NoBoardBackend : BoardBackend {
     override suspend fun remove(groupId: String, noticeId: String) = error("no server")
 }
 
-class ApiBoardBackend(private val baseUrl: String, private val client: Call.Factory = ApiClient.defaultClient) : BoardBackend {
+class ApiBoardBackend(private val baseUrl: String, private val client: Call.Factory = Hardened.client) : BoardBackend {
     private val api = BoardApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
     override suspend fun boards(groupId: String) = guarded { api.listBoards(groupId).let { BoardsView(it.boards, it.canMakeShared, it.canMakePrivate) } }
@@ -155,6 +156,8 @@ data class BoardState(
     /** Ask people to acknowledge the notice, optionally by a time. */
     val required: Boolean = false,
     val ackBy: String = "",
+    /** The adult (membership id) to tell once if people are still waiting after the deadline; empty for nobody. */
+    val escalateTo: String = "",
     /** Take the notice down with an event: its id and whether at its start or end. */
     val eventId: String = "",
     val eventAt: CreateBoardNoticeRequest.EventAt = CreateBoardNoticeRequest.EventAt.end,
@@ -304,9 +307,10 @@ class BoardModel(
                     expires = if (s.eventId.isEmpty()) BoardWords.expiry(s.expires) else null,
                     event = s.eventId.ifEmpty { null }, eventAt = if (s.eventId.isEmpty()) null else s.eventAt,
                     ackDeadline = deadline,
+                    escalateTo = if (deadline != null) s.escalateTo.ifEmpty { null } else null,
                     publishAt = if (s.eventId.isEmpty()) org.famlogic.core.feed.FeedWords.publishAt(s.later) else null,
                 ))
-                _state.update { it.copy(title = "", text = "", expires = "", later = "", ackBy = "", eventId = "", required = false, priority = BoardNotice.Priority.normal, pinned = false) }
+                _state.update { it.copy(title = "", text = "", expires = "", later = "", ackBy = "", escalateTo = "", eventId = "", required = false, priority = BoardNotice.Priority.normal, pinned = false) }
                 load()
             } catch (e: ShellProblem) { problem(e, "Could not post that.") }
             _state.update { it.copy(busy = false) }

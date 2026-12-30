@@ -1,5 +1,6 @@
 package org.famlogic.core.stores
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,7 +73,7 @@ object NoStoresBackend : StoresBackend {
     override suspend fun link(groupId: String, taskId: String, storeId: String): AisleGrouping = error("no server")
 }
 
-class ApiStoresBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : StoresBackend {
+class ApiStoresBackend(baseUrl: String, client: Call.Factory = Hardened.client) : StoresBackend {
     private val api = PantryApi(baseUrl, client)
     override suspend fun stores(groupId: String) = guarded { api.listShopStores(groupId).stores }
     override suspend fun add(groupId: String, name: String) = guarded { api.addShopStore(groupId, AddShopStoreRequest(name)) }

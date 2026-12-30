@@ -8,6 +8,7 @@ import { Api, ApiError, type Album, type FeedPost, type AlbumPhoto, type Board, 
 
 export type ScreenIdentity = components['schemas']['ScreenIdentity'];
 export type ScreenNotice = components['schemas']['ScreenNotice'];
+export type ScreenRoutine = components['schemas']['ScreenRoutine'];
 
 export class ScreenApi extends Api {
   override calendarOccurrences = (_groupId: string, from: string, to: string) =>
@@ -52,6 +53,7 @@ export class ScreenApi extends Api {
   }
   // The Timeline the screen's own profile names for its day bar; not found when there is none.
   displayTimeline = () => this.call<Timeline>('GET', '/v1/display/timeline');
+  displayRoutine = (id: string) => this.call<ScreenRoutine>('GET', `/v1/display/routines/${encodeURIComponent(id)}`);
   // Urgent or required-reading notices on shared boards. Seeing one here never acknowledges it.
   displayAnnouncements = () => this.call<{ notices: BoardNotice[]; canInteract: boolean }>('GET', '/v1/display/announcements');
   displayPeople = () => this.call<{ people: { membershipId: string; firstName: string; style?: 'digits' | 'pictures' }[] }>('GET', '/v1/display/people');

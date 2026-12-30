@@ -37,6 +37,7 @@ let power = { lowPercent: 20, criticalPercent: 10, saver: 'off', minIntervalSec:
 let saved = [];
 let checkupDone = '';
 const zones = [];
+const reminders = [];
 await page.route('https://tiles.example.test/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64') }));
 await page.route('**/v1/**', (route) => {
   const req = route.request();
@@ -57,7 +58,7 @@ await page.route('**/v1/**', (route) => {
     return json(places[places.length - 1], 201);
   }
   if (u.pathname === '/v1/groups/g1/location/history/days') { calls.push(`DAYS ${u.searchParams.get('person')} ${u.searchParams.get('month')}`); return json(u.searchParams.get('person') === 'm1' ? { days: [{ day: '2026-12-22', points: 2, distanceM: 1100, stays: 1, placeMinutes: 45 }] } : {}, u.searchParams.get('person') === 'm1' ? 200 : 404); }
-  if (u.pathname === '/v1/groups/g1/location/history' && req.method() === 'GET') { calls.push(`HISTORY ${u.searchParams.get('person')} ${u.searchParams.get('day')}`); if (u.searchParams.get('person') === 'm3') return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'Not found.' }) }); return json({ points: [{ at: '2026-12-22T08:15:00Z', lat: 10.5, lng: 20.25, accuracyM: 8, precision: 'exact' }] }); }
+  if (u.pathname === '/v1/groups/g1/location/history' && req.method() === 'GET') { calls.push(`HISTORY ${u.searchParams.get('person')} ${u.searchParams.get('day')}`); if (u.searchParams.get('person') === 'm3') return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'Not found.' }) }); return json({ points: [{ at: '2026-12-22T08:15:00Z', lat: 10.5, lng: 20.25, accuracyM: 8, precision: 'exact' }, { at: '2026-12-22T08:45:00Z', lat: 10.51, lng: 20.26, accuracyM: 8, precision: 'exact' }] }); }
   if (u.pathname === '/v1/groups/g1/location/history') { calls.push(`HISTORY DELETE ${u.searchParams.get('from') ?? 'all'}`); return route.fulfill({ status: 204 }); }
   if (u.pathname === '/v1/groups/g1/location/settings' && req.method() === 'GET') return json(settings);
   if (u.pathname === '/v1/groups/g1/location/settings') {
@@ -75,6 +76,14 @@ await page.route('**/v1/**', (route) => {
   if (u.pathname === '/v1/groups/g1/location/viewers') return json({ viewers: settings.sharing ? settings.viewers.map((v) => ({ membershipId: v, precision: settings.precision })) : [] });
   if (u.pathname === '/v1/groups/g1/map-services') return json({ tiles: true, tileUrl: 'https://tiles.example.test/{z}/{x}/{y}.png', attribution: 'Test map data', search: true });
   if (u.pathname === '/v1/groups/g1/map-search') { calls.push('SEARCH ' + u.searchParams.get('q')); return json({ results: [{ name: 'Cedar Lake Park, Lakeside', lat: 12.5, lng: 22.25 }] }); }
+  if (u.pathname === '/v1/groups/g1/place-reminders' && req.method() === 'GET') return json({ reminders });
+  if (u.pathname === '/v1/groups/g1/place-reminders' && req.method() === 'POST') {
+    const b = req.postDataJSON();
+    calls.push('REMINDER ' + JSON.stringify(b));
+    reminders.push({ id: 'r1', placeName: 'School', lastFired: '', done: false, once: false, cooldownMin: 30, ...b });
+    return json(reminders.at(-1), 201);
+  }
+  if (u.pathname === '/v1/groups/g1/pantry/purchases') { calls.push('PURCHASE ' + JSON.stringify(req.postDataJSON())); return json({ items: [] }); }
   if (u.pathname === '/v1/groups/g1/privacy-zones' && req.method() === 'GET') return json({ zones });
   if (u.pathname === '/v1/groups/g1/privacy-zones' && req.method() === 'POST') {
     const b = req.postDataJSON();
@@ -202,6 +211,21 @@ check((await page.locator('figure[aria-label="Map picture"] figcaption').innerTe
 check((await page.locator('figure[aria-label="Map picture"] img').first().getAttribute('src')).startsWith('https://tiles.example.test/'), 'tiles come from the configured address');
 check(t.includes('Battery 42%, charging'), 'a shared battery is shown beside the person');
 check(!t.split('Sam')[1].split('Pat')[0].includes('Battery'), 'nobody else shows a battery');
+// A leave reminder that asks what I bought: nothing reaches Pantry until I press Add to Pantry.
+await page.getByRole('tab', { name: 'My reminders', exact: true }).click();
+const rem = page.locator('section[aria-label="My place reminders"]');
+await rem.getByLabel('Place').selectOption('p1');
+await rem.getByLabel('When').selectOption('leave');
+await rem.getByLabel('Ask what I bought').check();
+await rem.getByRole('button', { name: 'Save reminder' }).click();
+await page.waitForSelector('text=Reminder saved.');
+check(calls.some((c) => c.startsWith('REMINDER') && c.includes('"askPurchase":true') && c.includes('"text":"What did you buy?"')), `calls: ${calls}`);
+await rem.getByRole('button', { name: 'What did you buy?' }).click();
+check(!calls.some((c) => c.startsWith('PURCHASE')), 'Pantry changed before it was confirmed');
+await rem.getByLabel('Item').fill('Oat milk');
+await rem.getByRole('button', { name: 'Add to Pantry' }).click();
+await page.waitForSelector('text=Added to Pantry.');
+check(calls.includes('PURCHASE {"lines":[{"name":"Oat milk","quantity":1}]}'), `calls: ${calls}`);
 await page.getByRole('tab', { name: 'Private zones', exact: true }).click();
 const zonesCard = page.locator('section[aria-label="Private zones"]');
 await page.waitForSelector('text=private zones yet');
@@ -233,6 +257,9 @@ check(calls.includes('DAYS m1 2026-12'), 'the month was asked for');
 await hist.getByRole('button', { name: /^Tue, Dec 22/ }).click();
 await page.waitForSelector(`text=08:15 UTC, ${(10.5).toFixed(5)}, ${(20.25).toFixed(5)} (exact)`);
 check(calls.includes('HISTORY m1 2026-12-22'), 'my own day was replayed');
+check(await hist.locator('figure[aria-label="Map picture"] polyline').count() === 1, 'the day is drawn as a route on the map picture');
+await hist.getByLabel(/Move along the day/).fill('1');
+check((await hist.locator('figure[aria-label="Map picture"] .tag').innerText()) === '08:45 UTC', 'moving the slider moves the marker to that time');
 await hist.getByLabel('Whose day').selectOption({ label: 'Sam' });
 await hist.getByRole('button', { name: 'Show that day' }).click();
 await page.waitForSelector('text=No history is shared with you for that person on that day.');

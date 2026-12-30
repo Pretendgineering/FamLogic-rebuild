@@ -63,7 +63,8 @@ await page.route('**/v1/**', (route) => {
   if (u.pathname === '/v1/display/maintenance/due') return json({ items: [{ assetId: 'a1', assetName: 'Wagon', ruleId: 'r1', title: 'Annual test', overdue: false, soon: true, unit: '', dueOn: new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10) }] });
   if (u.pathname === '/v1/display/photos') return json({ photos: [{ id: 'ph1', revision: 1, albumId: 'al1', fileId: 'blob_a', caption: 'Beach day', taken: '', added: new Date().toISOString(), canRemove: false }] });
   if (u.pathname === '/v1/display/photos/blob_a/file') return route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') });
-  if (u.pathname === '/v1/display/timeline') return json({ id: 'tl1', ownerId: '', name: 'School day', zone: 'UTC', audience: 'group', rev: 1, canEdit: false, blocks: [{ start: 0, end: 360, label: 'Sleep', emoji: 'Z', color: '#1d3557' }, { start: 360, end: 1320, label: 'Day', emoji: 'D', color: '#ffd166' }, { start: 1320, end: 0, label: 'Night', emoji: 'N', color: '#1d3557' }] });
+  if (u.pathname === '/v1/display/timeline') return json({ id: 'tl1', ownerId: '', name: 'School day', zone: 'UTC', audience: 'group', rev: 1, canEdit: false, blocks: [{ start: 0, end: 360, label: 'Sleep', emoji: 'Z', color: '#1d3557', routineId: 'rt1' }, { start: 360, end: 1320, label: 'Day', emoji: 'D', color: '#ffd166', routineId: 'rt1' }, { start: 1320, end: 0, label: 'Night', emoji: 'N', color: '#1d3557', routineId: 'rt1' }] });
+  if (u.pathname === '/v1/display/routines/rt1') return json({ id: 'rt1', title: 'Out the door', emoji: '', steps: [{ id: 's1', text: 'Shoes on', picture: '' }, { id: 's2', text: 'Bag by the door' }] });
   if (u.pathname === '/v1/display/feed/posts') return json({ posts: [{ id: 'fp1', revision: 1, author: '', authorName: 'Robin', text: 'Pizza on Friday', pinned: false, posted: new Date().toISOString(), canRemove: false, comments: 0, reactions: [] }], canPost: false, canInteract: false });
   if (u.pathname === '/v1/display/people') return json({ people: [{ membershipId: 'm_robin', firstName: 'Robin' }, { membershipId: 'm_sam', firstName: 'Sam', style: 'pictures' }] });
   if (u.pathname === '/v1/display/identify' && req.method() === 'POST') {
@@ -107,6 +108,9 @@ check((await page.getByRole('alert').textContent()).includes('Dinner in five min
 check(await page.locator('.bar').count() === 1, 'the day bar shows');
 await page.waitForSelector('.bar .block');
 check(await page.locator('.bar .block').count() === 3, 'the Timeline blocks are drawn on the bar');
+await page.waitForSelector('[data-testid="linked-routine"]');
+check((await page.locator('[data-testid="linked-routine"]').innerText()).includes('Shoes on'), 'the routine a block links shows its steps');
+check((await page.locator('[data-testid="linked-routine"] li').count()) === 2, 'the linked routine lists each step once');
 check(await page.locator('.travel').count() === 1 && (await page.locator('.travel').textContent()).length > 0, 'a label travels with the marker');
 check((await page.evaluate(() => localStorage.getItem('famlogic.session'))) === null, 'no account is ever stored');
 if (shots) await page.screenshot({ path: path.join(shots, 'screen-running.png') });

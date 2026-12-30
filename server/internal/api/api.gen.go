@@ -12734,6 +12734,8 @@ type PlacePoint struct {
 
 // PlaceReminder defines model for PlaceReminder.
 type PlaceReminder struct {
+	// AskPurchase A leave reminder that asks what was bought. It only asks; Pantry changes when the answer is confirmed there.
+	AskPurchase *bool                  `json:"askPurchase,omitempty"`
 	CooldownMin int                    `json:"cooldownMin"`
 	Direction   PlaceReminderDirection `json:"direction"`
 	Done        bool                   `json:"done"`
@@ -12755,6 +12757,9 @@ type PlaceReminderList struct {
 
 // PlaceReminderRequest defines model for PlaceReminderRequest.
 type PlaceReminderRequest struct {
+	// AskPurchase Only for a leave reminder.
+	AskPurchase *bool `json:"askPurchase,omitempty"`
+
 	// CooldownMin Minutes before the same reminder may fire again. Left out means 30, up to 1440.
 	CooldownMin *int                          `json:"cooldownMin,omitempty"`
 	Direction   PlaceReminderRequestDirection `json:"direction"`
@@ -13421,10 +13426,13 @@ type Routine struct {
 	Id            string      `json:"id"`
 	Kind          RoutineKind `json:"kind"`
 	Members       []string    `json:"members"`
-	OnlyKinds     *[]string   `json:"onlyKinds,omitempty"`
-	Retired       bool        `json:"retired"`
-	Rule          *string     `json:"rule,omitempty"`
-	Start         *string     `json:"start,omitempty"`
+
+	// OnScreens On a shared screen whose day bar links this routine. Off unless turned on, and only for a routine with no named people.
+	OnScreens *bool     `json:"onScreens,omitempty"`
+	OnlyKinds *[]string `json:"onlyKinds,omitempty"`
+	Retired   bool      `json:"retired"`
+	Rule      *string   `json:"rule,omitempty"`
+	Start     *string   `json:"start,omitempty"`
 
 	// StartsOnArriving A saved place: when a person this routine is for arrives there, a run starts for them. Empty or left out: no such rule. Left out on a save keeps what is stored.
 	StartsOnArriving *string       `json:"startsOnArriving,omitempty"`
@@ -13488,6 +13496,9 @@ type RoutineInput struct {
 	Id      *string          `json:"id,omitempty"`
 	Kind    RoutineInputKind `json:"kind"`
 	Members *[]string        `json:"members,omitempty"`
+
+	// OnScreens Show the steps, read only and with no names, on a shared screen whose day bar links this routine. Only a routine with no named people can be on a screen; naming people turns it off. Left out keeps what is stored.
+	OnScreens *bool `json:"onScreens,omitempty"`
 
 	// OnlyKinds Day profile ids. The routine starts only on these kinds of day. Left out on a save it stays as it was. An essential routine ignores it.
 	OnlyKinds *[]string `json:"onlyKinds,omitempty"`
@@ -14361,6 +14372,18 @@ type ScreenPinStatus struct {
 
 // ScreenPinStatusStyle Which keypad the PIN uses at a screen. Left out when none is set.
 type ScreenPinStatusStyle string
+
+// ScreenRoutine defines model for ScreenRoutine.
+type ScreenRoutine struct {
+	Emoji *string `json:"emoji,omitempty"`
+	Id    string  `json:"id"`
+	Steps []struct {
+		Id      *string `json:"id,omitempty"`
+		Picture *string `json:"picture,omitempty"`
+		Text    string  `json:"text"`
+	} `json:"steps"`
+	Title string `json:"title"`
+}
 
 // SearchFilters defines model for SearchFilters.
 type SearchFilters struct {
@@ -15671,6 +15694,30 @@ type WebhookList struct {
 type WebhookTestResult struct {
 	// Result delivered, or why it was not.
 	Result string `json:"result"`
+}
+
+// WrapUpSetting defines model for WrapUpSetting.
+type WrapUpSetting struct {
+	Enabled bool `json:"enabled"`
+	Hour    int  `json:"hour"`
+}
+
+// WrapUpToday defines model for WrapUpToday.
+type WrapUpToday struct {
+	// Day The person's own day, 2026-12-20
+	Day string `json:"day"`
+
+	// Done Tasks and chores finished today
+	Done int `json:"done"`
+
+	// MoreAfter How many more events there are tomorrow
+	MoreAfter *int `json:"moreAfter,omitempty"`
+
+	// StillDue Open tasks due today or earlier
+	StillDue int `json:"stillDue"`
+
+	// Tomorrow Up to three titles
+	Tomorrow []string `json:"tomorrow"`
 }
 
 // CheckAppUpdateParams defines parameters for CheckAppUpdate.
@@ -17184,6 +17231,9 @@ type SaveWakeScheduleJSONRequestBody = SaveWakeScheduleRequest
 
 // OverrideWakeDayJSONRequestBody defines body for OverrideWakeDay for application/json ContentType.
 type OverrideWakeDayJSONRequestBody = WakeDay
+
+// SetWrapUpJSONRequestBody defines body for SetWrapUp for application/json ContentType.
+type SetWrapUpJSONRequestBody = WrapUpSetting
 
 // AnswerGuestInvitationJSONRequestBody defines body for AnswerGuestInvitation for application/json ContentType.
 type AnswerGuestInvitationJSONRequestBody = GuestRsvpRequest

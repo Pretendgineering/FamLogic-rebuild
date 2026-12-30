@@ -16,6 +16,7 @@ object ApiProblem {
             else -> null
         }
         val words = body?.let { runCatching { adapter.fromJson(it)?.error }.getOrNull() }
-        return words?.takeIf { it.isNotBlank() } ?: "Something went wrong."
+        return words?.takeIf { it.isNotBlank() }
+            ?: if (e.statusCode == 403) "The address refused the request. Check the server address and anything in front of it." else "Something went wrong."
     }
 }

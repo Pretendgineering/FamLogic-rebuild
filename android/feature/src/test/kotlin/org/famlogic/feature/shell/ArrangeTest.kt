@@ -148,6 +148,31 @@ class ArrangeTest {
         assertEquals(1, (m.homeState.value as org.famlogic.core.home.HomeState.Ready).grid.items.size)
     }
 
+    @Test fun aTileCanBePlacedByNumberAndATileInTheWayMovesDown() {
+        val b = backend()
+        val m = start(b)
+        arrange()
+        rule.onNodeWithText("Place " + org.famlogic.core.home.HomeEditor.labelOf("group.summary")).performScrollTo().performClick()
+        rule.waitForIdle()
+        shot("home-place-tile-phone")
+        rule.onNodeWithContentDescription("Column (1 to 4)").performTextReplacement("1")
+        rule.onNodeWithContentDescription("Row (1 to 6)").performTextReplacement("1")
+        rule.onNodeWithText("Place tile").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(0, item(m, "b").col)
+        assertEquals(0, item(m, "b").row)
+        assertEquals(1, item(m, "a").row)   // the clock was in the way, so it moved down
+        // A far-off number is held inside the grid, on one page.
+        rule.onNodeWithText("Place Clock").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Column (1 to 4)").performTextReplacement("9")
+        rule.onNodeWithContentDescription("Row (1 to 6)").performTextReplacement("99")
+        rule.onNodeWithText("Place tile").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(2, item(m, "a").col)
+        assertEquals(5, item(m, "a").row)
+        assertTrue((m.homeState.value as org.famlogic.core.home.HomeState.Ready).announce.contains("moved to column 3, row 6, page 1. Size 2 by 1."))
+    }
+
     @Test fun addingATileAndUndo() {
         val m = start(backend())
         arrange()

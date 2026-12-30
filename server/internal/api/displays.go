@@ -23,6 +23,7 @@ import (
 	"github.com/pretendgineering/famlogic/server/internal/meals"
 	"github.com/pretendgineering/famlogic/server/internal/profiles"
 	"github.com/pretendgineering/famlogic/server/internal/records"
+	"github.com/pretendgineering/famlogic/server/internal/routines"
 	"github.com/pretendgineering/famlogic/server/internal/tasks"
 	"github.com/pretendgineering/famlogic/server/internal/timelines"
 	"github.com/pretendgineering/famlogic/server/internal/wakeclock"
@@ -499,7 +500,7 @@ type screenCameraEvents interface {
 // ScreenReaders are the services a screen may read from. Each is held as `any`,
 // and a route exists only for a service that has its Screen methods.
 type ScreenReaders struct {
-	Calendar, Meals, Board, Wake, People, Tasks, Maintenance, Albums, Timelines, Feed, Identity, Cameras any
+	Calendar, Meals, Board, Wake, People, Tasks, Maintenance, Albums, Timelines, Feed, Identity, Cameras, Routines any
 }
 
 // displayScreenRoutes serves the screens themselves. They sign in with no
@@ -776,6 +777,35 @@ func displayScreenRoutes(mux *http.ServeMux, ds DisplayService, rd ScreenReaders
 			}
 			writeJSON(w, http.StatusOK, apiTimeline(t))
 		})
+	}
+	if rt, ok := rd.Routines.(interface {
+		ScreenRoutine(ctx context.Context, groupID, id string) (routines.Routine, error)
+	}); ok {
+		// A routine a day bar links, read only: steps without names, schedule or progress. Only one turned on for screens answers.
+		mux.HandleFunc("GET /v1/display/routines/{routineId}", guard("routines", func(w http.ResponseWriter, r *http.Request, sc displays.Screen) {
+			x, err := rt.ScreenRoutine(r.Context(), sc.GroupID, r.PathValue("routineId"))
+			if errors.Is(err, routines.ErrNotFound) {
+				writeError(w, http.StatusNotFound, "no such routine on screens")
+				return
+			}
+			if err != nil {
+				fail(w, err)
+				return
+			}
+			out := ScreenRoutine{Id: x.ID, Title: x.Title, Emoji: optional(x.Emoji), Steps: make([]struct {
+				Id      *string `json:"id,omitempty"`
+				Picture *string `json:"picture,omitempty"`
+				Text    string  `json:"text"`
+			}, 0, len(x.Steps))}
+			for _, st := range x.Steps {
+				out.Steps = append(out.Steps, struct {
+					Id      *string `json:"id,omitempty"`
+					Picture *string `json:"picture,omitempty"`
+					Text    string  `json:"text"`
+				}{Id: optional(st.ID), Picture: optional(st.Picture), Text: st.Text})
+			}
+			writeJSON(w, http.StatusOK, out)
+		}))
 	}
 	if si, ok := rd.Identity.(screenIdentity); ok {
 		if tk, ok := rd.Tasks.(myDayLister); ok {

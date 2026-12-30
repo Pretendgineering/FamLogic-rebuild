@@ -1,5 +1,6 @@
 package org.famlogic.core.chores
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import okhttp3.Call
 import org.famlogic.core.api.apis.PolicyApi
@@ -58,7 +59,7 @@ object NoRewardsBackend : RewardsBackend {
     override suspend fun retireHabit(groupId: String, habitId: String) = none()
 }
 
-class ApiRewardsBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : RewardsBackend {
+class ApiRewardsBackend(baseUrl: String, client: Call.Factory = Hardened.client) : RewardsBackend {
     private val api = RewardsApi(baseUrl, client)
     private val policy = PolicyApi(baseUrl, client)
 

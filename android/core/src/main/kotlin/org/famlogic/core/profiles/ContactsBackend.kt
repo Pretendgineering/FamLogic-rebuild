@@ -1,5 +1,6 @@
 package org.famlogic.core.profiles
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import okhttp3.Call
 import org.famlogic.core.api.apis.ProfilesApi
@@ -74,7 +75,7 @@ object NoContactsBackend : ContactsBackend {
     override suspend fun import(groupId: String, vcard: String, picks: List<Int>, shared: Boolean, addDuplicates: Boolean, changeId: String) = none()
 }
 
-class ApiContactsBackend(private val baseUrl: String, private val client: Call.Factory = ApiClient.defaultClient) : ContactsBackend {
+class ApiContactsBackend(private val baseUrl: String, private val client: Call.Factory = Hardened.client) : ContactsBackend {
     private val api = ProfilesApi(baseUrl, client)
     private val contactsApi = org.famlogic.core.api.apis.ContactsApi(baseUrl, client)
     private val files = org.famlogic.core.api.apis.FilesApi(baseUrl, client)

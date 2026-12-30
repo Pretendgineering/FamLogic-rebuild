@@ -1,5 +1,6 @@
 package org.famlogic.core.routines
 
+import org.famlogic.core.session.Hardened
 import java.io.IOException
 import okhttp3.Call
 import org.famlogic.core.api.apis.PolicyApi
@@ -45,7 +46,7 @@ object NoRoutinesBackend : RoutinesBackend {
     override suspend fun save(groupId: String, input: org.famlogic.core.api.models.RoutineInput) = none()
 }
 
-class ApiRoutinesBackend(private val baseUrl: String, private val client: Call.Factory = ApiClient.defaultClient) : RoutinesBackend {
+class ApiRoutinesBackend(private val baseUrl: String, private val client: Call.Factory = Hardened.client) : RoutinesBackend {
     private val api = RoutinesApi(baseUrl, client)
     private val policy = PolicyApi(baseUrl, client)
     private val groups = org.famlogic.core.api.apis.GroupsApi(baseUrl, client)
