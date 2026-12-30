@@ -6294,6 +6294,8 @@ Reach FamLogic from the rest of the phone: share into it, glance at it from anot
 
 **Built in XC-ANDROID task 8 (Proposed): the first slice of the share target.** Plain words or a link shared from another app open Quick add on Home with the words filled in; the person sees what was understood and saves from there, so nothing is saved, sent or opened without the preview. A page shared from a browser keeps its title and address; the words are capped at 300 characters. It waits in memory for a signed-in person on an ordinary Home. Not built yet: images, receipts, documents, other destinations (Recipes, Board, Chat, lists), a group and audience choice on the share itself, image metadata removal and offline capture.
 
+**Built in XC-ANDROID task 9 (Proposed): the first Quick Settings tile.** A "Quick add" tile in the launcher app opens Quick add on Home for whoever is signed in; on a locked phone it asks to unlock first, and it carries no words, group or person and grants no microphone or location permission. Not built yet: the other tiles in the list, including the protected SOS path (which needs its own safeguarded activation), the preset timer and the check-in.
+
 **Build:** slice [S10](#slices) ([§12.9](#ideas-slices)) · **Linked from:** [06BE platforms](#d-06be) · [Home](#area-home) · [Safety](#area-safety) · [Launcher](#area-launch)
 
 ##### Acceptance · `QA-XC-ANDROID` · not run
