@@ -186,7 +186,7 @@ class LedgerTest {
     @Test fun emptyLedgerSaysSo() {
         val m = model(FakeLedger().also { it.accounts.clear() })
         rule.setContent { FamTheme(UiPrefs()) { LedgerCard(suites.getValue(m)) } }
-        rule.onNodeWithText("No accounts yet").assertExists()
+        rule.onNodeWithText("No accounts yet. Add one to start keeping track.").assertExists()
     }
 
     @Test fun picturesInEasyDarkAndTablet() {

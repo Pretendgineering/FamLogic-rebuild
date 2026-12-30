@@ -60,7 +60,7 @@ fun GoalsPanel(goals: GoalsModel, ledger: LedgerModel) {
             val currencies = l.accounts.map { it.currency }.distinct()
             if (currencies.isEmpty()) FamText("Add an account first; a goal is in the currency of your accounts.", color = c.muted)
             else FamButton("Add a goal", { goals.startAdd(currencies.first()) }, kind = ButtonKind.Secondary)
-            if (s.goals.isEmpty()) FamText("No goals yet", color = c.muted)
+            if (s.goals.isEmpty()) FamText("No savings goals yet.", color = c.muted)
             for (g in s.goals) {
                 val d = goals.digitsOf(g.currency)
                 FamText(g.name + if (g.reached) ", reached" else "", style = FamTextStyle.Card)

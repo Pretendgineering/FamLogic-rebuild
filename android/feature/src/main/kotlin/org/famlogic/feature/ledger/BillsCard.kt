@@ -73,7 +73,7 @@ fun BillsPanel(model: BillsModel, ledger: LedgerModel, family: Boolean) {
         else -> {
             val currencies = l.accounts.map { it.currency }.ifEmpty { l.currencies.map { it.code } }.distinct()
             if (currencies.isNotEmpty()) FamButton(if (family) "Add a bill for the family" else "Add a bill", { model.startAdd(currencies.first()) }, kind = ButtonKind.Secondary)
-            if (s.occurrences.isEmpty()) FamText("No bills coming up", color = c.muted)
+            if (s.occurrences.isEmpty()) FamText(if (family) "No family bills yet." else "No bills yet. Add one to see what is due and when.", color = c.muted)
             for (o in s.occurrences) Occurrence(model, o, s.busy)
             if (s.bills.isNotEmpty()) {
                 FamText("All bills", weight = FontWeight.SemiBold)
