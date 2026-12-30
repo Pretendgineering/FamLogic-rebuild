@@ -72,7 +72,10 @@ fun ShellRoot(model: ShellModel, systemDark: Boolean = isSystemInDarkTheme()) {
     val home by model.homeState.collectAsState()
     FamTheme(state.prefs, systemDark) {
         androidx.compose.runtime.CompositionLocalProvider(LocalMay provides state::may) {
-            ShellContent(state, home, model, systemDark)
+            val clockStyle by model.clock.state.collectAsState()
+            androidx.compose.runtime.CompositionLocalProvider(org.famlogic.feature.home.LocalClockStyle provides clockStyle.style) {
+                ShellContent(state, home, model, systemDark)
+            }
         }
     }
 }
@@ -128,7 +131,7 @@ fun ShellContent(state: ShellState, home: HomeState, model: ShellModel, systemDa
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Fam.space(4)).padding(bottom = if (corner.value != null) 88.dp else 0.dp),
                 verticalArrangement = Arrangement.spacedBy(Fam.space(4)),
             ) {
-                if (showAppearance && state.screen !is Screen.Main) AppearanceCard(state.prefs, systemDark, model::setPrefs)
+                if (showAppearance && state.screen !is Screen.Main) AppearanceCard(state.prefs, systemDark, if (state.activeGroupId != null) model.clock else null, model::setPrefs)
                 when (val s = state.screen) {
                     Screen.Loading -> FamSkeleton(lines = 3)
                     Screen.NeedsServer -> {
@@ -183,6 +186,8 @@ private fun MainScreen(state: ShellState, home: HomeState, model: ShellModel, su
     val sync by model.sync.state.collectAsState()
     androidx.compose.runtime.DisposableEffect(Unit) { model.sync.start(); onDispose { model.sync.stop() } }
     LaunchedEffect(state.activeGroupId) { model.sync.setActive(state.activeGroupId); model.sync.catchUpActive() }
+    // The person's own clock style in this group.
+    LaunchedEffect(state.activeGroupId) { state.activeGroupId?.let { model.clock.open(it) } }
     // Load Home again when the group, the kind of screen or the viewing mode changes.
     LaunchedEffect(state.activeGroupId, surface, mode) { if (state.activeGroupId != null) model.loadHome(surface, mode) }
     // Load tasks when they are shown, and again when the group changes.
@@ -544,6 +549,7 @@ private fun GroupPart(feature: GroupFeature, active: GroupMembership, state: She
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.notices.open(active.groupId) }
             org.famlogic.feature.notices.NoticesCard(model.notices, active.groupName)
         }
+        GroupFeature.Support -> org.famlogic.feature.support.SupportCard(model.support)
         GroupFeature.Export -> {
             LaunchedEffect(active.groupId) { model.exportData.open(active.groupId) }
             org.famlogic.feature.export.ExportCard(model.exportData)
@@ -556,7 +562,7 @@ private fun GroupPart(feature: GroupFeature, active: GroupMembership, state: She
             LaunchedEffect(active.groupId, active.isGroupAdmin, LocalChangesSeen.current) { model.vault.open(active.groupId, active.isGroupAdmin) }
             org.famlogic.feature.vault.VaultCard(model.vault)
         }
-        GroupFeature.Appearance -> AppearanceCard(state.prefs, systemDark, model::setPrefs)
+        GroupFeature.Appearance -> AppearanceCard(state.prefs, systemDark, if (state.activeGroupId != null) model.clock else null, model::setPrefs)
     }
     if (state.notice.isNotEmpty()) FamBanner(BannerKind.Info, state.notice)
     if (state.error.isNotEmpty()) FamBanner(BannerKind.Error, state.error)

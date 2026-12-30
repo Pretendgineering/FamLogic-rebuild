@@ -79,6 +79,8 @@ class ShellModel(
     homeSaveDelayMs: Long = 500,
     private val outbox: org.famlogic.core.sync.Outbox = org.famlogic.core.sync.Outbox(org.famlogic.core.sync.MemoryOutboxStorage()),
     cursors: org.famlogic.core.sync.CursorStore = org.famlogic.core.sync.MemoryCursors(),
+    /** The app and version this device runs, told to the server after sign-in so the device list and a problem report can say so. */
+    private val appVersion: Pair<String, String>? = null,
 ) {
     private val _state = MutableStateFlow(ShellState(prefs = settings.load(), serverUrl = settings.serverUrl))
     val state: StateFlow<ShellState> = _state
@@ -131,6 +133,8 @@ class ShellModel(
     val wake = org.famlogic.core.wake.WakeModel({ backend?.wake }, scope, onSignedOut = { signedOutElsewhere() })
     val pantry = org.famlogic.core.pantry.PantryModel({ backend?.pantry }, scope, onSignedOut = { signedOutElsewhere() })
     val budget = org.famlogic.core.ledger.BudgetSuite(scope, { backend?.ledger }, { backend?.budgets }, { backend?.goals }, { backend?.bills }, { backend?.householdBills }, { backend?.subscriptions }, { backend?.householdSubscriptions }, { backend?.forecast }, { backend?.householdForecast }, onSignedOut = { signedOutElsewhere() })
+    val support = org.famlogic.core.support.SupportModel({ backend?.support }, scope, onSignedOut = { signedOutElsewhere() })
+    val clock = org.famlogic.core.clock.ClockModel({ backend?.clock }, scope, onSignedOut = { signedOutElsewhere() })
     val stores = org.famlogic.core.stores.StoresModel({ backend?.stores }, scope, onSignedOut = { signedOutElsewhere() })
     val pictures = org.famlogic.core.photos.PicturesModel({ backend?.pictures }, scope, onSignedOut = { signedOutElsewhere() })
     val board = org.famlogic.core.board.BoardModel({ backend?.board }, scope, onSignedOut = { signedOutElsewhere() })
@@ -224,7 +228,7 @@ class ShellModel(
             settings.activeGroupId = null
             backend = null
             home.reset()
-            tasks.clear(); budget.clear(); chores.clear(); rewards.clear(); fairness.clear(); routines.clear(); profiles.clear(); careCards.clear(); contacts.clear(); vaccines.clear(); emergency.clear(); safeJourney.clear(); trips.clear(); health.clear(); chat.clear(); tripPolls.clear(); cameras.clear(); map.clear(); history.clear(); journeys.clear(); notices.clear(); templates.clear(); safety.clear(); search.clear(); dayProfiles.clear(); quickAdd.clear(); exportData.clear(); vetVisit.clear(); managedHome.clear(); screenTime.clear(); meetings.clear(); sync.clear(); dietary.clear(); tileData.clear(); pictures.clear(); boardPolls.clear(); feedPolls.clear(); mealPolls.clear(); tools.clear(); timelines.clear(); wake.clear(); vault.clear(); maintenance.clear(); recipes.clear(); kudos.clear(); feed.clear(); meals.clear(); board.clear(); pantry.clear(); stores.clear(); timers.clear(); calendar.clear(); people.clear()
+            tasks.clear(); budget.clear(); chores.clear(); rewards.clear(); fairness.clear(); routines.clear(); profiles.clear(); careCards.clear(); contacts.clear(); vaccines.clear(); emergency.clear(); safeJourney.clear(); trips.clear(); health.clear(); chat.clear(); tripPolls.clear(); cameras.clear(); map.clear(); history.clear(); journeys.clear(); notices.clear(); templates.clear(); safety.clear(); search.clear(); dayProfiles.clear(); quickAdd.clear(); exportData.clear(); vetVisit.clear(); managedHome.clear(); screenTime.clear(); meetings.clear(); sync.clear(); dietary.clear(); tileData.clear(); pictures.clear(); boardPolls.clear(); feedPolls.clear(); mealPolls.clear(); tools.clear(); timelines.clear(); wake.clear(); vault.clear(); maintenance.clear(); recipes.clear(); kudos.clear(); feed.clear(); meals.clear(); board.clear(); pantry.clear(); stores.clear(); clock.clear(); support.clear(); timers.clear(); calendar.clear(); people.clear()
             _state.update { ShellState(prefs = it.prefs, screen = Screen.NeedsServer) }
         }
     }
@@ -461,6 +465,7 @@ class ShellModel(
 
     private fun signedIn(me: Me) {
         _state.update { it.copy(screen = Screen.Main(me), busy = false, error = "", groupsLoading = true) }
+        appVersion?.let { (app, version) -> scope.launch { try { backend?.support?.reportApp(app, version) } catch (_: ShellProblem) { } } }
         refresh()
     }
 

@@ -32,6 +32,7 @@ enum class GroupFeature(val label: String, val hint: String, val area: String? =
     Vault("Vault", "Sealed family documents", groupAdminOnly = true, section = GroupSection.Account),
     Notifications("Notifications", "Mute, quiet hours and what shows", section = GroupSection.Account),
     Export("Export my data", "Download your own records", section = GroupSection.Account),
+    Support("Report a problem", "A report you read and share yourself", section = GroupSection.Account),
     Appearance("Appearance", "View, theme and colors", section = GroupSection.Account);
 
     companion object {
