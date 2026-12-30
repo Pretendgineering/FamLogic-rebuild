@@ -115,6 +115,7 @@
   let granted = $state<Set<string>>(new Set());
   let screens = $state<SharedScreen[]>([]);
   let screenGrants = $state<Set<string>>(new Set());
+  let screenPopups = $state<Set<string>>(new Set());
   let grantError = $state('');
   async function openViewers(c: Camera) {
     grantError = '';
@@ -124,6 +125,7 @@
       members = m.members;
       granted = new Set(v.viewers.map((x) => x.membershipId));
       screenGrants = new Set(d.displayIds);
+      screenPopups = new Set(d.popupDisplayIds ?? []);
       // Shared screens are optional: with none set up, or no right to list them, the list is empty.
       screens = await api.sharedScreens(group.groupId).then((r) => r.displays).catch(() => []);
     } catch (e) {
@@ -156,8 +158,27 @@
       if (on) next.add(d.id);
       else next.delete(d.id);
       screenGrants = next;
+      if (!on) {
+        const p = new Set(screenPopups);
+        p.delete(d.id);
+        screenPopups = p;
+      }
     } catch (e) {
       grantError = e instanceof ApiError ? e.message : 'Could not change which screens show this camera.';
+    }
+  }
+
+  async function togglePopup(d: SharedScreen, on: boolean) {
+    if (!viewing) return;
+    grantError = '';
+    try {
+      await api.setCameraDisplayPopup(group.groupId, viewing.id, d.id, on);
+      const next = new Set(screenPopups);
+      if (on) next.add(d.id);
+      else next.delete(d.id);
+      screenPopups = next;
+    } catch (e) {
+      grantError = e instanceof ApiError ? e.message : 'Could not change pop-ups on this screen.';
     }
   }
 
@@ -354,7 +375,7 @@
   </ul>
   {#if screens.length}
     <h3>Shared screens</h3>
-    <p class="hint">A shared screen shows this camera only if you switch it on here, whoever is at the screen.</p>
+    <p class="hint">A shared screen shows this camera only if you switch it on here, whoever is at the screen. A pop-up is a separate switch, off until you turn it on: it briefly shows a picture over whatever the screen is showing when Frigate sees something, then puts the screen back.</p>
     <ul class="people">
       {#each screens as d (d.id)}
         <li>
@@ -362,6 +383,12 @@
             <input type="checkbox" checked={screenGrants.has(d.id)} onchange={(e) => void toggleScreen(d, (e.currentTarget as HTMLInputElement).checked)} />
             <span>{d.name}{d.room ? `, ${d.room}` : ''}</span>
           </label>
+          {#if screenGrants.has(d.id)}
+            <label class="check sub">
+              <input type="checkbox" checked={screenPopups.has(d.id)} onchange={(e) => void togglePopup(d, (e.currentTarget as HTMLInputElement).checked)} />
+              <span>Pop up when something happens at this camera</span>
+            </label>
+          {/if}
         </li>
       {/each}
     </ul>
@@ -400,5 +427,6 @@
   .match { grid-template-columns: 1fr auto; align-items: end; }
   .kinds { border: 0; margin: 0 0 var(--s3); padding: 0; display: grid; gap: var(--s1); }
   .kinds legend { padding: 0; color: var(--c-muted); font-size: var(--font-hint); }
+  .sub { margin-left: var(--s5, 2rem); }
   .check { display: flex; align-items: center; gap: var(--s2); min-height: var(--control-min); }
 </style>

@@ -4,6 +4,7 @@
 // all-day events by the date in the event's own zone.
 import type { CalendarOccurrence } from '../api/client';
 import { clockHour12 } from '../lib/clockPref.svelte';
+import { appFirstDay, appLocale } from '../lib/locale.svelte';
 
 export type View = 'month' | 'week' | 'workweek' | 'threeday' | 'day' | 'agenda';
 
@@ -44,15 +45,9 @@ export function todayKey(now = new Date()): string {
   return keyOf(now.getFullYear(), now.getMonth() + 1, now.getDate());
 }
 
-/** The viewer's first day of the week: 0 Sunday, 1 Monday. Monday when the browser does not say. */
+/** The viewer's first day of the week: 0 Sunday, 1 Monday, 6 Saturday. From their chosen week start, else their region. */
 export function localFirstDay(): number {
-  try {
-    const wi = (new Intl.Locale(navigator.language) as unknown as { weekInfo?: { firstDay: number } }).weekInfo;
-    if (wi) return wi.firstDay % 7;
-  } catch {
-    /* an older browser */
-  }
-  return 1;
+  return appFirstDay();
 }
 
 export interface Cell {
@@ -170,13 +165,13 @@ export function byDay(list: CalendarOccurrence[]): Map<string, CalendarOccurrenc
 }
 
 export function timeLabel(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
+  return new Date(iso).toLocaleTimeString(appLocale(), { hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
 }
 export function dayLabel(k: string, opts: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }): string {
-  return new Intl.DateTimeFormat([], { ...opts, timeZone: 'UTC' }).format(utcDate(k));
+  return new Intl.DateTimeFormat(appLocale(), { ...opts, timeZone: 'UTC' }).format(utcDate(k));
 }
 export function monthLabel(k: string): string {
-  return new Intl.DateTimeFormat([], { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(utcDate(k));
+  return new Intl.DateTimeFormat(appLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(utcDate(k));
 }
 /** The viewer's own zone, for new events. */
 export function localZone(): string {

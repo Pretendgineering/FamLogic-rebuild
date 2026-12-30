@@ -56,6 +56,8 @@ class FakeBills(val refuse: Boolean = false) : BillsBackend by NoBillsBackend {
     val chores = mutableListOf<String>()
     var who: List<Pair<String, String>> = emptyList()
     override suspend fun people(groupId: String) = who
+    val edits = mutableListOf<String>()
+    override suspend fun update(groupId: String, billId: String, request: LedgerBillRequest) { edits += "$billId ${request.name} ${request.amount} ${request.rule} from=${request.effectiveFrom} chore=${request.choreLead} ${request.choreAssignees} auto=${request.autopay} cur=${request.currency}" }
     override suspend fun create(groupId: String, request: LedgerBillRequest) { chores += "${request.choreLead} ${request.choreAssignees}"; log += "bill ${request.name} ${request.currency} ${request.amount} ${request.variable} ${request.start} ${request.rule}" }
     override suspend fun delete(groupId: String, billId: String) { log += "delete $billId" }
     override suspend fun pay(groupId: String, billId: String, request: LedgerBillPaymentRequest) { log += "pay $billId ${request.occurrence} ${request.amount} ${request.date} ${request.newEntry?.accountId}" }
@@ -163,6 +165,27 @@ class BillsSubscriptionsTest {
         rule.waitForIdle()
         assertEquals(listOf("3 [m-2]"), family.chores)
         assertEquals(listOf(Pair("m-g1", "Mira"), Pair("m-2", "Jonas")), s.familyBills.state.value.people)
+    }
+
+    @Test fun aBillCanBeChangedFromADateAndItsChoreCleared() {
+        val b = FakeBills()
+        val s = suite(bills = b)
+        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(s) } }
+        rule.onNodeWithText("Bills").performScrollTo().performClick()
+        rule.onNodeWithText("Change Rent").performClick()
+        rule.onNodeWithText("Change a bill").assertExists()
+        rule.onNodeWithContentDescription("Amount in USD").performTextReplacement("1250")
+        rule.onNodeWithText("Earlier months keep what they had.").assertExists()
+        rule.onNodeWithText("1 week before").performClick()
+        shot("change-bill-phone")
+        rule.onNodeWithText("Save the bill").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("b1 Rent 125000 FREQ=MONTHLY from=2026-12-24 chore=7 [] auto=false cur=null"), b.edits)
+        s.bills.startEdit(s.bills.state.value.bills.first())
+        s.bills.edit((s.bills.state.value.form as org.famlogic.core.ledger.BillForm.Add).copy(choreLead = 0))
+        s.bills.save()
+        rule.waitForIdle()
+        assertEquals("b1 Rent 120000 FREQ=MONTHLY from=2026-12-24 chore=0 [] auto=false cur=null", b.edits.last())
     }
 
     @Test fun theFamilysBillsSayPlainlyWhenThePersonMayNotSeeThem() {

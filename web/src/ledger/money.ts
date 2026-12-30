@@ -1,3 +1,4 @@
+import { appLocale } from '../lib/locale.svelte';
 // Money in the Budget screen is a whole number of minor units (cents) and never a float. These helpers turn
 // what a person types into that number, and back into words, without doing arithmetic on fractions.
 
@@ -30,14 +31,14 @@ export function formatMinor(minor: number, currency: string, digits: number): st
   const base = 10 ** digits;
   const whole = Math.floor(abs / base);
   const frac = abs % base;
-  const wholeText = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(whole);
+  const wholeText = new Intl.NumberFormat(appLocale(), { maximumFractionDigits: 0 }).format(whole);
   const text = digits > 0 ? `${wholeText}${decimalMark()}${String(frac).padStart(digits, '0')}` : wholeText;
   return `${neg ? '\u2212' : ''}${text} ${currency}`;
 }
 
 let mark: string | undefined;
 function decimalMark(): string {
-  if (!mark) mark = new Intl.NumberFormat(undefined, { minimumFractionDigits: 1 }).formatToParts(1.1).find((p) => p.type === 'decimal')?.value ?? '.';
+  if (!mark) mark = new Intl.NumberFormat(appLocale(), { minimumFractionDigits: 1 }).formatToParts(1.1).find((p) => p.type === 'decimal')?.value ?? '.';
   return mark;
 }
 

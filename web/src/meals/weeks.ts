@@ -1,3 +1,4 @@
+import { appLocale } from '../lib/locale.svelte';
 // Dates and drag targets for the meal plan.
 
 /** "2026-12-21" for a local date. */
@@ -26,7 +27,7 @@ export function addDays(day: string, n: number): string {
 /** "Mon 21 Dec" for an ISO date. */
 export function dayLabel(day: string): string {
   const [y, m, d] = day.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  return new Date(y, m - 1, d).toLocaleDateString(appLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
 /** Where an Alt+arrow key sends a meal: left and right change the day, up and down the slot. */

@@ -24,6 +24,7 @@ type JourneyService interface {
 	Saved(ctx context.Context, a records.Actor) ([]journeys.Saved, error)
 	RemoveSaved(ctx context.Context, a records.Actor, id string) error
 	StartSaved(ctx context.Context, a records.Actor, id string) (journeys.Journey, error)
+	PastOn(ctx context.Context, a records.Actor, day string) ([]journeys.Past, error)
 	Usual(ctx context.Context, a records.Actor, destination, placeID string) (journeys.Usual, error)
 }
 
@@ -133,6 +134,18 @@ func journeyRoutes(mux *http.ServeMux, id Identity, gs Groups, js JourneyService
 		out := IncomingJourneyList{Journeys: make([]IncomingJourney, 0, len(list))}
 		for _, x := range list {
 			out.Journeys = append(out.Journeys, IncomingJourney{Id: x.ID, Traveller: x.Traveller, TravellerId: x.TravellerID, Destination: x.Destination, StartedAt: x.StartedAt, ExpiresAt: x.ExpiresAt, EtaAt: x.EtaAt, EtaState: x.EtaState, NearAt: &x.NearAt})
+		}
+		writeJSON(w, http.StatusOK, out)
+	})
+	route("GET "+base+"/past", false, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		list, err := js.PastOn(r.Context(), a, r.URL.Query().Get("day"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		out := PastJourneyList{Journeys: make([]PastJourney, 0, len(list))}
+		for _, p := range list {
+			out.Journeys = append(out.Journeys, PastJourney{Id: p.ID, Destination: p.Destination, StartedAt: p.StartedAt, EndedAt: p.EndedAt, Status: p.Status})
 		}
 		writeJSON(w, http.StatusOK, out)
 	})

@@ -132,6 +132,8 @@ interface MaintenanceBackend {
     suspend fun binDays(groupId: String, assetId: String): List<BinDay> = emptyList()
     suspend fun addBinDay(groupId: String, assetId: String, request: AddBinDayRequest): Unit = error("no server")
     suspend fun retireBinDay(groupId: String, assetId: String, binDay: BinDay): Unit = error("no server")
+    suspend fun removeFill(groupId: String, assetId: String, fillId: String): Unit = error("no server")
+    suspend fun removeDocument(groupId: String, assetId: String, documentId: String): Unit = error("no server")
     suspend fun calendarChoices(groupId: String): List<CalendarChoice> = emptyList()
     /** The fuel log of a vehicle, or null when this person has no access to fuel records (a separate permission). */
     suspend fun fuel(groupId: String, assetId: String): FuelLog? = null
@@ -173,6 +175,8 @@ class ApiMaintenanceBackend(baseUrl: String, client: Call.Factory = Hardened.cli
     private val calendars = CalendarApi(baseUrl, client)
     override suspend fun binDays(groupId: String, assetId: String) = guarded { api.listBinDays(groupId, assetId).binDays }
     override suspend fun addBinDay(groupId: String, assetId: String, request: AddBinDayRequest) { guarded { api.addBinDay(groupId, assetId, request) } }
+    override suspend fun removeFill(groupId: String, assetId: String, fillId: String) { guarded { api.removeFillUp(groupId, assetId, fillId) } }
+    override suspend fun removeDocument(groupId: String, assetId: String, documentId: String) { guarded { api.removeMaintenanceDocument(groupId, assetId, documentId) } }
     override suspend fun retireBinDay(groupId: String, assetId: String, binDay: BinDay) { guarded { api.retireBinDay(groupId, assetId, binDay.id, RetireBinDayRequest(binDay.revision, newChangeId())) } }
     override suspend fun calendarChoices(groupId: String) = guarded { calendars.listCalendars(groupId).calendars.filter { !it.readOnly }.map { CalendarChoice(it.id, it.name) } }
     override suspend fun fuel(groupId: String, assetId: String): FuelLog? = try {
@@ -414,6 +418,26 @@ class MaintenanceModel(
         scope.launch {
             val b = backend() ?: return@launch
             try { b.retireBinDay(g, id, binDay); load() } catch (e: ShellProblem) { problem(e, "Could not stop this collection day.") }
+        }
+    }
+
+    /** Takes the last fill-up off the log (a mistyped one); the economy figures are worked out again from what is left. */
+    fun removeLastFill() {
+        val g = groupId ?: return
+        val id = _state.value.detail?.asset?.id ?: return
+        val fill = _state.value.fuel?.fills?.lastOrNull() ?: return
+        scope.launch {
+            val b = backend() ?: return@launch
+            try { b.removeFill(g, id, fill.id); load() } catch (e: ShellProblem) { problem(e, "Could not remove this fill-up.") }
+        }
+    }
+
+    fun removeDocument(doc: MaintenanceDocument) {
+        val g = groupId ?: return
+        val id = _state.value.detail?.asset?.id ?: return
+        scope.launch {
+            val b = backend() ?: return@launch
+            try { b.removeDocument(g, id, doc.id); load() } catch (e: ShellProblem) { problem(e, "Could not remove this document.") }
         }
     }
 

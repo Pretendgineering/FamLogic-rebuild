@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { appLocale } from '../lib/locale.svelte';
   import { clockHour12 } from '../lib/clockPref.svelte';
   // Shared pet care: one tap to say the dog is fed, with a warning if someone just did.
   import { onMount, untrack } from 'svelte';
@@ -144,7 +145,7 @@
     <details>
       <summary>Care log</summary>
       <ul class="hist">
-        {#each entries as e (e.id)}<li>{new Date(e.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short', hour12: clockHour12() })} · {e.kind} · {name(e.by)}{e.note ? ` · ${e.note}` : ''}</li>{/each}
+        {#each entries as e (e.id)}<li>{new Date(e.at).toLocaleString(appLocale(), { dateStyle: 'medium', timeStyle: 'short', hour12: clockHour12() })} · {e.kind} · {name(e.by)}{e.note ? ` · ${e.note}` : ''}</li>{/each}
       </ul>
     </details>
   {/if}

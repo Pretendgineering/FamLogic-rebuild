@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { appLocale } from '../lib/locale.svelte';
   // Forecast: a look ahead at what is already recorded. It guesses no income and moves no money. The bills still
   // to pay, the subscriptions about to renew and the cash accounts today are set side by side, one currency at a
   // time. A past-due bill counts as due today, and a bill with no amount yet is an estimate, marked as one.
@@ -32,7 +33,7 @@
   ];
   const digitsOf = (code: string) => currencies.find((c) => c.code === code)?.digits ?? 2;
   const money = (n: number, code: string) => formatMinor(n, code, digitsOf(code));
-  const dayWords = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const dayWords = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString(appLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
   const rangeWords = (a: string, b: string) => `${dayWords(a)} to ${dayWords(b)}`;
 
   async function load() {

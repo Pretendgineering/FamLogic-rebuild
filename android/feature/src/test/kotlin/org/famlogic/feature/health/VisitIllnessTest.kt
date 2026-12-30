@@ -35,7 +35,7 @@ import org.robolectric.annotation.GraphicsMode
 internal class FakeNotes : HealthBackend {
     val log = mutableListOf<String>()
     var visits = listOf(
-        HealthAppointment(id = "v1", revision = 2, title = "Dentist", day = "2027-01-12", questions = listOf("Is the brace needed?"), notes = "Bring the X-ray", done = false),
+        HealthAppointment(id = "v1", revision = 2, title = "Dentist", day = "2027-01-12", questions = listOf("Is the brace needed?"), notes = "Bring the X-ray", done = false, followUp = "2027-01-14"),
         HealthAppointment(id = "v2", revision = 1, title = "Eye test", day = "", questions = emptyList(), notes = "", done = true, by = "m9"),
     )
     var episodes = listOf(
@@ -47,8 +47,12 @@ internal class FakeNotes : HealthBackend {
     override suspend fun markVisit(groupId: String, a: HealthAppointment, done: Boolean) { log += "mark ${a.id} $done" }
     override suspend fun deleteVisit(groupId: String, id: String) { log += "delete visit $id" }
     override suspend fun illnesses(groupId: String) = episodes
+    override suspend fun linkOptions(groupId: String) = listOf(
+        org.famlogic.core.api.models.HealthIllnessLink("e1", org.famlogic.core.api.models.HealthIllnessLink.Kind.reading, "2026-12-03", "temperature 38.4 C"),
+        org.famlogic.core.api.models.HealthIllnessLink("d1", org.famlogic.core.api.models.HealthIllnessLink.Kind.dose, "2026-12-02", "Ibuprofen, taken"),
+    )
     override suspend fun addIllness(groupId: String, f: IllnessForm) { log += "add illness [${f.title}] ${f.started} [${f.ended}] ${f.log.map { it.text }}" }
-    override suspend fun editIllness(groupId: String, i: HealthIllness, f: IllnessForm) { log += "edit illness ${i.id} [${f.ended}]" }
+    override suspend fun editIllness(groupId: String, i: HealthIllness, f: IllnessForm) { log += "edit illness ${i.id} [${f.ended}] links=${f.links}" }
     override suspend fun deleteIllness(groupId: String, id: String) { log += "delete illness $id" }
 }
 
@@ -73,6 +77,7 @@ class VisitIllnessTest {
         rule.onNodeWithText("Dentist").assertExists()
         rule.onNodeWithText("- Is the brace needed?").assertExists()
         rule.onNodeWithText("Bring the X-ray").assertExists()
+        rule.onNodeWithText("2027-01-12, reminder 2027-01-14").assertExists()
         rule.onNodeWithText("Added by a carer").assertExists()
         rule.onNodeWithContentDescription("Change Dentist").assertExists()
         rule.onNodeWithContentDescription("Change Eye test").assertDoesNotExist()
@@ -108,6 +113,17 @@ class VisitIllnessTest {
         rule.onNodeWithContentDescription("Note 1").performTextInput("Runny nose")
         rule.onNodeWithText("Save").performClick(); rule.waitForIdle()
         assertTrue(b.log.single().startsWith("add illness [Cold] 2026-12-24 [] [Runny nose]"))
+    }
+
+    @Test fun readingsAndDosesCanBeTiedToAnEpisode() {
+        val b = FakeNotes()
+        show(b)
+        rule.onNodeWithText("Illness", substring = false).performScrollTo().performClick(); rule.waitForIdle()
+        rule.onNodeWithContentDescription("Change Chickenpox").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Tie readings and doses to this episode").assertExists()
+        rule.onNodeWithText("2026-12-02: Ibuprofen, taken").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Save").performClick(); rule.waitForIdle()
+        assertTrue(b.log.last().endsWith("links=[d1]"))
     }
 }
 

@@ -87,6 +87,8 @@ class FakeMaintenance(var costsVisible: Boolean = true, var offline: Boolean = f
     override suspend fun changeRule(groupId: String, assetId: String, ruleId: String, request: org.famlogic.core.api.models.ChangeMaintenanceRuleRequest) { log += "change $ruleId rev=${request.baseRevision} days=${request.everyDays} use=${request.everyMeter} from ${request.effectiveFrom}${request.seasonFrom?.let { " season=$it..${request.seasonTo}" } ?: ""}" }
     override suspend fun renew(groupId: String, assetId: String, renewalId: String, request: org.famlogic.core.api.models.RenewMaintenanceRenewalRequest) { log += "renew $renewalId rev=${request.baseRevision} ${request.expires}" }
     override suspend fun documents(groupId: String, assetId: String, query: String) = documents.filter { query.isBlank() || it.title.contains(query, true) }.also { if (query.isNotBlank()) log += "documents q=$query" }
+    override suspend fun removeFill(groupId: String, assetId: String, fillId: String) { log += "remove fill $fillId"; fuelLog = fuelLog.copy(fills = fuelLog.fills.filter { it.id != fillId }) }
+    override suspend fun removeDocument(groupId: String, assetId: String, documentId: String) { log += "remove document $documentId"; documents.removeAll { it.id == documentId } }
     override suspend fun addDocument(groupId: String, assetId: String, request: org.famlogic.core.api.models.AddMaintenanceDocumentRequest) { log += "document ${request.category?.value} ${request.title} ${request.url}" }
     override suspend fun homeFeatures(groupId: String, assetId: String) = features.toList()
     override suspend fun setHomeFeature(groupId: String, assetId: String, featureId: String, ticked: Boolean, changeId: String): List<org.famlogic.core.api.models.HomeFeature> {
@@ -300,6 +302,19 @@ class MaintenanceTest {
         assertTrue(m.canSave(m.state.value.form))
         m.save()
         assertTrue(b.log.contains("fill 38.5 l reading=41900.0 meter=mt1 cents=6120 full=false"))
+    }
+
+    @Test fun aMistypedFillAndAnOldDocumentCanBeRemoved() {
+        val b = FakeMaintenance()
+        val m = model(b)
+        rule.setContent { FamTheme(UiPrefs()) { MaintenanceCard(m) } }
+        rule.onNodeWithText("Cedar family car").performClick()
+        rule.onNodeWithText("Remove the last fill-up").performClick(); rule.waitForIdle()
+        assertTrue(b.log.contains("remove fill f1"))
+        rule.onNodeWithText("Remove the last fill-up").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Remove Owner manual").performClick(); rule.waitForIdle()
+        assertTrue(b.log.contains("remove document d1"))
+        rule.onNodeWithText("Owner manual (manual)").assertDoesNotExist()
     }
 
     @Test fun collectionDaysAreListedAddedAndStopped() {

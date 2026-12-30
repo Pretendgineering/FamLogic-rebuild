@@ -491,6 +491,12 @@ type screenCameras interface {
 	ScreenSnapshot(ctx context.Context, groupID, displayID, cameraID string) (cameras.Snapshot, error)
 }
 
+// screenCameraEvents is what a screen needs to pop a camera event up.
+type screenCameraEvents interface {
+	ScreenEvents(ctx context.Context, groupID, displayID string, after int64) ([]cameras.ScreenEvent, int64, error)
+	PopupSnapshot(ctx context.Context, groupID, displayID, cameraID string) (cameras.Snapshot, error)
+}
+
 // ScreenReaders are the services a screen may read from. Each is held as `any`,
 // and a route exists only for a service that has its Screen methods.
 type ScreenReaders struct {
@@ -899,6 +905,57 @@ func displayScreenRoutes(mux *http.ServeMux, ds DisplayService, rd ScreenReaders
 			w.WriteHeader(http.StatusOK)
 			_, _ = w.Write(snap.Data)
 		}))
+	}
+	if ev, ok := rd.Cameras.(screenCameraEvents); ok {
+		// A camera event pops up on a screen only when an admin turned pop-ups on for that camera on that one
+		// screen, which is a separate permission from showing the camera in a tile. Any page may be showing,
+		// so these are not tied to a tile. The screen is told a name and a kind of object; the picture is a
+		// second ask under the same permission, never kept.
+		mux.HandleFunc("GET /v1/display/camera-events", func(w http.ResponseWriter, r *http.Request) {
+			sc, ok := screenOf(w, r)
+			if !ok {
+				return
+			}
+			// No `after` means "start now"; 0 is a real point (nothing had happened yet).
+			after := int64(-1)
+			if v := r.URL.Query().Get("after"); v != "" {
+				n, err := strconv.ParseInt(v, 10, 64)
+				if err != nil || n < 0 {
+					writeError(w, http.StatusBadRequest, "that is not a valid point")
+					return
+				}
+				after = n
+			}
+			list, cursor, err := ev.ScreenEvents(r.Context(), sc.GroupID, sc.Display.ID, after)
+			if err != nil {
+				cameraFail(w, err)
+				return
+			}
+			out := ScreenCameraEvents{Cursor: cursor, Events: make([]ScreenCameraEvent, 0, len(list))}
+			for _, e := range list {
+				at, _ := time.Parse(time.RFC3339Nano, e.At)
+				out.Events = append(out.Events, ScreenCameraEvent{Id: e.ID, CameraId: e.CameraID, CameraName: e.CameraName, Label: e.Label, At: at})
+			}
+			writeJSON(w, http.StatusOK, out)
+		})
+		mux.HandleFunc("GET /v1/display/camera-events/{cameraId}/snapshot", func(w http.ResponseWriter, r *http.Request) {
+			sc, ok := screenOf(w, r)
+			if !ok {
+				return
+			}
+			snap, err := ev.PopupSnapshot(r.Context(), sc.GroupID, sc.Display.ID, r.PathValue("cameraId"))
+			if err != nil {
+				cameraFail(w, err)
+				return
+			}
+			h := w.Header()
+			h.Set("Content-Type", snap.ContentType)
+			h.Set("X-Content-Type-Options", "nosniff")
+			h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+			h.Set("Cache-Control", "private, no-store")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(snap.Data)
+		})
 	}
 	if pp, ok := rd.People.(interface {
 		ScreenPeople(ctx context.Context, groupID string) ([]profiles.Person, error)

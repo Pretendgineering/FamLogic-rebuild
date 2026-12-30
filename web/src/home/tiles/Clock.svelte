@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { appLocale } from '../../lib/locale.svelte';
   import { onDestroy } from 'svelte';
   let { w, h, hour24 = false }: { w: number; h: number; hour24?: boolean } = $props();
-  const fmtTime = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: !hour24 });
-  const fmtDate = (d: Date) => d.toLocaleDateString([], { month: 'long', day: 'numeric' });
-  const fmtDay = (d: Date) => d.toLocaleDateString([], { weekday: 'long' });
+  const fmtTime = (d: Date) => d.toLocaleTimeString(appLocale(), { hour: 'numeric', minute: '2-digit', hour12: !hour24 });
+  const fmtDate = (d: Date) => d.toLocaleDateString(appLocale(), { month: 'long', day: 'numeric' });
+  const fmtDay = (d: Date) => d.toLocaleDateString(appLocale(), { weekday: 'long' });
   let now = $state(new Date());
   // Only the text that changed is replaced, once a minute, so nothing flashes.
   const timer = setInterval(() => {
