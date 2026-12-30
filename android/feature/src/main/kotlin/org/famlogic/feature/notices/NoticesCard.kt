@@ -87,6 +87,23 @@ fun NoticesCard(model: NoticesModel, groupName: String) {
         }
         if (model.locked("notice.quiet.enabled")) FamText(NoticeWords.lock(groupName), style = FamTextStyle.Hint, color = c.muted)
 
+        if (s.settings["notice.digest.mode"] != null) {
+            FamText("Digest of ordinary updates", weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            val locked = model.locked("notice.digest.mode")
+            for ((id, label, hint) in NoticeWords.digestModes) {
+                FamChoice(label, model.text("notice.digest.mode") == id, { if (!busy && !locked) model.put("notice.digest.mode", id) })
+                FamText(hint, style = FamTextStyle.Hint, color = c.muted)
+            }
+            if (model.text("notice.digest.mode") != "off") {
+                FamText("When it arrives", weight = FontWeight.SemiBold)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
+                    for ((id, label) in NoticeWords.digestTimes) FamChoice(label, model.text("notice.digest.when") == id, { if (!busy && !model.locked("notice.digest.when")) model.put("notice.digest.when", id) })
+                }
+            }
+            FamText(NoticeWords.DIGEST_NOTE, style = FamTextStyle.Hint, color = c.muted)
+            if (locked) FamText(NoticeWords.lock(groupName), style = FamTextStyle.Hint, color = c.muted)
+        }
+
         FamText("What a notification shows", weight = FontWeight.SemiBold)
         for ((id, label, hint) in NoticeWords.previews) {
             FamChoice(label, model.text("notice.preview") == id, { if (!busy && !model.locked("notice.preview")) model.put("notice.preview", id) })

@@ -35,6 +35,8 @@ private class FakeSettings : SettingsBackend {
         "notice.quiet.start" to setting("notice.quiet.start", "22:00"),
         "notice.quiet.end" to setting("notice.quiet.end", "07:00"),
         "notice.timezone" to setting("notice.timezone", "UTC"),
+        "notice.digest.mode" to setting("notice.digest.mode", "off"),
+        "notice.digest.when" to setting("notice.digest.when", "evening"),
         "profiles.size_reminders" to setting("profiles.size_reminders", true, MySetting.Type.boolean),
     )
     override suspend fun list(groupId: String) = all.values.toList()
@@ -65,6 +67,25 @@ class NoticesCardTest {
         rule.onNodeWithText("Unmute").assertExists()
         val dir = File(System.getenv("FAMLOGIC_SHOTS") ?: "build/screenshots").apply { mkdirs() }
         rule.onRoot().captureRoboImage(File(dir, "notifications-phone.png").path)
+    }
+
+    @Test fun aDigestCanReplaceOrdinaryUpdatesAndSaysWhenItArrives() {
+        val b = FakeSettings()
+        val model = NoticesModel({ b }, CoroutineScope(Dispatchers.Unconfined))
+        model.open("g1")
+        rule.setContent { FamTheme(UiPrefs(), systemDark = false) { NoticesCard(model, "Cedar family") } }
+        rule.onNodeWithText("Digest of ordinary updates").assertExists()
+        rule.onNodeWithText("When it arrives").assertDoesNotExist()
+        rule.onNodeWithText("In a digest").performClick()
+        rule.waitForIdle()
+        assertEquals("set notice.digest.mode digest_only", b.log.last())
+        rule.onNodeWithText("When it arrives").assertExists()
+        rule.onNodeWithText("Morning (about 8 am)").performClick()
+        rule.waitForIdle()
+        assertEquals("set notice.digest.when morning", b.log.last())
+        rule.onNodeWithText("A digest only says how many updates there are and where, at the level you chose below. It leaves out anything you can no longer see. Urgent and important notices never wait for it.").assertExists()
+        val dir = File(System.getenv("FAMLOGIC_SHOTS") ?: "build/screenshots").apply { mkdirs() }
+        rule.onRoot().captureRoboImage(File(dir, "digest-phone.png").path)
     }
 
     private class FakeAlerts(var needs: Boolean, val allow: Boolean) : DeviceAlerts {
