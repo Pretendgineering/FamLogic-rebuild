@@ -38063,6 +38063,9 @@ components:
         by:
           type: string
           description: The carer who added it. Left out when the person made it.
+        followUp:
+          type: string
+          description: A day to be reminded, only for the person's own notes. Left out when none; a carer never sees it.
     HealthAppointmentList:
       type: object
       required: [appointments]
@@ -38087,6 +38090,9 @@ components:
           type: string
         changeId:
           type: string
+        followUp:
+          type: string
+          description: A day to be reminded. The reminder names nothing about the note.
     EditHealthAppointmentRequest:
       type: object
       required: [baseRevision, changeId]
@@ -38108,6 +38114,9 @@ components:
           type: boolean
         changeId:
           type: string
+        followUp:
+          type: string
+          description: A day to be reminded. An empty day clears it.
     HealthIllnessLine:
       type: object
       required: [day, text]

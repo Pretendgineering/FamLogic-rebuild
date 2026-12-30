@@ -111,7 +111,8 @@ await page.route('**/v1/**', (route) => {
   if (u.pathname === '/v1/groups/g1/health/appointments' && req.method() === 'POST') {
     const b = req.postDataJSON();
     calls.push(`VISIT ${b.title} ${b.day} ${(b.questions ?? []).join('|')}`);
-    visits.push({ id: 'ap1', revision: 1, title: b.title, day: b.day ?? '', questions: b.questions ?? [], notes: b.notes ?? '', done: false });
+    calls.push(`FOLLOWUP ${b.followUp ?? ''}`);
+    visits.push({ id: 'ap1', revision: 1, title: b.title, day: b.day ?? '', questions: b.questions ?? [], notes: b.notes ?? '', done: false, ...(b.followUp ? { followUp: b.followUp } : {}) });
     return json(visits[0], 201);
   }
   if (u.pathname === '/v1/groups/g1/health/illnesses' && req.method() === 'GET') return json({ illnesses: eps });
@@ -248,8 +249,10 @@ await page.click('.visits button:has-text("Add a visit note")');
 await page.fill('dialog[open] label:has-text("What the visit is") input', 'Dr Okafor');
 await page.fill('dialog[open] label:has-text("The day") input', '2027-01-12');
 await page.fill('dialog[open] input[aria-label="Question 1"]', 'Is the cough normal?');
+await page.fill('dialog[open] label:has-text("Remind me on") input', '2027-01-19');
 await page.click('dialog[open] button:has-text("Save")');
 await page.waitForSelector('.visits .row-card >> text=Is the cough normal?');
+check(calls.includes('FOLLOWUP 2027-01-19') && (await page.locator('.visits').textContent()).includes('reminder 2027-01-19'), 'the reminder day was sent and shown');
 check(calls.includes('VISIT Dr Okafor 2027-01-12 Is the cough normal?'), 'the visit note was sent: ' + calls.filter((c) => c.startsWith('VISIT')).join('|'));
 // Illness episodes: private, and a printable summary of the ones picked.
 await page.click('[role=tab]:has-text("Illness")');

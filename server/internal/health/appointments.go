@@ -28,6 +28,9 @@ type Appointment struct {
 	Questions []string
 	Notes     string
 	Done      bool
+	// FollowUp is a day to be reminded, or empty. The reminder is sent to the person who made the note, and
+	// only a carer's view never shows it. The reminder itself names nothing about Health.
+	FollowUp string
 	// By is the carer who added it. Empty when the person made it.
 	By string
 }
@@ -36,6 +39,7 @@ type Appointment struct {
 type AppointmentInput struct {
 	Title, On, Notes, ChangeID string
 	Questions                  []string
+	FollowUp                   string
 }
 
 // AppointmentEdit changes one; nil leaves a field and an empty day clears it.
@@ -43,6 +47,7 @@ type AppointmentEdit struct {
 	Title, On, Notes *string
 	Questions        *[]string
 	Done             *bool
+	FollowUp         *string
 }
 
 func (a *Appointment) check() error {
@@ -50,7 +55,7 @@ func (a *Appointment) check() error {
 	if a.Title == "" || !text(a.Title, 100) {
 		return fmt.Errorf("%w: name the visit, in up to 100 characters", ErrBad)
 	}
-	if !day(a.On) {
+	if !day(a.On) || !day(a.FollowUp) {
 		return fmt.Errorf("%w: a day looks like 2026-12-31", ErrBad)
 	}
 	if !text(a.Notes, 2000) {
@@ -79,7 +84,7 @@ func (a Appointment) payload() map[string]any {
 	for _, q := range a.Questions {
 		qs = append(qs, q)
 	}
-	return map[string]any{"type": typeAppointment, "title": a.Title, "on": a.On, "questions": qs, "notes": a.Notes, "done": a.Done}
+	return map[string]any{"type": typeAppointment, "title": a.Title, "on": a.On, "questions": qs, "notes": a.Notes, "done": a.Done, "follow_up": a.FollowUp}
 }
 
 func strList(p map[string]any, k string) []string {
@@ -97,7 +102,7 @@ func strList(p map[string]any, k string) []string {
 func appointmentOf(r records.Record) Appointment {
 	done, _ := r.Payload["done"].(bool)
 	return Appointment{ID: r.ID, Revision: r.Revision, Title: str(r.Payload, "title"), On: str(r.Payload, "on"), Questions: strList(r.Payload, "questions"),
-		Notes: str(r.Payload, "notes"), Done: done}
+		Notes: str(r.Payload, "notes"), Done: done, FollowUp: str(r.Payload, "follow_up")}
 }
 
 // AddAppointment keeps a visit note for the actor.
@@ -108,7 +113,7 @@ func (s *Service) AddAppointment(ctx context.Context, a Actor, in AppointmentInp
 	if in.ChangeID == "" {
 		return Appointment{}, fmt.Errorf("%w: missing change id", ErrBad)
 	}
-	ap := Appointment{Title: in.Title, On: in.On, Notes: in.Notes, Questions: in.Questions}
+	ap := Appointment{Title: in.Title, On: in.On, Notes: in.Notes, Questions: in.Questions, FollowUp: in.FollowUp}
 	if err := ap.check(); err != nil {
 		return Appointment{}, err
 	}
@@ -179,6 +184,9 @@ func (s *Service) EditAppointment(ctx context.Context, a Actor, id string, base 
 	}
 	if in.Done != nil {
 		ap.Done = *in.Done
+	}
+	if in.FollowUp != nil {
+		ap.FollowUp = *in.FollowUp
 	}
 	if err := ap.check(); err != nil {
 		return Appointment{}, err
