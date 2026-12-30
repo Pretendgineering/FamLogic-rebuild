@@ -104,3 +104,39 @@ html[data-vision]:not([data-vision='standard']) .dot[style*='--ev-purple'] { bor
 html[data-vision]:not([data-vision='standard']) .dot[style*='--ev-pink'] { border-radius: 0; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
 html[data-vision]:not([data-vision='standard']) .dot[style*='--ev-brown'] { border-radius: 2px; height: 0.4rem; width: 1rem; }
 html[data-vision]:not([data-vision='standard']) .dot[style*='--ev-gray'] { border-radius: 0; clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 25% 25%, 25% 75%, 75% 75%, 75% 25%, 25% 25%); }
+
+/* Input (XC-ACCESS, IDEA-384). Targets: every control keeps at least this height and its spacing grows a step. */
+html[data-targets='larger'] {
+  --control-min: 56px;
+  --s2: 10px;
+  --s3: 14px;
+}
+html[data-targets='largest'] {
+  --control-min: 64px;
+  --s2: 12px;
+  --s3: 18px;
+}
+html[data-mode='easy'][data-targets='larger'] {
+  --control-min: 64px;
+}
+html[data-mode='easy'][data-targets='largest'] {
+  --control-min: 72px;
+}
+/* A thicker, doubled focus ring that shows on any colour. */
+html[data-focus='thick'] :focus-visible {
+  outline: 5px solid var(--c-accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--c-surface);
+}
+/* Calm: no movement, whatever the device says. */
+html[data-motion='calm'] *,
+html[data-motion='calm'] *::before,
+html[data-motion='calm'] *::after {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
+}
+html[data-motion='calm'] {
+  --feedback-ms: 0ms;
+  --panel-ms: 0ms;
+}
