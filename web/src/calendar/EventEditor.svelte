@@ -21,7 +21,7 @@
   import { localZone } from './dates';
   import { fromInput, plusHour, reminderChoices, reminderLabel, repeatIdOf, repeats, ruleOf, toggleReminder, toInput } from './rules';
 
-  let { api, groupId, me, calendars, occurrence, day, onsaved, onclose }: {
+  let { api, groupId, me, calendars, occurrence, day, onsaved, onclose, onlyMine = false }: {
     api: Api;
     groupId: string;
     me: string;
@@ -30,6 +30,8 @@
     day: string;
     onsaved: () => void;
     onclose: () => void;
+    /** The person may add events only for themselves (no right to add shared ones), so a new event starts, and stays, private. */
+    onlyMine?: boolean;
   } = $props();
 
   const init = untrack(() => occurrence);
@@ -65,7 +67,7 @@
   let end = $state('');
   let repeat = $state('none');
   let customRule = $state('');
-  let share = $state<'follow' | 'me' | 'everyone'>('follow');
+  let share = $state<'follow' | 'me' | 'everyone'>(untrack(() => (onlyMine ? 'me' : 'follow')));
   let scope = $state<'occurrence' | 'following' | 'series'>('occurrence');
   let busy = $state(false);
   let error = $state('');
@@ -321,11 +323,12 @@
       <label class="f">Notes<textarea bind:value={notes} rows="3"></textarea></label>
       {#if !loaded}
         <label class="f">Share with
-          <select bind:value={share}>
-            <option value="follow">Whoever sees the calendar</option>
+          <select bind:value={share} disabled={onlyMine}>
+            {#if !onlyMine}<option value="follow">Whoever sees the calendar</option>{/if}
             <option value="me">Just me</option>
-            <option value="everyone">Everyone in the group</option>
+            {#if !onlyMine}<option value="everyone">Everyone in the group</option>{/if}
           </select>
+          {#if onlyMine}<span class="hint">You can add events for yourself. A Group Admin can let you add events for the whole group.</span>{/if}
         </label>
       {/if}
       {#if warn}<Banner kind="warn">{warn}</Banner>{/if}

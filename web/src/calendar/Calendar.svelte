@@ -98,7 +98,11 @@
   });
   const canMakeCalendar = $derived(perms === null || allowed(perms, 'calendar', 'create_personal'));
   const canShareNewCalendar = $derived(perms === null || allowed(perms, 'calendar', 'create_shared'));
-  const addable = $derived(calendars.some((c) => !c.readOnly && c.can.includes('add_items')));
+  // A calendar can accept items, but what a person may add is also their own right: shared events need
+  // create_shared, events only for themselves need create_personal. Without either there is nothing to offer.
+  const mayShare = $derived(!perms || allowed(perms, 'calendar', 'create_shared'));
+  const mayPersonal = $derived(!perms || allowed(perms, 'calendar', 'create_personal'));
+  const addable = $derived((mayShare || mayPersonal) && calendars.some((c) => !c.readOnly && c.can.includes('add_items')));
   const colorOf = $derived(new Map(calendars.map((c) => [c.id, c.color])));
   const visible = $derived(occurrences.filter((o) => !hidden.includes(o.calendarId)));
   const days = $derived(byDay(visible));
@@ -554,7 +558,7 @@
 {/if}
 
 {#if editing}
-  <EventEditor {api} groupId={dest?.groupId ?? group.groupId} me={dest?.me ?? group.membershipId} calendars={dest?.calendars ?? calendars} occurrence={editing.occurrence} day={editing.day} onsaved={saved_} onclose={() => { editing = null; dest = null; }} />
+  <EventEditor onlyMine={!dest && !mayShare} {api} groupId={dest?.groupId ?? group.groupId} me={dest?.me ?? group.membershipId} calendars={dest?.calendars ?? calendars} occurrence={editing.occurrence} day={editing.day} onsaved={saved_} onclose={() => { editing = null; dest = null; }} />
 {/if}
 
 <style>
