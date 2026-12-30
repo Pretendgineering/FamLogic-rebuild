@@ -1,3 +1,4 @@
+import { clockHour12 } from '../lib/clockPref.svelte';
 export type Tally = { yes: number; no: number; myVote?: 'yes' | 'no'; myClash: boolean };
 
 /** "Mon 28 Dec, 5:00 PM to 6:00 PM" from wall-clock values, or the date alone for an all-day time. */
@@ -6,7 +7,7 @@ export function timeText(start: string, end?: string): string {
   const s = day(start);
   const d = s.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
   if (start.length === 10) return d;
-  const t = (x: Date) => x.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const t = (x: Date) => x.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
   return end && end.length > 10 ? `${d}, ${t(s)} to ${t(day(end))}` : `${d}, ${t(s)}`;
 }
 

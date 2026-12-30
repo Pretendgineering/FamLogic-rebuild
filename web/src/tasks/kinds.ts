@@ -1,5 +1,6 @@
 // The four tabs, in the order the spec fixes (06T), with a plain icon each.
 import type { TaskTab } from '../api/client';
+import { clockHour12 } from '../lib/clockPref.svelte';
 
 export const tabs: { id: TaskTab; label: string; icon: string }[] = [
   { id: 'tasks', label: 'Tasks', icon: 'M5 13l4 4L19 7' },
@@ -25,5 +26,5 @@ export function toLocalInput(iso: string): string {
 }
 export function showTime(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short', hour12: clockHour12() });
 }

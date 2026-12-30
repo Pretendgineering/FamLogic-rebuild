@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clockHour12 } from '../../lib/clockPref.svelte';
   import TileHead from './TileHead.svelte';
   // What is on today: events in time order, then tasks due today or earlier. Each group is read
   // through its own permissions. Tapping opens the calendar.
@@ -11,7 +12,7 @@
   let loaded = $state(false);
   let failed = $state(false);
 
-  const clock = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const clock = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
 
   async function load() {
     const now = new Date();

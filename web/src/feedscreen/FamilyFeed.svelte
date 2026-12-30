@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clockHour12 } from '../lib/clockPref.svelte';
   // The Family Feed: posts from the people in the group, newest first, with
   // pinned posts on top. Who may post or remove is decided by the server.
   import { onMount, untrack } from 'svelte';
@@ -66,7 +67,7 @@
       error = e instanceof ApiError ? e.message : 'Could not change how far back Activity reaches.';
     }
   }
-  const when = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const when = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
 
   async function load() {
     try {

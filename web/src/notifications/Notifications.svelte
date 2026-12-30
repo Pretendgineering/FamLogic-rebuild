@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clockHour12 } from '../lib/clockPref.svelte';
   // What a person hears from one group: how much, when not to be disturbed and what a
   // notification shows. The choices are the person's own and belong to this group
   // alone; a Group Admin can fix one for everyone, and it then shows as set.
@@ -61,7 +62,7 @@
     const t = new Date(u);
     return t.getTime() > Date.now() ? t : null;
   });
-  const fmt = (d: Date) => d.toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const fmt = (d: Date) => d.toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
   const lockLine = $derived(`A Group Admin set this for everyone in ${group.groupName}.`);
 
   // Alerts while FamLogic is closed are per browser, never per group, and stay off until the person turns them on.

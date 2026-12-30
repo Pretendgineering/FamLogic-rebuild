@@ -3,6 +3,7 @@
 // change cannot shift a day. Timed events are placed by the viewer's own clock;
 // all-day events by the date in the event's own zone.
 import type { CalendarOccurrence } from '../api/client';
+import { clockHour12 } from '../lib/clockPref.svelte';
 
 export type View = 'month' | 'week' | 'workweek' | 'threeday' | 'day' | 'agenda';
 
@@ -169,7 +170,7 @@ export function byDay(list: CalendarOccurrence[]): Map<string, CalendarOccurrenc
 }
 
 export function timeLabel(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
 }
 export function dayLabel(k: string, opts: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }): string {
   return new Intl.DateTimeFormat([], { ...opts, timeZone: 'UTC' }).format(utcDate(k));

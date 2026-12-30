@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clockHour12 } from '../lib/clockPref.svelte';
   // Put one task's reminder off, for me only. The shortcuts are my own list; a custom date and time is always there.
   import { Api, ApiError, type MySetting, type Place, type ReminderSnooze } from '../api/client';
   import Banner from '../ui/Banner.svelte';
@@ -22,7 +23,7 @@
   const placeName = (id?: string) => places.find((p) => p.id === id)?.name ?? 'that place';
   // Until the person arrives, and never longer than a day: a reminder is not lost while location is off.
   const atPlace = () => until(new Date(Date.now() + 24 * 3600_000), placeId);
-  const show = (iso: string) => new Date(iso).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const show = (iso: string) => new Date(iso).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: clockHour12() });
 
   async function load() {
     try {
