@@ -5,6 +5,8 @@
   import { chooseActive, loadActive, saveActive, usable, whyUnavailable } from '../lib/groups';
   import { Feed } from '../lib/feed';
   import { setClockPref } from '../lib/clockPref.svelte';
+  import { readUndoSeconds, setUndoSeconds } from '../lib/undoBar.svelte';
+  import UndoBar from '../ui/UndoBar.svelte';
   import { readClockStyle } from '../lib/clockStyle';
   import { Live, type LiveState } from '../lib/live';
   import { offlineChanges } from '../lib/offlineChanges';
@@ -116,7 +118,10 @@
     const g = active;
     if (!g) return;
     api.mySettings(g.groupId).then((r) => {
-      if (g.groupId === active?.groupId) setClockPref(readClockStyle(r.settings.find((x) => x.key === 'display.clock_style')?.value));
+      if (g.groupId === active?.groupId) {
+        setClockPref(readClockStyle(r.settings.find((x) => x.key === 'display.clock_style')?.value));
+        setUndoSeconds(readUndoSeconds(r.settings.find((x) => x.key === 'display.undo_seconds')?.value));
+      }
     }).catch(() => {});
   });
   // What this person may view here decides which Groups features are listed.
@@ -412,6 +417,7 @@
   </ul>
 {/if}
 
+<UndoBar />
 {#if error}<Banner kind="error">{error}</Banner>{/if}
 
 {#if !loading && shown === 'groups' && !openFeature}

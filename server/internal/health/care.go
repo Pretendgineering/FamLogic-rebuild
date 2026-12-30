@@ -420,6 +420,9 @@ func (s *Service) ReadFor(ctx context.Context, a Actor, subject string) (CareRec
 			return out, err
 		}
 		out.Appointments, out.Illnesses = append(out.Appointments, aps...), append(out.Illnesses, ills...)
+		for i := range out.Appointments {
+			out.Appointments[i].FollowUp = "" // a reminder is the person's own
+		}
 		sortAppointments(out.Appointments)
 		sortIllnesses(out.Illnesses)
 	}

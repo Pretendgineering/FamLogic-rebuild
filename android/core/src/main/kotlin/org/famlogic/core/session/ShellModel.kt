@@ -126,6 +126,7 @@ class ShellModel(
         return if (c.kind.startsWith("task.")) org.famlogic.core.tasks.sendTaskChange(b.tasks, c)
         else if (c.kind == org.famlogic.core.chores.CHORE_COMPLETE) org.famlogic.core.chores.sendChoreCompletion(b.chores, c)
         else if (c.kind == org.famlogic.core.routines.ROUTINE_STEP) org.famlogic.core.routines.sendRoutineStep(b.routines, c)
+        else if (c.kind == org.famlogic.core.calendar.EVENT_CREATE || c.kind == org.famlogic.core.calendar.EVENT_EDIT) org.famlogic.core.calendar.sendEventChange(b.calendar, c)
         else org.famlogic.core.sync.SendResult.Refused("This change could not be sent from this device.")
     }
     val dietary = org.famlogic.core.dietary.DietaryModel({ backend?.dietary }, scope, onSignedOut = { signedOutElsewhere() })
@@ -185,6 +186,11 @@ class ShellModel(
     val people = org.famlogic.core.people.PeopleModel({ backend?.people }, scope, { state.value.serverUrl }, onSignedOut = { signedOutElsewhere() })
     val calendar = CalendarModel(
         { backend?.calendar }, scope,
+        queue = object : org.famlogic.core.calendar.CalendarQueue {
+            override val offline get() = sync.state.value.offline
+            override fun add(kind: String, groupId: String, eventId: String?, json: String, title: String) = sync.queue(kind, groupId, mapOf("json" to json, "title" to title), eventId, null)
+            override fun waitingTitles(groupId: String) = sync.waiting(groupId).filter { it.kind == org.famlogic.core.calendar.EVENT_CREATE || it.kind == org.famlogic.core.calendar.EVENT_EDIT }.map { it.payload["title"] as? String ?: "An event" }
+        },
         initialView = CalView.of(settings.calendarView),
         onViewChosen = { settings.calendarView = it.id },
         initialHints = settings.calendarHints, initialRoutines = settings.calendarRoutines,

@@ -31,6 +31,7 @@ let requests = [{ id: 'rq1', deviceId: 'dv1', subjectId: 'm2', kind: 'time', min
 let savedPolicy = null;
 let answered = null;
 let granted = null;
+let evaluated = null;
 await page.addInitScript(() => localStorage.setItem('famlogic.session', JSON.stringify({ token: 't', deviceId: 'd', accountId: 'a' })));
 await page.route('**/v1/**', (route) => {
   const req = route.request();
@@ -54,6 +55,7 @@ await page.route('**/v1/**', (route) => {
   if (u.pathname === b + '/requests/rq1/answer') { answered = req.postDataJSON(); requests = []; return route.fulfill({ status: 204 }); }
   if (u.pathname === b + '/devices/dv1/policy' && req.method() === 'GET') return json({ deviceId: 'dv1', version: 3, policy: { default: 'allowed', apps: [], bedtime: { enabled: false, start: 1260, end: 420, windDownMinutes: 30 }, school: { enabled: false, days: [0, 1, 2, 3, 4], start: 510, end: 900 } } });
   if (u.pathname === b + '/devices/dv1/policy' && req.method() === 'PUT') { savedPolicy = req.postDataJSON(); return json({ deviceId: 'dv1', version: 4, policy: savedPolicy.policy }); }
+  if (u.pathname === b + '/devices/dv1/evaluate' && req.method() === 'POST') { evaluated = req.postDataJSON(); return json({ device: { id: 'dv1', name: "Casey's tablet", subjectId: 'm2', mode: 'standard', managed: true, level: 'launch', zone: 'UTC', canEdit: true }, policy: { deviceId: 'dv1', version: 3, policy: {} }, facts: { known: true, inBlock: false, wake: 'up', responsibilities: [] }, grants: [], global: { bedtime: true, windDown: false, school: false }, decisions: [{ app: 'games', allowed: false, reasons: [{ code: 'bedtime', words: 'It is bedtime.' }] }], usedTotal: 0, used: {}, at: '2026-12-26T21:30:00Z', level: 'launch' }); }
   if (u.pathname === b + '/devices/dv1/grants' && req.method() === 'POST') { granted = req.postDataJSON(); return json({ kind: granted.kind }, 201); }
   return route.abort();
 });
@@ -70,6 +72,14 @@ await page.selectOption('dialog label:has-text("Whose device") select', 'm2');
 await page.click('dialog button:has-text("Save device")');
 await page.waitForSelector('.card >> text=Casey\'s tablet');
 check((await page.locator('.card').first().textContent()).includes('Block launches through FamLogic'), 'the level is said plainly');
+// "What does Casey see?" looks at a chosen moment and only reads.
+await page.click('button:has-text("What does Casey see?")');
+await page.fill('dialog input[type=datetime-local]', '2026-12-26T21:30');
+await page.click('dialog button:has-text("Look")');
+await page.waitForSelector('dialog >> text=It is bedtime.');
+check(typeof evaluated?.at === 'string' && evaluated.at.startsWith('2026-12-26'), 'a chosen moment is sent: ' + JSON.stringify(evaluated));
+check((await page.locator('dialog .verdict').first().textContent()).includes('Closed'), 'a closed app says closed and why');
+await page.click('dialog button:has-text("Close")');
 await page.click('button:has-text("Rules for Casey\'s tablet")');
 await page.selectOption('dialog label:has-text("Apps with no rule") select', 'blocked');
 await page.locator('dialog fieldset:has-text("Bedtime") input[type=checkbox]').check();

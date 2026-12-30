@@ -79,7 +79,7 @@ private val palette = CreateCalendarRequest.Color.entries
 /** The calendar: month, week, day and agenda views over the same occurrences, a switch for each calendar, and invitations. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CalendarScreen(state: CalendarState, model: CalendarModel, groupName: String, today: () -> LocalDate = { LocalDate.now() }) {
+fun CalendarScreen(state: CalendarState, model: CalendarModel, groupName: String, waiting: List<String> = emptyList(), today: () -> LocalDate = { LocalDate.now() }) {
     val may = org.famlogic.feature.shell.LocalMay.current
     state.sharing?.let { c ->
         val sm = model.sharingModel
@@ -105,6 +105,7 @@ fun CalendarScreen(state: CalendarState, model: CalendarModel, groupName: String
             FamButton("Today", { model.goToday() }, kind = ButtonKind.Secondary)
             RoundIcon(if (settings) "Close calendar settings" else "Calendar settings", listOf("M5 12h.01M12 12h.01M19 12h.01")) { settings = !settings }
         }
+        if (waiting.isNotEmpty()) FamText("Waiting to send: " + waiting.joinToString(", "), style = FamTextStyle.Hint, color = Fam.colors.muted)
         if (state.invitations.isNotEmpty()) Invitations(state.invitations, model, viewer)
         if (state.addable) {
             org.famlogic.core.ui.FamCornerAdd("Add event") {

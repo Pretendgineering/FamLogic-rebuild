@@ -23,6 +23,7 @@ type LauncherService interface {
 	GetCar(ctx context.Context, a records.Actor, deviceID string) (launcher.CarProfile, error)
 	SaveCar(ctx context.Context, a records.Actor, deviceID string, in launcher.CarInput) (launcher.CarProfile, error)
 	Evaluate(ctx context.Context, a records.Actor, deviceID string, apps []string, usage launcher.Usage) (launcher.Evaluation, error)
+	EvaluateAt(ctx context.Context, a records.Actor, deviceID string, apps []string, usage launcher.Usage, when time.Time) (launcher.Evaluation, error)
 	Grant(ctx context.Context, a records.Actor, deviceID string, in launcher.GrantInput) (launcher.Grant, error)
 	Revoke(ctx context.Context, a records.Actor, deviceID, app string) error
 	Ask(ctx context.Context, a records.Actor, deviceID, kind, app, label string, minutes int, note string) (launcher.Request, error)
@@ -191,7 +192,11 @@ func launcherRoutes(mux *http.ServeMux, id Identity, gs Groups, ls LauncherServi
 		if in.Usage != nil {
 			usage = launcher.Usage(*in.Usage)
 		}
-		ev, err := ls.Evaluate(r.Context(), a, r.PathValue("deviceId"), in.Apps, usage)
+		var when time.Time
+		if in.At != nil {
+			when = *in.At
+		}
+		ev, err := ls.EvaluateAt(r.Context(), a, r.PathValue("deviceId"), in.Apps, usage, when)
 		if err != nil {
 			fail(w, err)
 			return

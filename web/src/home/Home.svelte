@@ -24,6 +24,7 @@
   import FeedTile from './tiles/FeedTile.svelte';
   import BoardTile from './tiles/BoardTile.svelte';
   import NoteTile from './tiles/NoteTile.svelte';
+  import ContactTile from './tiles/ContactTile.svelte';
   import CameraTile from './tiles/CameraTile.svelte';
   import BudgetTile from './tiles/BudgetTile.svelte';
   import SearchTile from './tiles/SearchTile.svelte';
@@ -51,7 +52,7 @@
   type CatalogTile = { id: string; label: string; sizes: string[]; empty: string; denied: string; source?: boolean; settings?: { key: string; label: string; type: string; default?: unknown; options?: { value: string; label: string }[] }[] };
   const catalog = catalogFile.tiles as CatalogTile[];
   // The server health tile is offered to Server Admins only; the server refuses everyone else's request for it.
-  const addable = $derived(catalog.filter((t) => t.id === 'clock' || t.id === 'note' || t.id === 'calendar' || t.id === 'countdown' || t.id === 'next_meeting' || t.id === 'chores' || t.id === 'rewards' || t.id === 'meals' || t.id === 'routines' || t.id === 'checklists' || t.id === 'shopping' || t.id === 'maintenance' || t.id === 'family_members' || t.id === 'wake_up_clock' || t.id === 'group.summary' || t.id === 'tasks.mine' || t.id === 'feed' || t.id === 'board' || t.id === 'search' || t.id === 'camera.mine' || t.id === 'budget.bills' || t.id === 'budget.month' || t.id === 'budget.balances' || (t.id === 'server.health' && serverAdmin)));
+  const addable = $derived(catalog.filter((t) => t.id === 'clock' || t.id === 'note' || t.id === 'calendar' || t.id === 'countdown' || t.id === 'next_meeting' || t.id === 'chores' || t.id === 'rewards' || t.id === 'meals' || t.id === 'routines' || t.id === 'checklists' || t.id === 'shopping' || t.id === 'maintenance' || t.id === 'family_members' || t.id === 'wake_up_clock' || t.id === 'group.summary' || t.id === 'tasks.mine' || t.id === 'feed' || t.id === 'board' || t.id === 'search' || t.id === 'camera.mine' || t.id === 'contact' || t.id === 'budget.bills' || t.id === 'budget.month' || t.id === 'budget.balances' || (t.id === 'server.health' && serverAdmin)));
   const label = (tile: string) => catalog.find((t) => t.id === tile)?.label ?? tile;
 
   const mode = () => (document.documentElement.dataset.mode === 'easy' ? 'easy' : 'standard');
@@ -657,6 +658,8 @@
               <BudgetTile {api} groupId={group.groupId} kind={item.tile === 'budget.bills' ? 'bills' : item.tile === 'budget.month' ? 'month' : 'balances'} h={item.h} refresh={refresh + bump} empty={catalog.find((t) => t.id === item.tile)?.empty ?? ''} denied={catalog.find((t) => t.id === item.tile)?.denied ?? ''} title={label(item.tile)} />
             {:else if item.tile === 'camera.mine'}
               <CameraTile {api} groupId={group.groupId} camera={typeof item.settings?.camera === 'string' ? item.settings.camera : ''} every={typeof item.settings?.refresh === 'string' ? item.settings.refresh : ''} empty={catalog.find((t) => t.id === 'camera.mine')?.empty ?? ''} denied={catalog.find((t) => t.id === 'camera.mine')?.denied ?? ''} refresh={refresh + bump} />
+            {:else if item.tile === 'contact'}
+              <ContactTile title={label('contact')} {api} groupId={group.groupId} h={item.h} contact={typeof item.settings?.contact === 'string' ? item.settings.contact : ''} action={typeof item.settings?.action === 'string' ? item.settings.action : 'call'} empty={catalog.find((t) => t.id === 'contact')?.empty ?? ''} denied={catalog.find((t) => t.id === 'contact')?.denied ?? ''} refresh={refresh + bump} />
             {:else if item.tile === 'note'}
               <NoteTile title={label('note')} {api} groupId={group.groupId} text={typeof item.settings?.text === 'string' ? item.settings.text : ''} notice={typeof item.settings?.notice === 'string' ? item.settings.notice : ''} empty={catalog.find((t) => t.id === 'note')?.empty ?? ''} denied={catalog.find((t) => t.id === 'note')?.denied ?? ''} refresh={refresh + bump} />
             {:else}

@@ -22,6 +22,7 @@
   let editing = $state<HealthAppointment | null>(null);
   let title = $state('');
   let day = $state('');
+  let followUp = $state('');
   let notes = $state('');
   let questions = $state<string[]>(['']);
 
@@ -50,6 +51,7 @@
     error = '';
     title = a?.title ?? '';
     day = a?.day ?? '';
+    followUp = a?.followUp ?? '';
     notes = a?.notes ?? '';
     questions = a && a.questions.length > 0 ? [...a.questions] : [''];
   }
@@ -57,8 +59,8 @@
     busy = 'save';
     const qs = questions.map((q) => q.trim()).filter(Boolean);
     try {
-      if (editing) await api.editHealthAppointment(group.groupId, editing.id, { title: title.trim(), day, notes: notes.trim(), questions: qs, baseRevision: editing.revision, changeId: newChangeId() });
-      else await api.addHealthAppointment(group.groupId, { title: title.trim(), day, notes: notes.trim(), questions: qs, changeId: newChangeId() });
+      if (editing) await api.editHealthAppointment(group.groupId, editing.id, { title: title.trim(), day, followUp, notes: notes.trim(), questions: qs, baseRevision: editing.revision, changeId: newChangeId() });
+      else await api.addHealthAppointment(group.groupId, { title: title.trim(), day, followUp, notes: notes.trim(), questions: qs, changeId: newChangeId() });
       open = false;
       await load();
     } catch (e) {
@@ -101,7 +103,7 @@
     <ul class="plain">
       {#each items as a (a.id)}
         <li class="row-card">
-          <div class="head"><strong>{a.title}</strong><span class="quiet">{a.day || 'No day yet'}{a.done ? ', done' : ''}</span></div>
+          <div class="head"><strong>{a.title}</strong><span class="quiet">{a.day || 'No day yet'}{a.done ? ', done' : ''}{a.followUp && !a.done ? `, reminder ${a.followUp}` : ''}</span></div>
           {#if a.questions.length}
             <ul class="qs">{#each a.questions as q, i (i)}<li>{q}</li>{/each}</ul>
           {/if}
@@ -135,6 +137,8 @@
       {/each}
       <div><Button variant="secondary" onclick={() => (questions = [...questions, ''])}>+ Add a question</Button></div>
     </div>
+    <label class="f">Remind me on <input type="date" bind:value={followUp} /></label>
+    <p class="quiet">The reminder says only that you set one. It never shows anything from this note.</p>
     <label class="f">Notes, such as what to bring <textarea bind:value={notes} rows="3" maxlength="2000"></textarea></label>
     {#snippet actions()}
       <Button disabled={!title.trim() || busy === 'save'} onclick={() => void save()}>Save</Button>

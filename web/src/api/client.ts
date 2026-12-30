@@ -254,6 +254,7 @@ export type SaveLauncherCarProfileRequest = components['schemas']['SaveLauncherC
 export type SaveLauncherDeviceRequest = components['schemas']['SaveLauncherDeviceRequest'];
 export type LauncherPolicy = components['schemas']['LauncherPolicy'];
 export type LauncherPolicyView = components['schemas']['LauncherPolicyView'];
+export type LauncherEvaluation = components['schemas']['LauncherEvaluation'];
 export type LauncherAppRule = components['schemas']['LauncherAppRule'];
 export type LauncherRequest = components['schemas']['LauncherRequest'];
 export type LauncherGrantRequest = components['schemas']['LauncherGrantRequest'];
@@ -1223,6 +1224,8 @@ export class Api {
     id ? this.call<SharedScreen>('PUT', `${this.displayPath(groupId)}/displays/${encodeURIComponent(id)}`, body) : this.call<SharedScreen>('POST', `${this.displayPath(groupId)}/displays`, body);
   retireSharedScreen = (groupId: string, id: string) => this.call<void>('DELETE', `${this.displayPath(groupId)}/displays/${encodeURIComponent(id)}`);
   pairDisplay = (groupId: string, id: string, code: string) => this.call<void>('POST', `${this.displayPath(groupId)}/displays/${encodeURIComponent(id)}/pairing`, { code });
+  showJoinCode = (groupId: string, id: string, preset?: string) => this.call<{ expiresAt: string }>('POST', `${this.displayPath(groupId)}/displays/${encodeURIComponent(id)}/join-code`, preset ? { preset } : undefined);
+  cancelJoinCode = (groupId: string, id: string) => this.call<void>('DELETE', `${this.displayPath(groupId)}/displays/${encodeURIComponent(id)}/join-code`);
   unpairDisplay = (groupId: string, id: string) => this.call<void>('DELETE', `${this.displayPath(groupId)}/displays/${encodeURIComponent(id)}/pairing`);
   // A screen's own calls. They carry the screen's token, never an account's.
   startDisplayPairing = () => this.call<DisplayPairing>('POST', '/v1/display-pairing');
@@ -1233,6 +1236,8 @@ export class Api {
   saveLauncherDevice = (groupId: string, id: string | null, body: SaveLauncherDeviceRequest) =>
     id ? this.call<LauncherDevice>('PUT', `${this.launcherPath(groupId)}/devices/${encodeURIComponent(id)}`, body) : this.call<LauncherDevice>('POST', `${this.launcherPath(groupId)}/devices`, body);
   retireLauncherDevice = (groupId: string, id: string) => this.call<void>('DELETE', `${this.launcherPath(groupId)}/devices/${encodeURIComponent(id)}`);
+  // What a device would allow at a moment ("What does Sam see?"). With a moment it only reads and records nothing.
+  evaluateLauncher = (groupId: string, id: string, apps: string[], at?: string) => this.call<LauncherEvaluation>('POST', `${this.launcherPath(groupId)}/devices/${encodeURIComponent(id)}/evaluate`, { apps, ...(at ? { at } : {}) });
   launcherPolicy = (groupId: string, id: string) => this.call<LauncherPolicyView>('GET', `${this.launcherPath(groupId)}/devices/${encodeURIComponent(id)}/policy`);
   saveLauncherPolicy = (groupId: string, id: string, version: number, policy: LauncherPolicy) =>
     this.call<LauncherPolicyView>('PUT', `${this.launcherPath(groupId)}/devices/${encodeURIComponent(id)}/policy`, { version, policy });

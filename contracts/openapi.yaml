@@ -29673,6 +29673,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/display/join-code:
+    get:
+      operationId: getScreenJoinCode
+      summary: The group join code this screen is showing
+      description: >-
+        Called with the screen's own token. Answers with the code only while it waits to be used. Once it is used,
+        expires or is cancelled the answer is 404 and the screen takes the code down.
+      tags: [display]
+      security:
+        - displayAuth: []
+      responses:
+        '200':
+          description: A code is waiting to be scanned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreenJoinCode'
+        '401':
+          description: This screen is not paired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: This screen is not showing a code.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/display/albums:
     get:
       operationId: getDisplayAlbums
@@ -29904,6 +29933,93 @@ paths:
                 $ref: '#/components/schemas/Error'
         '404':
           description: No such display.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/displays/{displayId}/join-code:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: displayId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: showJoinCode
+      summary: Show a group join code on a screen
+      description: >-
+        Group Admins only. Makes a short invitation (ten minutes, one use) that the screen shows as a QR code. Whoever
+        scans it joins by the usual invitation page and then waits for a Group Admin to approve. Approval is always
+        required, a Group Admin role cannot be given this way, and a new code replaces the screen's earlier one.
+      tags: [display]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShowJoinCodeRequest'
+      responses:
+        '201':
+          description: The screen shows the code.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinCodeShown'
+        '400':
+          description: This group has no such role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Only a Group Admin can do this.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such screen.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: cancelJoinCode
+      summary: Take a join code off a screen
+      description: Group Admins only. Cancels the invitation and takes the code down at once.
+      tags: [display]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Done.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Only a Group Admin can do this.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: That screen is not showing a code.
           content:
             application/json:
               schema:
@@ -37947,6 +38063,9 @@ components:
         by:
           type: string
           description: The carer who added it. Left out when the person made it.
+        followUp:
+          type: string
+          description: A day to be reminded, only for the person's own notes. Left out when none; a carer never sees it.
     HealthAppointmentList:
       type: object
       required: [appointments]
@@ -37971,6 +38090,9 @@ components:
           type: string
         changeId:
           type: string
+        followUp:
+          type: string
+          description: A day to be reminded. The reminder names nothing about the note.
     EditHealthAppointmentRequest:
       type: object
       required: [baseRevision, changeId]
@@ -37992,6 +38114,9 @@ components:
           type: boolean
         changeId:
           type: string
+        followUp:
+          type: string
+          description: A day to be reminded. An empty day clears it.
     HealthIllnessLine:
       type: object
       required: [day, text]
@@ -44566,6 +44691,21 @@ components:
         kind: {type: string, description: message or quiet.}
         text: {type: string, description: The message; left out for quiet time.}
         endsAt: {type: string, format: date-time}
+    ScreenJoinCode:
+      type: object
+      required: [token, expiresAt]
+      properties:
+        token: {type: string, description: 'The invitation the QR code carries.'}
+        expiresAt: {type: string, format: date-time}
+    ShowJoinCodeRequest:
+      type: object
+      properties:
+        preset: {type: string, description: 'The role the newcomer starts on, never Group Admin. Friend if left out.'}
+    JoinCodeShown:
+      type: object
+      required: [expiresAt]
+      properties:
+        expiresAt: {type: string, format: date-time}
     ScreenNoticeList:
       type: object
       required: [notices]
@@ -44985,6 +45125,7 @@ components:
       properties:
         apps: {type: array, maxItems: 500, items: {type: string}}
         usage: {type: object, additionalProperties: {type: integer}, description: Minutes used per app so far today.}
+        at: {type: string, format: date-time, description: 'Look at another moment instead of now ("What does Sam see?"). It records no usage and changes nothing.'}
     LauncherEvaluation:
       type: object
       required: [device, policy, facts, grants, global, decisions, usedTotal, used, at, level]
@@ -45512,6 +45653,7 @@ components:
         placeId: {type: string}
         recipients: {type: array, items: {$ref: '#/components/schemas/JourneyRecipientInput'}}
         minutes: {type: integer}
+        startsOnLeaving: {type: string, description: "Optional. A saved place the person can see. Leaving it starts this trip by itself, once an hour at most, telling only the people already chosen for it. Leave out to start it by hand only."}
     JourneyEtaRequest:
       type: object
       required: [minutes]
@@ -45565,6 +45707,7 @@ components:
         placeId: {type: string}
         recipients: {type: array, items: {$ref: '#/components/schemas/JourneyRecipientInput'}}
         minutes: {type: integer}
+        startsOnLeaving: {type: string, description: "The saved place whose leaving starts this trip by itself, or empty."}
     SavedJourneyList:
       type: object
       required: [journeys]

@@ -109,7 +109,7 @@ func TestServesHealthAndStopsGracefully(t *testing.T) {
 	// server has already stopped (a failed start would otherwise look like a slow one).
 	deadline := time.Now().Add(60 * time.Second)
 	for {
-		resp, err := http.Get(base + "/healthz")
+		resp, err := quick.Get(base + "/healthz")
 		if err == nil {
 			resp.Body.Close()
 			break

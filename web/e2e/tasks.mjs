@@ -150,6 +150,15 @@ const card = (page, title) => tasksIn(page).locator('.card').filter({ has: page.
   // Complete a task.
   await card(page, 'Buy paint').locator('.box').click();
   await page.waitForSelector('.card.done');
+  // The Undo bar: it names what was done, Undo asks the server to reopen it, and it goes away.
+  await page.waitForSelector('.bar[role=status] button:has-text("Undo")');
+  check((await page.locator('.bar[role=status]').innerText()).includes('Marked done: Buy paint.'), 'the Undo bar did not say what was done');
+  await page.locator('.bar[role=status] button:has-text("Undo")').click();
+  await page.waitForFunction(() => !document.querySelector('.bar[role=status]'));
+  await page.waitForTimeout(300);
+  check(db.find((t) => t.title === 'Buy paint').status === 'open', 'Undo did not reopen the task on the server');
+  await card(page, 'Buy paint').locator('.box').click();
+  await page.waitForSelector('.card.done');
   await goTo(page, 'Home');
   await page.waitForFunction(() => !document.querySelector('.tile-tasks')?.innerText.includes('Buy paint'));
   await goTo(page, 'Tasks');

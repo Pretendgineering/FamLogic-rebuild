@@ -130,7 +130,8 @@ fun ShellContent(state: ShellState, home: HomeState, model: ShellModel, systemDa
                 Box(Modifier.fillMaxSize().padding(horizontal = Fam.space(4))) { org.famlogic.feature.chat.ChatCard(model.chat, model::newPollsModel) }
             } else
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Fam.space(4)).padding(bottom = if (corner.value != null) 88.dp else 0.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Fam.space(4)).padding(bottom = if (corner.value != null) 88.dp else 0.dp)
+                    .then(if (state.prefs.reading.width == org.famlogic.core.ui.ReadingWidth.Narrow) Modifier.widthIn(max = 736.dp) else Modifier),
                 verticalArrangement = Arrangement.spacedBy(Fam.space(4)),
             ) {
                 if (showAppearance && state.screen !is Screen.Main) AppearanceCard(state.prefs, systemDark, if (state.activeGroupId != null) model.clock else null, adminDefaults(model, state.active), model::setPrefs)
@@ -212,7 +213,8 @@ private fun MainScreen(state: ShellState, home: HomeState, model: ShellModel, su
         Section.Calendar -> {
             if (active == null) NoGroupYet() else {
                 val cal by model.calendar.state.collectAsState()
-                CalendarScreen(cal, model.calendar, active.groupName)
+                val syncNow by model.sync.state.collectAsState()
+                CalendarScreen(cal, model.calendar, active.groupName, waiting = remember(syncNow.pending, syncNow.rejected, active.groupId) { model.calendar.waiting() })
             }
         }
         Section.Home -> HomeSection(state, home, model, me.username, active)

@@ -3,6 +3,8 @@
   import { ApiError, type BoardNotice, type DisplayScreen, type GroupMembership, type Timeline } from '../api/client';
   import { activeBlock, minuteIn, segments } from './daybar';
   import { ScreenApi } from './screenApi';
+  import { qrSvg } from '../lib/qr';
+  import { joinLink } from '../lib/join';
   import { clearToken, clearWaiting, pageIndex, readToken, readWaiting, saveToken, saveWaiting, type Waiting } from '../lib/screen';
   import { isNight, pinnedIndex, schemeNow } from './schedule';
   import Clock from '../home/tiles/Clock.svelte';
@@ -95,6 +97,31 @@
       // Keep what is showing; the expiry time still ends it.
     }
   }
+  // A group join code, shown as a QR code only while it waits to be used. A 404, or running out, takes it down.
+  let joinCode = $state<{ token: string; expiresAt: string } | null>(null);
+  let joinQr = $state('');
+  async function loadJoinCode() {
+    if (!token) return;
+    try {
+      joinCode = await api.screenJoinCode();
+    } catch (e) {
+      // 404 means there is no code (used, expired or cancelled). Any other failure keeps what is showing; the expiry still ends it.
+      if (e instanceof ApiError && e.status === 404) joinCode = null;
+    }
+  }
+  const codeLive = $derived(joinCode && new Date(joinCode.expiresAt) > now ? joinCode : null);
+  $effect(() => {
+    const c = codeLive;
+    if (!c) {
+      joinQr = '';
+      return;
+    }
+    let current = true;
+    void qrSvg(joinLink(location.origin, c.token)).then((svg) => {
+      if (current) joinQr = svg;
+    });
+    return () => (current = false);
+  });
   const live = $derived(notices.filter((n) => new Date(n.endsAt) > now));
   const messages = $derived(live.filter((n) => n.kind === 'message'));
   const quiet = $derived(live.some((n) => n.kind === 'quiet'));
@@ -207,6 +234,7 @@
     timers.push(setInterval(() => void poll(), 3000));
     timers.push(setInterval(() => void refresh(), 60_000));
     timers.push(setInterval(() => void loadNotices(), 10_000));
+    timers.push(setInterval(() => void loadJoinCode(), 5000));
     timers.push(setInterval(() => (announceAt += 1), 12_000));
     timers.push(
       setInterval(() => {
@@ -312,6 +340,13 @@
       {/if}
     </div>
   {/if}
+  {#if token && codeLive && joinQr}
+    <aside class="join" role="status" aria-live="polite">
+      <p class="join-title">Join this family</p>
+      <div class="join-qr" role="img" aria-label="A QR code that opens the page to join this family">{@html joinQr}</div>
+      <p class="join-note">Scan with a phone to ask to join. A Group Admin has to approve you.</p>
+    </aside>
+  {/if}
   {#if token && messages.length > 0}
     <aside class="message" role="alert" aria-live="assertive">
       {#each messages as m (m.id)}<p>{m.text}</p>{/each}
@@ -351,6 +386,11 @@
   .frame[data-size='large'] .bar { height: 1.4em; }
   .fill { position: absolute; inset: 0 auto 0 0; background: var(--c-accent, var(--c-text)); }
   .tick { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--c-line); }
+  .join { position: absolute; right: var(--s5); bottom: var(--s5); z-index: 7; display: grid; gap: var(--s2); justify-items: center; text-align: center; max-width: 22em; background: var(--c-surface); border: 3px solid var(--c-accent); border-radius: var(--r-tile); box-shadow: var(--shadow-lg); padding: var(--s4); }
+  .join-title { margin: 0; font-family: var(--serif); font-weight: 700; font-size: 1.4em; }
+  .join-qr { width: 14em; height: 14em; }
+  .join-qr :global(svg) { width: 100%; height: 100%; display: block; }
+  .join-note { margin: 0; font-size: var(--font-hint); color: var(--c-muted); }
   .message { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; width: min(80vw, 1100px); display: grid; gap: var(--s3); text-align: center; background: var(--c-surface); border: 3px solid var(--c-accent); border-radius: var(--r-tile); box-shadow: var(--shadow-lg); padding: var(--s5); overflow-wrap: anywhere; }
   .message p { margin: 0; font-family: var(--serif); font-weight: 700; font-size: 2.4em; line-height: 1.2; }
   .announce { z-index: 6; position: absolute; left: var(--s3); right: var(--s3); top: var(--s3); display: grid; gap: var(--s1); background: var(--c-surface); border: 3px solid var(--c-text); border-radius: var(--r-tile); padding: var(--s3); font-size: 1.6em; box-shadow: var(--shadow-lg); overflow-wrap: anywhere; }

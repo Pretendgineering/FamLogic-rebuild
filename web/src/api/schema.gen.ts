@@ -11345,6 +11345,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/display/join-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The group join code this screen is showing
+         * @description Called with the screen's own token. Answers with the code only while it waits to be used. Once it is used, expires or is cancelled the answer is 404 and the screen takes the code down.
+         */
+        get: operations["getScreenJoinCode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/display/albums": {
         parameters: {
             query?: never;
@@ -11469,6 +11489,33 @@ export interface paths {
          * @description Needs manage_area on display. The screen stops at once and the display stays registered.
          */
         delete: operations["unpairDisplay"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/displays/{displayId}/join-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                displayId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show a group join code on a screen
+         * @description Group Admins only. Makes a short invitation (ten minutes, one use) that the screen shows as a QR code. Whoever scans it joins by the usual invitation page and then waits for a Group Admin to approve. Approval is always required, a Group Admin role cannot be given this way, and a new code replaces the screen's earlier one.
+         */
+        post: operations["showJoinCode"];
+        /**
+         * Take a join code off a screen
+         * @description Group Admins only. Cancels the invitation and takes the code down at once.
+         */
+        delete: operations["cancelJoinCode"];
         options?: never;
         head?: never;
         patch?: never;
@@ -14957,6 +15004,8 @@ export interface components {
             done: boolean;
             /** @description The carer who added it. Left out when the person made it. */
             by?: string;
+            /** @description A day to be reminded, only for the person's own notes. Left out when none; a carer never sees it. */
+            followUp?: string;
         };
         HealthAppointmentList: {
             appointments: components["schemas"]["HealthAppointment"][];
@@ -14967,6 +15016,8 @@ export interface components {
             questions?: string[];
             notes?: string;
             changeId: string;
+            /** @description A day to be reminded. The reminder names nothing about the note. */
+            followUp?: string;
         };
         EditHealthAppointmentRequest: {
             baseRevision: number;
@@ -14976,6 +15027,8 @@ export interface components {
             notes?: string;
             done?: boolean;
             changeId: string;
+            /** @description A day to be reminded. An empty day clears it. */
+            followUp?: string;
         };
         HealthIllnessLine: {
             day: string;
@@ -19357,6 +19410,20 @@ export interface components {
             /** Format: date-time */
             endsAt: string;
         };
+        ScreenJoinCode: {
+            /** @description The invitation the QR code carries. */
+            token: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        ShowJoinCodeRequest: {
+            /** @description The role the newcomer starts on, never Group Admin. Friend if left out. */
+            preset?: string;
+        };
+        JoinCodeShown: {
+            /** Format: date-time */
+            expiresAt: string;
+        };
         ScreenNoticeList: {
             notices: components["schemas"]["ScreenNotice"][];
         };
@@ -19730,6 +19797,11 @@ export interface components {
             usage?: {
                 [key: string]: number;
             };
+            /**
+             * Format: date-time
+             * @description Look at another moment instead of now ("What does Sam see?"). It records no usage and changes nothing.
+             */
+            at?: string;
         };
         LauncherEvaluation: {
             device: components["schemas"]["LauncherDevice"];
@@ -20176,6 +20248,8 @@ export interface components {
             placeId?: string;
             recipients?: components["schemas"]["JourneyRecipientInput"][];
             minutes?: number;
+            /** @description Optional. A saved place the person can see. Leaving it starts this trip by itself, once an hour at most, telling only the people already chosen for it. Leave out to start it by hand only. */
+            startsOnLeaving?: string;
         };
         JourneyEtaRequest: {
             minutes: number;
@@ -20221,6 +20295,8 @@ export interface components {
             placeId: string;
             recipients: components["schemas"]["JourneyRecipientInput"][];
             minutes: number;
+            /** @description The saved place whose leaving starts this trip by itself, or empty. */
+            startsOnLeaving?: string;
         };
         SavedJourneyList: {
             journeys: components["schemas"]["SavedJourney"][];
@@ -57892,6 +57968,44 @@ export interface operations {
             };
         };
     };
+    getScreenJoinCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A code is waiting to be scanned. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenJoinCode"];
+                };
+            };
+            /** @description This screen is not paired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This screen is not showing a code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     getDisplayAlbums: {
         parameters: {
             query?: never;
@@ -58183,6 +58297,117 @@ export interface operations {
                 };
             };
             /** @description No such display. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    showJoinCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                displayId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ShowJoinCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description The screen shows the code. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinCodeShown"];
+                };
+            };
+            /** @description This group has no such role. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Only a Group Admin can do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such screen. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    cancelJoinCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                displayId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Only a Group Admin can do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description That screen is not showing a code. */
             404: {
                 headers: {
                     [name: string]: unknown;
