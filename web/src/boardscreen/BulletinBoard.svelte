@@ -34,6 +34,7 @@
   let expires = $state('');
   let later = $state('');
   let ackBy = $state('');
+  let escalateTo = $state('');
   let eventId = $state('');
   let eventAt = $state<'start' | 'end'>('end');
   let events = $state<{ id: string; label: string }[]>([]);
@@ -164,10 +165,11 @@
         event: eventId || undefined,
         eventAt: eventId ? eventAt : undefined,
         ackDeadline: required && ackBy ? new Date(ackBy).toISOString() : undefined,
+        escalateTo: required && ackBy && escalateTo ? escalateTo : undefined,
         publishAt: !eventId && later ? new Date(later).toISOString() : undefined,
         changeId: newChangeId(),
       });
-      title = text = expires = ackBy = eventId = later = '';
+      title = text = expires = ackBy = escalateTo = eventId = later = '';
       priority = 'normal';
       pinned = false;
       required = false;
@@ -254,6 +256,14 @@
           <label for="notice-ackby">Acknowledge by (optional)</label>
           <input id="notice-ackby" type="datetime-local" bind:value={ackBy} />
           <p class="quiet">People who have not acknowledged are reminded in the last day and once it has passed. You are told once, with a count.</p>
+          {#if ackBy}
+            <label for="notice-escalate">Also tell this adult if people are still waiting (optional)</label>
+            <select id="notice-escalate" bind:value={escalateTo}>
+              <option value="">Nobody else</option>
+              {#each members.filter((m) => m.membershipId !== group.membershipId) as m (m.membershipId)}<option value={m.membershipId}>{m.displayName}</option>{/each}
+            </select>
+            <p class="quiet">They are told once, with the notice title and never who is still to answer.</p>
+          {/if}
         {/if}
         {#if events.length}
           <label for="notice-event">Take it down with an event (optional)</label>

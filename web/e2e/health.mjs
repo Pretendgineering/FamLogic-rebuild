@@ -119,7 +119,8 @@ await page.route('**/v1/**', (route) => {
   if (u.pathname === '/v1/groups/g1/health/illnesses' && req.method() === 'POST') {
     const b = req.postDataJSON();
     calls.push(`EPISODE ${b.title} ${b.started} ${(b.log ?? []).map((l) => l.text).join('|')}`);
-    eps.push({ id: 'il1', revision: 1, title: b.title, started: b.started, ended: b.ended ?? '', log: b.log ?? [] });
+    calls.push(`LINKS ${(b.links ?? []).join(',')}`);
+    eps.push({ id: 'il1', revision: 1, title: b.title, started: b.started, ended: b.ended ?? '', log: b.log ?? [], ...((b.links ?? []).length ? { links: b.links, linked: [{ id: b.links[0], kind: 'reading', day: '2026-12-08', text: 'weight 72.10 kg' }] } : {}) });
     return json(eps[0], 201);
   }
   return route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"no"}' });
@@ -262,8 +263,11 @@ await page.fill('dialog[open] label:has-text("What it was") input', 'Chest cold'
 await page.fill('dialog[open] label:has-text("The day it began") input', '2026-12-10');
 await page.click('dialog[open] button:has-text("+ Add a note")');
 await page.fill('dialog[open] input[aria-label="Note 1"]', 'fever');
+await page.waitForSelector('dialog[open] legend:has-text("Tie readings and doses")');
+await page.locator('dialog[open] fieldset input[type=checkbox]').first().check();
 await page.click('dialog[open] button:has-text("Save")');
 await page.waitForSelector('.eps .row-card >> text=fever');
+check(calls.some((c) => /^LINKS \S+$/.test(c)) && (await page.locator('.eps').textContent()).includes('weight 72.10 kg'), 'a reading was tied to the episode and shown: ' + calls.filter((c) => c.startsWith('LINKS')).join('|'));
 check(calls.includes('EPISODE Chest cold 2026-12-10 fever'), 'the episode was sent');
 await page.evaluate(() => { window.print = () => { window.__printed = true; }; });
 await page.check('.eps .row-card input[type=checkbox]');

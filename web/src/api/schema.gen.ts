@@ -12437,6 +12437,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/privacy-checkup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The yearly privacy check-up, built fresh from my settings
+         * @description Who can see what about me, in plain words, with the screen that changes each line. It reads only my own choices and changes nothing.
+         */
+        get: operations["getPrivacyCheckup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/privacy-checkup/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say I have been through it
+         * @description It is not offered again for a year.
+         */
+        post: operations["finishPrivacyCheckup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups/{groupId}/privacy-zones": {
         parameters: {
             query?: never;
@@ -15044,6 +15088,17 @@ export interface components {
             log: components["schemas"]["HealthIllnessLine"][];
             /** @description The carer who added it. Left out when the person made it. */
             by?: string;
+            /** @description Ids of my own readings and doses tied to this episode. Left out when none, and never in a carer's view. */
+            links?: string[];
+            /** @description What each link is now, as typed. Left out when none, and never in a carer's view. */
+            linked?: components["schemas"]["HealthIllnessLink"][];
+        };
+        HealthIllnessLink: {
+            id: string;
+            /** @enum {string} */
+            kind: "reading" | "dose";
+            day: string;
+            text: string;
         };
         HealthIllnessList: {
             illnesses: components["schemas"]["HealthIllness"][];
@@ -15054,6 +15109,8 @@ export interface components {
             ended?: string;
             log?: components["schemas"]["HealthIllnessLine"][];
             changeId: string;
+            /** @description Ids of my own readings and doses to tie to this episode. */
+            links?: string[];
         };
         EditHealthIllnessRequest: {
             baseRevision: number;
@@ -15062,6 +15119,8 @@ export interface components {
             ended?: string;
             log?: components["schemas"]["HealthIllnessLine"][];
             changeId: string;
+            /** @description Replaces the links; an empty list takes them all off. */
+            links?: string[];
         };
         ProfileSection: {
             id: string;
@@ -17338,6 +17397,8 @@ export interface components {
             publishAt?: string;
             /** @description True while that time is still ahead. Only the author sees a scheduled notice, and posted is the time it goes out. */
             scheduled?: boolean;
+            /** @description Membership id of the adult the author asked to be told, once, if people still have not acknowledged after the deadline. Filled only for the notice's author. */
+            escalateTo?: string;
         };
         BoardNoticeList: {
             /** @description Whether I may acknowledge notices. */
@@ -17373,6 +17434,8 @@ export interface components {
              * @description Hold the notice back until this time, which must be in the future and within a year. Left out, it goes out now. When it goes out, people who can read the board are told about it unless notify is false. An expiry or acknowledgement deadline must come after it.
              */
             publishAt?: string;
+            /** @description Membership id of an adult in the group, other than me, to be told once if people still have not acknowledged after the deadline. Needs an acknowledgement deadline. */
+            escalateTo?: string;
         };
         CalendarShareRule: {
             /** @description A membership id, or "*" for everyone the calendar reaches. A person's own rule replaces the "*" rule. */
@@ -20363,6 +20426,23 @@ export interface components {
         };
         MapSearchResults: {
             results: components["schemas"]["MapSearchResult"][];
+        };
+        PrivacyCheckup: {
+            sections: components["schemas"]["PrivacyCheckupSection"][];
+            /** @description When I last finished one, or empty. */
+            lastDoneAt: string;
+            /** @description True when none was finished in the last year. */
+            due: boolean;
+        };
+        PrivacyCheckupSection: {
+            id: string;
+            title: string;
+            items: components["schemas"]["PrivacyCheckupItem"][];
+        };
+        PrivacyCheckupItem: {
+            text: string;
+            /** @description The screen that changes it, for example map:sharing, map:zones, map:history, map:journeys or safety:contacts. */
+            where?: string;
         };
         PrivacyZone: {
             id: string;
@@ -61726,6 +61806,104 @@ export interface operations {
             };
             /** @description The outside service is not available. */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getPrivacyCheckup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The check-up. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyCheckup"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    finishPrivacyCheckup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The check-up after finishing. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyCheckup"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
