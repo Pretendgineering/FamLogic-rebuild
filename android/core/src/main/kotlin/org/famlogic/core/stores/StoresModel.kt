@@ -106,6 +106,8 @@ data class StoresState(
     val itemAisle: String = "",
     val busy: Boolean = false,
     val error: String = "",
+    /** How each shopping checklist is shown, by task id. A task with no entry, or no groups, is shown plainly as always. */
+    val groupings: Map<String, AisleGrouping> = emptyMap(),
 ) {
     val store: ShopStore? get() = stores.firstOrNull { it.id == openId }
 }
@@ -142,6 +144,31 @@ class StoresModel(
         } catch (e: ShellProblem) {
             _state.update { it.copy(loaded = true) }
             problem(e, "Could not load the stores.")
+        }
+    }
+
+    /** Asks how a checklist's items fall into the aisles of its store. Only worth asking once the group has stores. */
+    fun loadAisles(taskId: String) {
+        val g = groupId ?: return
+        if (_state.value.stores.isEmpty()) return
+        scope.launch {
+            val b = backend() ?: return@launch
+            try {
+                val r = b.aisles(g, taskId)
+                _state.update { it.copy(groupings = it.groupings + (taskId to r)) }
+            } catch (e: ShellProblem) { problem(e, "Could not load the aisles.") }
+        }
+    }
+
+    /** Chooses the store a checklist is shown by; an empty id shows it plainly. The items and their own order are never changed. */
+    fun link(taskId: String, storeId: String) {
+        val g = groupId ?: return
+        scope.launch {
+            val b = backend() ?: return@launch
+            try {
+                val r = b.link(g, taskId, storeId)
+                _state.update { it.copy(groupings = it.groupings + (taskId to r)) }
+            } catch (e: ShellProblem) { problem(e, "That did not work.") }
         }
     }
 
