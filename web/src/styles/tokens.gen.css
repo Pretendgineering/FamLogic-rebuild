@@ -383,6 +383,46 @@
   --c-sos: #e5534b;
   --c-on-sos: #000000;
 }
+[data-vision="red-green"][data-scheme="light"]:not([data-theme="contrast"]) {
+  --c-accent: #0b4f9e;
+  --c-on-accent: #ffffff;
+  --c-accent-soft: #e1ecf9;
+  --c-secondary: #9a4a00;
+  --c-danger: #a8124a;
+  --c-on-danger: #ffffff;
+  --c-sos: #8f0f3f;
+  --c-on-sos: #ffffff;
+}
+[data-vision="red-green"][data-scheme="dark"]:not([data-theme="contrast"]) {
+  --c-accent: #7db3f0;
+  --c-on-accent: #0b1d33;
+  --c-accent-soft: #1f3552;
+  --c-secondary: #f0a050;
+  --c-danger: #f58bb0;
+  --c-on-danger: #000000;
+  --c-sos: #f07aa0;
+  --c-on-sos: #000000;
+}
+[data-vision="blue-yellow"][data-scheme="light"]:not([data-theme="contrast"]) {
+  --c-accent: #00696b;
+  --c-on-accent: #ffffff;
+  --c-accent-soft: #dcf0ef;
+  --c-secondary: #7a3fa0;
+  --c-danger: #b3261e;
+  --c-on-danger: #ffffff;
+  --c-sos: #8f1d17;
+  --c-on-sos: #ffffff;
+}
+[data-vision="blue-yellow"][data-scheme="dark"]:not([data-theme="contrast"]) {
+  --c-accent: #4fd1c4;
+  --c-on-accent: #062a28;
+  --c-accent-soft: #14393a;
+  --c-secondary: #cfa0f0;
+  --c-danger: #ff8a70;
+  --c-on-danger: #000000;
+  --c-sos: #ff7a5c;
+  --c-on-sos: #000000;
+}
 :root, [data-scheme="light"] {
   --ev-red: #c62828;
   --ev-orange: #b34700;
