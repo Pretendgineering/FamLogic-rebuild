@@ -1,0 +1,1 @@
+| 2026-12-30 | With the calendar showing other groups, Add event asks which group the event goes in (active group first) and creates it only there, under that group's own rules; nothing is shared between groups. Proposed (coordinator's pick); Taylor has not confirmed. | [S17 task 30](status/S17-calendar.md) |

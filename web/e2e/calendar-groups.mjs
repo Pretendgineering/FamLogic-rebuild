@@ -34,6 +34,8 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
   let on = false;
+  let lakeCanAdd = true;
+  const posted = [];
   const saved = [];
   const asked = [];
   await page.addInitScript(() => localStorage.setItem('famlogic.calendar.view', 'agenda'));
@@ -54,7 +56,10 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
     if (u.pathname === '/v1/groups/g1/members') return json({ members: [{ membershipId: 'm1', displayName: 'Robin', isGroupAdmin: true, suspended: false }] });
     if (u.pathname === '/v1/groups/g1/me/settings' && m === 'GET') return json({ settings: [{ key: 'calendar.other_groups', value: on }] });
     if (u.pathname === '/v1/groups/g1/me/settings/calendar.other_groups' && m === 'PUT') { on = route.request().postDataJSON().value; saved.push(on); return json({ key: 'calendar.other_groups', value: on }); }
-    if (u.pathname === '/v1/groups/g1/calendars') return json({ calendars: [{ id: 'cal1', revision: 1, name: 'Family', color: 'blue', icon: '', description: '', source: '', readOnly: false, owner: 'm1', private: false, audience: { kind: 'everyone' } }] });
+    if (u.pathname === '/v1/groups/g1/calendars') return json({ calendars: [{ id: 'cal1', revision: 1, name: 'Family', color: 'blue', icon: '', description: '', source: '', readOnly: false, owner: 'm1', private: false, can: [], audience: { kind: 'everyone' } }] });
+    if (u.pathname === '/v1/groups/g2/calendars') return json({ calendars: [{ id: 'cal9', revision: 1, name: 'Lake family', color: 'green', icon: '', description: '', source: '', readOnly: false, owner: 'm9', private: false, can: lakeCanAdd ? ['add_items'] : [], audience: { kind: 'everyone' } }] });
+    if (u.pathname === '/v1/groups/g2/events' && m === 'POST') { posted.push('g2'); return json({ id: 'ex', revision: 1, uid: 'u@x', calendarId: 'cal9', title: route.request().postDataJSON().title, notes: '', location: '', category: '', start: `${day}T09:00:00`, zone: 'UTC', allDay: false, rule: '', exDates: [], rDates: [], overrides: {}, owner: 'm9', private: false, audience: { kind: 'everyone' }, reminders: [], onlyKinds: [], exceptKinds: [], can: [] }, 201); }
+    if (u.pathname === '/v1/groups/g1/events' && m === 'POST') { posted.push('g1'); return route.fulfill({ status: 400, contentType: 'application/json', body: '{"error":"x"}' }); }
     if (u.pathname === '/v1/groups/g1/calendar/layers') return json({ hidden: [] });
     if (u.pathname === '/v1/groups/g1/calendar/occurrences') return json({ occurrences: [occ({ id: 'e1', cal: 'cal1', title: 'Dentist', at: '15:00', end: '16:00' })] });
     if (u.pathname === '/v1/groups/g2/calendar/occurrences') { asked.push('g2'); return json({ occurrences: [occ({ id: 'x1', cal: 'cal9', title: 'Soccer practice', at: '17:00', end: '18:00' }), { ...occ({ id: 'b1', cal: 'birthdays', title: 'Casey birthday', at: '00:00', end: '00:00' }), derived: true, allDay: true }] }); }
@@ -80,6 +85,25 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
   check(await page.getByRole('button', { name: 'Save when to leave' }).count() === 0 && await page.getByLabel('Title').count() === 0, `${label}: another group's event opened for editing`);
   check(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), `${label}: sideways scroll`);
   if (shots) await page.screenshot({ path: path.join(shots, `${label}-other-groups.png`), fullPage: true });
+  // Adding an event while other groups show: the person chooses where it goes, starting on the active group.
+  await page.getByRole('button', { name: 'Add event' }).first().click();
+  await page.getByLabel('Add it to').waitFor();
+  check(await page.getByLabel('Add it to').inputValue() === 'g1', `${label}: the destination did not start on the active group`);
+  const options = await page.getByLabel('Add it to').locator('option').allTextContents();
+  check(options.join() === 'Cedar,Lake', `${label}: destination choices were ${options} (a paused group must not be offered)`);
+  if (shots) await page.screenshot({ path: path.join(shots, `${label}-add-to.png`), fullPage: false });
+  lakeCanAdd = false;
+  await page.getByLabel('Add it to').selectOption('g2');
+  await page.getByRole('dialog').getByRole('button', { name: 'Next' }).click();
+  await page.getByText('You cannot add events in Lake.').waitFor();
+  lakeCanAdd = true;
+  await page.getByRole('dialog').getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('dialog').locator('select[required]').waitFor();
+  check(await page.getByRole('dialog').locator('select[required]').locator('option').allTextContents().then((o) => o.join() === 'Lake family'), `${label}: the editor did not use the chosen group's calendars`);
+  await page.getByRole('dialog').getByLabel('Title').fill('Pool day');
+  await page.getByRole('dialog').getByRole('button', { name: 'Add event' }).click();
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  check(posted.join() === 'g2', `${label}: the event went to ${posted} instead of only Lake`);
   // Remembered: a fresh load starts with it on, and turning it off hides them again.
   await page.reload();
   await page.getByLabel('Also show my other groups').waitFor();
