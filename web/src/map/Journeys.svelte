@@ -25,6 +25,7 @@
   let minutes = $state('');
   let nearM = $state('0');
   let tripName = $state('');
+  let startsLeaving = $state('');
   let choices = $state<Record<string, RecipientChoice>>({});
   let newEta = $state<Record<string, string>>({});
 
@@ -92,8 +93,9 @@
     }, 'You are on your way.');
   }
   const saveTrip = () => act('save', async () => {
-    await api.saveJourney(group.groupId, { name: tripName.trim(), ...body() });
+    await api.saveJourney(group.groupId, { name: tripName.trim(), ...body(), startsOnLeaving: startsLeaving || undefined });
     tripName = '';
+    startsLeaving = '';
   }, 'Trip saved.');
 </script>
 
@@ -136,6 +138,15 @@
     {/if}
     <div class="acts"><Button disabled={!ready || busy === 'start'} onclick={() => void start()}>I am leaving now</Button></div>
     <label class="f">Name this trip to save it <input bind:value={tripName} maxlength="120" /></label>
+    {#if places.length > 0}
+      <label class="f">Start this trip by itself when I leave
+        <select bind:value={startsLeaving}>
+          <option value="">Only when I start it</option>
+          {#each places as pl (pl.id)}<option value={pl.id}>{pl.name}</option>{/each}
+        </select>
+      </label>
+      {#if startsLeaving !== ''}<p class="quiet">It tells only the people chosen above, the same as starting it by hand, and at most once an hour.</p>{/if}
+    {/if}
     <div class="acts"><Button variant="secondary" disabled={!ready || tripName.trim() === '' || busy === 'save'} onclick={() => void saveTrip()}>Save trip</Button></div>
 
     <h3>My journeys</h3>
@@ -176,7 +187,7 @@
       <ul class="plain">
         {#each saved as t (t.id)}
           <li class="row">
-            <span><strong>{t.name}</strong> <span class="quiet">to {t.destination}</span></span>
+            <span><strong>{t.name}</strong> <span class="quiet">to {t.destination}{t.startsOnLeaving ? `, starts when you leave ${places.find((p) => p.id === t.startsOnLeaving)?.name ?? 'a place'}` : ''}</span></span>
             <span class="acts">
               <Button disabled={busy === 'go' + t.id} onclick={() => void act('go' + t.id, () => api.startSavedJourney(group.groupId, t.id), 'You are on your way.')}>Start {t.name}</Button>
               <Button variant="secondary" onclick={() => void act('rm' + t.id, () => api.removeSavedJourney(group.groupId, t.id), 'Trip removed.')}>Remove {t.name}</Button>

@@ -104,6 +104,8 @@ type Input struct {
 	Minutes       int // ETA from now, 0 for none yet
 	ExpiresMinute int // 0 for the default
 	ProximityM    int // 0 for no "nearly there" notice; otherwise 50 to 5000 metres, with a saved place as the destination
+	// StartsOnLeaving, on a saved trip, is a saved place: leaving it starts the trip by itself. Empty keeps starting it by hand only.
+	StartsOnLeaving string
 }
 
 // RecipientInput names a person and what they may see.
@@ -121,6 +123,8 @@ type Saved struct {
 	PlaceID     string           `json:"placeId"`
 	Recipients  []RecipientInput `json:"recipients"`
 	Minutes     int              `json:"minutes"`
+	// StartsOnLeaving is the saved place whose leaving starts this trip by itself, or empty.
+	StartsOnLeaving string `json:"startsOnLeaving"`
 }
 
 // Notifier tells a person. The notice names the journey; the words are read from it.
@@ -573,20 +577,25 @@ func (s *Service) Save(ctx context.Context, a records.Actor, name string, in Inp
 	if n >= maxSaved {
 		return Saved{}, ErrBad
 	}
+	if in.StartsOnLeaving != "" {
+		if _, err := s.Places.Get(ctx, a, in.StartsOnLeaving); err != nil {
+			return Saved{}, ErrBad // only a place the person can see can start a trip
+		}
+	}
 	raw, _ := json.Marshal(rec)
 	id := ids.New("sjn", s.now())
-	if _, err := s.DB.ExecContext(ctx, `INSERT INTO saved_journeys (id, group_id, owner, name, destination, place_id, recipients, minutes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		id, a.GroupID, me, name, label, placeID, string(raw), in.Minutes, stamp(s.now())); err != nil {
+	if _, err := s.DB.ExecContext(ctx, `INSERT INTO saved_journeys (id, group_id, owner, name, destination, place_id, recipients, minutes, created_at, starts_on_leaving) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		id, a.GroupID, me, name, label, placeID, string(raw), in.Minutes, stamp(s.now()), in.StartsOnLeaving); err != nil {
 		return Saved{}, err
 	}
-	return Saved{ID: id, Name: name, Destination: label, PlaceID: placeID, Recipients: rec, Minutes: in.Minutes}, nil
+	return Saved{ID: id, Name: name, Destination: label, PlaceID: placeID, Recipients: rec, Minutes: in.Minutes, StartsOnLeaving: in.StartsOnLeaving}, nil
 }
 
 func (s *Service) loadSaved(ctx context.Context, me, group, id string) (Saved, error) {
 	var x Saved
 	var raw string
-	err := s.DB.QueryRowContext(ctx, `SELECT id, name, destination, place_id, recipients, minutes FROM saved_journeys WHERE id = ? AND owner = ? AND group_id = ? AND removed_at IS NULL`, id, me, group).
-		Scan(&x.ID, &x.Name, &x.Destination, &x.PlaceID, &raw, &x.Minutes)
+	err := s.DB.QueryRowContext(ctx, `SELECT id, name, destination, place_id, recipients, minutes, starts_on_leaving FROM saved_journeys WHERE id = ? AND owner = ? AND group_id = ? AND removed_at IS NULL`, id, me, group).
+		Scan(&x.ID, &x.Name, &x.Destination, &x.PlaceID, &raw, &x.Minutes, &x.StartsOnLeaving)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Saved{}, ErrNotFound
 	}
