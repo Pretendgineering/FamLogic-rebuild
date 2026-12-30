@@ -188,7 +188,7 @@ func (s *Service) RecycleBin(ctx context.Context, a Actor) ([]Deleted, error) {
 	if err != nil {
 		return nil, ErrNotFound
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT id, family, class, owner_id, deleted_at, deleted_by FROM records
+	rows, err := s.DB.QueryContext(ctx, `SELECT id, family, class, owner_id, deleted_at, COALESCE(deleted_by, '') FROM records
 		WHERE group_id = ? AND deleted_at IS NOT NULL ORDER BY deleted_at DESC, id`, a.GroupID)
 	if err != nil {
 		return nil, err
@@ -340,4 +340,22 @@ func (s *Service) RestoreVersionKeeping(ctx context.Context, a Actor, id string,
 // checked by the caller, so the edit grant is not asked again.
 func (s *Service) saveRestored(ctx context.Context, a Actor, id string, base int, patch map[string]any, changeID string) (Result, error) {
 	return s.update(ctx, a, id, base, patch, changeID, "-", false)
+}
+
+// ExpireToBin moves a record into the recycle bin on the server's own account, for a retention period a Group Admin
+// chose. It is recoverable like any delete (the owner or a Group Admin can restore it) and records no member as the one
+// who deleted it. A record already in the bin is left alone.
+func (s *Service) ExpireToBin(ctx context.Context, group, id string) error {
+	now := s.now()
+	return s.write(ctx, group, func(tx *sql.Tx) error {
+		r, err := s.loadRow(ctx, tx, id)
+		if err != nil || r.group != group || r.deleted.Valid {
+			return nil
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE records SET deleted_at = ? WHERE id = ?`, stamp(now), id); err != nil {
+			return err
+		}
+		_, err = journal.Append(ctx, tx, r.group, r.family+".deleted", id, now)
+		return err
+	})
 }
