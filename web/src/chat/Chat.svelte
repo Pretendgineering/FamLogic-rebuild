@@ -740,6 +740,10 @@
 <style>
   .two { display: grid; gap: var(--s3); align-items: start; }
   .side, .main { min-width: 0; }
+  /* Blocks inside a card sit one step apart, so a button never touches the row above it. */
+  .stack { display: grid; gap: var(--s3); min-width: 0; }
+  /* A link button keeps its touch size but its words line up with the text around it. */
+  .how :global(button.link), .tight :global(button.link) { margin-inline-start: calc(var(--s3) * -1); }
   @media (min-width: 900px) {
     .two { grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr); }
   }

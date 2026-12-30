@@ -2,6 +2,7 @@
   // Routines: what is running for me now, the bank of routines, and for grown-ups
   // the requests for more time or help.
   import { onMount, untrack } from 'svelte';
+  import { offerUndo } from '../lib/undoBar.svelte';
   import { Api, ApiError, type GroupMembership, type Member, type Routine, type RoutineHelp, type RoutineRun } from '../api/client';
   import Banner from '../ui/Banner.svelte';
   import Button from '../ui/Button.svelte';
@@ -80,6 +81,7 @@
   const tick = async (r: RoutineRun, pos: number, done: boolean) => {
     await act(r.id + pos, () => (done ? api.undoRoutineStep(group.groupId, r.id, pos) : api.completeRoutineStep(group.groupId, r.id, pos)));
     const now = runs.find((x) => x.id === r.id);
+    if (!done) offerUndo(`Ticked: ${r.title}, step ${pos + 1}.`, async () => { await api.undoRoutineStep(group.groupId, r.id, pos); await load(); });
     if (!done && celebrate && r.memberId === me && now && progress(now).done === progress(now).total) finished = r.title;
   };
   const asked = (r: RoutineRun, pos: number) => (r.help ?? []).filter((h) => h.position === pos).map((h) => h.kind);

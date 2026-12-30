@@ -1,0 +1,1 @@
+| 2026-12-30 | A visit note can carry a follow-up day. The reminder goes to the person who made the note, once, with no words from the note and no Health detail in the notice, and is never shown to a carer. Internal only. Proposed: the spec line for IDEA-164, not Taylor's | [S29 task 11](status/S29-health.md) |

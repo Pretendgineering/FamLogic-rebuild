@@ -35,7 +35,10 @@ type SettingsReader interface {
 // Register adds the daily sweep to the job engine; call it before the loop starts.
 func (s *Service) Register(e *jobs.Engine) {
 	e.Register(RefillJobKind, func(ctx context.Context, r jobs.Run) error {
-		_, err := s.SweepRefills(ctx, s.now())
+		if _, err := s.SweepRefills(ctx, s.now()); err != nil {
+			return err
+		}
+		_, err := s.SweepFollowUps(ctx, s.now())
 		return err
 	})
 }
