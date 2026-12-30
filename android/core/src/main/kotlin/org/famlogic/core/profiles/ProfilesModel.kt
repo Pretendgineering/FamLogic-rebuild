@@ -20,7 +20,12 @@ data class CardEditing(val profile: Profile?, val form: CardForm, val confirmDel
 data class FieldRow(val id: String?, val label: String, val value: String)
 
 /** A section being made ([section] null, [kind] set) or changed. */
-data class SectionEditing(val kind: ProfileKind, val section: ProfileSection?, val title: String, val rows: List<FieldRow>, val confirmDelete: Boolean = false)
+data class SectionEditing(val kind: ProfileKind, val section: ProfileSection?, val title: String, val rows: List<FieldRow>, val confirmDelete: Boolean = false,
+    /** Who may read it: null keeps what it has (or the kind's default), [everyone] opens it up, otherwise [chosen] only. */
+    val who: Who = Who.Default, val chosen: Set<String> = emptySet(),
+) {
+    enum class Who { Default, Everyone, Chosen }
+}
 
 data class ProfilesState(
     val loading: Boolean = true,
@@ -156,7 +161,7 @@ class ProfilesModel(
     fun newCard() = _state.update { it.copy(editingCard = CardEditing(null, CardForm())) }
     fun newPet() = _state.update { it.copy(editingCard = CardEditing(null, CardForm(species = "Dog"))) }
     fun changeCard(p: Profile) = _state.update {
-        it.copy(editingCard = CardEditing(p, CardForm(p.name, p.preferredName, p.pronouns, p.birthday, p.emoji, p.species)))
+        it.copy(editingCard = CardEditing(p, CardForm(p.name, p.preferredName, p.pronouns, p.birthday, p.emoji, p.species, p.member)))
     }
     fun editCard(f: CardForm) = _state.update { s -> s.copy(editingCard = s.editingCard?.copy(form = f)) }
     fun askDeleteCard() = _state.update { s -> s.copy(editingCard = s.editingCard?.copy(confirmDelete = true)) }
@@ -167,7 +172,8 @@ class ProfilesModel(
         if (e.form.name.isBlank()) return
         _state.update { it.copy(editingCard = null) }
         act { b, g ->
-            val saved = if (e.profile == null) b.create(g, e.form) else b.edit(g, e.profile, e.form)
+            var saved = if (e.profile == null) b.create(g, e.form) else b.edit(g, e.profile, e.form)
+            if (e.profile != null && e.form.species.isBlank() && e.form.member != saved.member) saved = b.link(g, saved, e.form.member)
             _state.update { s -> s.copy(open = null) }
             val d = b.detail(g, saved.id)
             _state.update { s -> s.copy(open = d) }
@@ -190,7 +196,8 @@ class ProfilesModel(
         _state.update { it.copy(addingSection = false, editingSection = SectionEditing(kind, null, "", info.starters.map { s -> FieldRow(null, s, "") })) }
     }
     fun changeSection(s: ProfileSection) = _state.update {
-        it.copy(editingSection = SectionEditing(s.kind, s, s.title, s.fields.map { f -> FieldRow(f.id, f.label, f.value) }))
+        it.copy(editingSection = SectionEditing(s.kind, s, s.title, s.fields.map { f -> FieldRow(f.id, f.label, f.value) },
+            chosen = if (s.audience.kind == org.famlogic.core.api.models.TaskAudience.Kind.selected || s.audience.kind == org.famlogic.core.api.models.TaskAudience.Kind.select_all) s.audience.ids.orEmpty().toSet() else emptySet()))
     }
     fun editSection(e: SectionEditing) = _state.update { it.copy(editingSection = e) }
     fun cancelSection() = _state.update { it.copy(editingSection = null) }
@@ -200,10 +207,16 @@ class ProfilesModel(
         val e = _state.value.editingSection ?: return
         val open = _state.value.open ?: return
         val rows = e.rows.filter { it.label.isNotBlank() || it.value.isNotBlank() }
+        if (e.who == SectionEditing.Who.Chosen && e.chosen.isEmpty()) { _state.update { it.copy(error = "Pick at least one person, or choose another way.") }; return }
         _state.update { it.copy(editingSection = null) }
         act { b, g ->
-            if (e.section == null) b.addSection(g, open.profile.id, e.kind, e.title, rows.map { it.label to it.value })
+            val saved = if (e.section == null) b.addSection(g, open.profile.id, e.kind, e.title, rows.map { it.label to it.value })
             else b.editSection(g, e.section, e.title, rows.map { ProfileFieldInput(it.label.trim(), it.value.trim(), it.id) })
+            when (e.who) {
+                SectionEditing.Who.Everyone -> b.setSectionAudience(g, saved, null)
+                SectionEditing.Who.Chosen -> b.setSectionAudience(g, saved, e.chosen.toList())
+                SectionEditing.Who.Default -> Unit
+            }
         }
     }
 

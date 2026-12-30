@@ -1,0 +1,1 @@
+- `S23-T-android-parity-2026-12-30` · [Profiles](#area-profiles) · sections touched: this list · clients affected: Android (no server or contract change) · link a card to an account and choose who reads a section · permissions are enforced on the server as before

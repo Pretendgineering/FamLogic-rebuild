@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -91,6 +93,8 @@ class FakeProfiles : ProfilesBackend by NoProfilesBackend {
         sections += s; return s
     }
     override suspend fun editSection(groupId: String, section: ProfileSection, title: String, fields: List<ProfileFieldInput>): ProfileSection { log += "editSection ${fields.map { it.label to it.value }}"; return section }
+    override suspend fun link(groupId: String, current: Profile, member: String): Profile { log += "link ${current.id} '$member'"; return current.copy(member = member) }
+    override suspend fun setSectionAudience(groupId: String, section: ProfileSection, ids: List<String>?): ProfileSection { log += "audience ${ids ?: "everyone"}"; return section }
     override suspend fun care(groupId: String, profileId: String) = emptyList<PetCareEntry>()
     override suspend fun logCare(groupId: String, profileId: String, kind: PetCareEntry.Kind, confirm: Boolean): CareResult {
         log += "care ${kind.value} $confirm"
@@ -160,6 +164,42 @@ class ProfilesTest {
         rule.onNodeWithText("Save").performClick()
         rule.waitForIdle()
         assertEquals("add contact [(Phone, 07700 900123), (Email, ), (Address, )]", b.log.last())
+    }
+
+    @Test fun `a card is linked to an account that no other card uses`() {
+        val b = FakeProfiles()
+        val m = model(b)
+        show(m)
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Open Ada").performClick()
+        rule.waitForIdle()
+        m.changeCard(b.profiles[1])
+        rule.waitForIdle()
+        rule.onNodeWithText("Linked account").assertExists()
+        rule.onAllNodesWithText("Mira").assertCountEquals(0)
+        rule.onNodeWithText("Jonas").performClick()
+        rule.onNodeWithText("Save").performClick()
+        rule.waitForIdle()
+        assertEquals("link p2 'm-2'", b.log.last())
+    }
+
+    @Test fun `a section can be shared with chosen people only`() {
+        val b = FakeProfiles()
+        val m = model(b)
+        show(m)
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Open Mira").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Add a section").performClick()
+        rule.onNodeWithText("Contact details").performClick()
+        rule.onNodeWithText("Only people I choose").performClick()
+        rule.onNodeWithText("Save").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Pick at least one person, or choose another way.").assertExists()
+        rule.onNodeWithText("Jonas").performClick()
+        rule.onNodeWithText("Save").performClick()
+        rule.waitForIdle()
+        assertEquals("audience [m-2]", b.log.last())
     }
 
     @Test fun `a pet is logged as fed and a recent log asks before doubling up`() {

@@ -30,6 +30,7 @@ import org.famlogic.core.ui.Fam
 import org.famlogic.core.ui.FamBanner
 import org.famlogic.core.ui.FamButton
 import org.famlogic.core.ui.FamCard
+import org.famlogic.core.ui.FamChoice
 import org.famlogic.core.ui.FamField
 import org.famlogic.core.ui.FamSkeleton
 import org.famlogic.core.ui.FamText
@@ -43,7 +44,7 @@ fun ProfilesCard(model: ProfilesModel, today: () -> LocalDate = { LocalDate.now(
     val c = Fam.colors
     LaunchedEffect(s.list, s.open?.profile) { s.list.forEach(model::loadPhoto); s.open?.profile?.let(model::loadPhoto) }
     s.editingCard?.let { CardEditor(it, s, model); return }
-    s.editingSection?.let { SectionEditor(it, model); return }
+    s.editingSection?.let { SectionEditor(it, s, model); return }
     if (careCards != null && CareCardsScreen(careCards)) return
     FamCard(title = "Profiles") {
         if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
@@ -189,6 +190,14 @@ private fun CardEditor(e: org.famlogic.core.profiles.CardEditing, s: ProfilesSta
         if (pet) FamField("Kind of animal", f.species, { model.editCard(f.copy(species = it.take(40))) })
         FamField("Birthday (2016-04-09, or --04-09 when the year is not known)", f.birthday, { model.editCard(f.copy(birthday = it.take(10))) })
         FamField("Emoji", f.emoji, { model.editCard(f.copy(emoji = it.take(8))) })
+        if (!pet) {
+            val taken = s.list.filter { it.id != e.profile?.id }.map { it.member }.filter { it.isNotEmpty() }.toSet()
+            FamText("Linked account", style = FamTextStyle.Hint, color = Fam.colors.muted)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2))) {
+                FamChoice("No account", f.member.isEmpty(), { model.editCard(f.copy(member = "")) })
+                s.names.filterKeys { it !in taken || it == f.member }.forEach { (id, n) -> FamChoice(n, f.member == id, { model.editCard(f.copy(member = id)) }) }
+            }
+        }
         if (e.confirmDelete) {
             FamBanner(BannerKind.Error, "Delete this profile and everything in it?")
             Row(horizontalArrangement = Arrangement.spacedBy(Fam.space(2))) {
@@ -207,7 +216,7 @@ private fun CardEditor(e: org.famlogic.core.profiles.CardEditing, s: ProfilesSta
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SectionEditor(e: org.famlogic.core.profiles.SectionEditing, model: ProfilesModel) {
+private fun SectionEditor(e: org.famlogic.core.profiles.SectionEditing, s: ProfilesState, model: ProfilesModel) {
     val info = ProfileKinds.info(e.kind)
     FamCard(title = (if (e.section == null) "Add " else "Change ") + info.label.lowercase()) {
         FamText(info.who + " can see this by default.", style = FamTextStyle.Hint, color = Fam.colors.muted)
@@ -215,6 +224,16 @@ private fun SectionEditor(e: org.famlogic.core.profiles.SectionEditing, model: P
         e.rows.forEachIndexed { i, r ->
             FamField("Label ${i + 1}", r.label, { v -> model.editSection(e.copy(rows = e.rows.toMutableList().also { it[i] = r.copy(label = v.take(60)) })) })
             FamField("Detail ${i + 1}", r.value, { v -> model.editSection(e.copy(rows = e.rows.toMutableList().also { it[i] = r.copy(value = v.take(400)) })) })
+        }
+        if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
+        FamText("Who can read it", style = FamTextStyle.Hint, color = Fam.colors.muted)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2))) {
+            FamChoice(if (e.section == null) info.who else "As it is now", e.who == org.famlogic.core.profiles.SectionEditing.Who.Default, { model.editSection(e.copy(who = org.famlogic.core.profiles.SectionEditing.Who.Default)) })
+            if (e.kind != org.famlogic.core.api.models.ProfileKind.gifts) FamChoice("Everyone in the group", e.who == org.famlogic.core.profiles.SectionEditing.Who.Everyone, { model.editSection(e.copy(who = org.famlogic.core.profiles.SectionEditing.Who.Everyone)) })
+            FamChoice("Only people I choose", e.who == org.famlogic.core.profiles.SectionEditing.Who.Chosen, { model.editSection(e.copy(who = org.famlogic.core.profiles.SectionEditing.Who.Chosen)) })
+        }
+        if (e.who == org.famlogic.core.profiles.SectionEditing.Who.Chosen) FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2))) {
+            s.names.forEach { (id, n) -> FamChoice(n, id in e.chosen, { model.editSection(e.copy(chosen = if (id in e.chosen) e.chosen - id else e.chosen + id)) }) }
         }
         FamButton("Add a detail", { model.editSection(e.copy(rows = e.rows + FieldRow(null, "", ""))) }, kind = ButtonKind.Secondary)
         if (e.confirmDelete) {
