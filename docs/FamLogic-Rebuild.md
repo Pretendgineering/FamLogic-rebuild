@@ -6298,6 +6298,8 @@ Reach FamLogic from the rest of the phone: share into it, glance at it from anot
 
 **Rules.** Applies to FamLogic Android in both editions. A share is held as a draft bound to its account and group until the preview is confirmed; on sync, access is rechecked and nothing goes to a revoked audience. Widgets render under current permission and redact on loss of access; changing a widget never rearranges FamLogic Home. A Quick Settings tile is a shortcut into an existing action and carries that action's safeguards; it never grants standing microphone or location permission.
 
+**Built in XC-ANDROID task 8 (Proposed): the first slice of the share target.** Plain words or a link shared from another app open Quick add on Home with the words filled in; the person sees what was understood and saves from there, so nothing is saved, sent or opened without the preview. A page shared from a browser keeps its title and address; the words are capped at 300 characters. It waits in memory for a signed-in person on an ordinary Home. Not built yet: images, receipts, documents, other destinations (Recipes, Board, Chat, lists), a group and audience choice on the share itself, image metadata removal and offline capture.
+
 **Build:** slice [S10](#slices) ([§12.9](#ideas-slices)) · **Linked from:** [06BE platforms](#d-06be) · [Home](#area-home) · [Safety](#area-safety) · [Launcher](#area-launch)
 
 ##### Acceptance · `QA-XC-ANDROID` · not run
