@@ -184,3 +184,26 @@ func TestEverySettledArrivalAndDepartureIsToldToTheMap(t *testing.T) {
 		t.Fatalf("an arrival then a departure, each once: %v", seen)
 	}
 }
+
+// A leave reminder may ask what was bought; an arrive reminder may not. It is stored and listed, and it fires like any other.
+func TestALeaveReminderCanAskWhatWasBought(t *testing.T) {
+	f, ctx := newFx(t)
+	home := f.home(t)
+	if _, err := f.c.Create(ctx, f.robin, Input{PlaceID: home.ID, Direction: Arrive, Text: "What did you buy?", AskPurchase: true}); err == nil {
+		t.Fatal("an arrive reminder asked what was bought")
+	}
+	r, err := f.c.Create(ctx, f.robin, Input{PlaceID: home.ID, Direction: Leave, Text: "What did you buy?", AskPurchase: true})
+	if err != nil || !r.AskPurchase {
+		t.Fatalf("create: %+v %v", r, err)
+	}
+	got, _ := f.c.List(ctx, f.robin)
+	if len(got) != 1 || !got[0].AskPurchase {
+		t.Fatalf("list: %+v", got)
+	}
+	f.see(t, 20)
+	f.see(t, 150)
+	f.see(t, 160)
+	if len(f.sent) != 1 || f.sent[0].ref != r.ID {
+		t.Fatalf("leaving fires: %v", f.sent)
+	}
+}

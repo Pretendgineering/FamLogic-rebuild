@@ -53,7 +53,10 @@ class FakeBills(val refuse: Boolean = false) : BillsBackend by NoBillsBackend {
     )
     override suspend fun occurrences(groupId: String): List<LedgerBillOccurrence> { check(); return occ.toList() }
     override suspend fun bills(groupId: String): List<LedgerBill> { check(); return listOf(LedgerBill(id = "b1", name = "Rent", currency = "USD", autopay = false, graceDays = 3, dueSoonDays = 7, archived = false, terms = listOf(LedgerBillTerms(from = "2026-01-01", start = "2026-01-28", amount = 120000, variable = false, rule = "FREQ=MONTHLY")))) }
-    override suspend fun create(groupId: String, request: LedgerBillRequest) { log += "bill ${request.name} ${request.currency} ${request.amount} ${request.variable} ${request.start} ${request.rule}" }
+    val chores = mutableListOf<String>()
+    var who: List<Pair<String, String>> = emptyList()
+    override suspend fun people(groupId: String) = who
+    override suspend fun create(groupId: String, request: LedgerBillRequest) { chores += "${request.choreLead} ${request.choreAssignees}"; log += "bill ${request.name} ${request.currency} ${request.amount} ${request.variable} ${request.start} ${request.rule}" }
     override suspend fun delete(groupId: String, billId: String) { log += "delete $billId" }
     override suspend fun pay(groupId: String, billId: String, request: LedgerBillPaymentRequest) { log += "pay $billId ${request.occurrence} ${request.amount} ${request.date} ${request.newEntry?.accountId}" }
     override suspend fun unpay(groupId: String, billId: String, paymentId: String) { log += "unpay $billId $paymentId" }
@@ -135,6 +138,31 @@ class BillsSubscriptionsTest {
         s.bills.save()
         assertTrue(s.bills.state.value.error.startsWith("Enter the amount as a plain number"))
         assertEquals(1, b.log.size)
+    }
+
+    @Test fun aBillCanMakeAChoreAheadOfEachDueDateAndAskWhoItIsFor() {
+        val mine = FakeBills()
+        val family = FakeBills().apply { who = listOf("m-g1" to "Mira", "m-2" to "Jonas") }
+        val s = suite(bills = mine, family = family)
+        rule.setContent { FamTheme(UiPrefs()) { LedgerCard(s) } }
+        rule.onNodeWithText("Bills").performScrollTo().performClick()
+        rule.onNodeWithText("Add a bill").performClick()
+        rule.onNodeWithContentDescription("Bill name").performTextReplacement("Internet")
+        rule.onNodeWithContentDescription("Amount in USD").performTextReplacement("60")
+        rule.onNodeWithText("Who the chore is for").assertDoesNotExist()
+        rule.onNodeWithText("1 week before").performClick()
+        rule.onNodeWithText("The chore is private to you. Finishing it never marks the bill paid.").assertExists()
+        shot("bill-chore-phone")
+        rule.onNodeWithText("Add the bill").performClick()
+        assertEquals(listOf("7 null"), mine.chores)
+        // The family's bills name who the chore is for.
+        s.familyBills.startAdd("USD")
+        rule.waitForIdle()
+        s.familyBills.edit((s.familyBills.state.value.form as org.famlogic.core.ledger.BillForm.Add).copy(name = "Water", amount = "30", choreLead = 3, choreWho = setOf("m-2")))
+        s.familyBills.save()
+        rule.waitForIdle()
+        assertEquals(listOf("3 [m-2]"), family.chores)
+        assertEquals(listOf(Pair("m-g1", "Mira"), Pair("m-2", "Jonas")), s.familyBills.state.value.people)
     }
 
     @Test fun theFamilysBillsSayPlainlyWhenThePersonMayNotSeeThem() {

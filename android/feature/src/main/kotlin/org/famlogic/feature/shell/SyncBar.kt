@@ -1,6 +1,7 @@
 package org.famlogic.feature.shell
 
 import androidx.compose.foundation.background
+import org.famlogic.core.ui.famClickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +47,7 @@ fun OfflineBanner(pending: Int, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(Fam.radius("field"))
     Column(modifier.fillMaxWidth().background(c.surface2, shape).border(2.dp, c.accent, shape).semantics { stateDescription = if (open) "Expanded" else "Collapsed" }) {
         Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (open) "Hide what still works" else "Show what still works") { open = !open }
+            Modifier.fillMaxWidth().famClickable(role = Role.Button, onClickLabel = if (open) "Hide what still works" else "Show what still works") { open = !open }
                 .padding(horizontal = Fam.space(4), vertical = Fam.space(3)),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
         ) {

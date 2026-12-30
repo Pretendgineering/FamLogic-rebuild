@@ -661,7 +661,7 @@ func (s *Service) ScreenFollowing(ctx context.Context, groupID, screenID string,
 
 // ScreenTimeline is a Timeline shared with the whole group, as a shared screen shows
 // it on its day bar: the day as it stands now, with no owner, no waiting change, no
-// linked routines and no edit rights. It runs with no account, so the caller must
+// edit rights, and a linked routine only when it is a routine for everyone that is turned on for screens. It runs with no account, so the caller must
 // already have checked that this is the timeline the screen's profile names. A
 // timeline that is not shared with the group, or is gone, is "not found".
 func (s *Service) ScreenTimeline(ctx context.Context, groupID, id string) (Timeline, error) {
@@ -681,7 +681,13 @@ func (s *Service) ScreenTimeline(ctx context.Context, groupID, id string) (Timel
 	_ = json.Unmarshal([]byte(blocks), &t.Blocks)
 	out := make([]Block, 0, len(t.Blocks))
 	for _, b := range t.Blocks {
-		b.RoutineID = ""
+		if b.RoutineID != "" {
+			// The link stays only for a routine for everyone that someone turned on for screens; the rest never leave.
+			var n int
+			if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM routines WHERE id = ? AND group_id = ? AND on_screens = 1 AND members = '[]' AND retired_at IS NULL`, b.RoutineID, groupID).Scan(&n); err != nil || n != 1 {
+				b.RoutineID = ""
+			}
+		}
 		out = append(out, b)
 	}
 	t.Blocks = out
