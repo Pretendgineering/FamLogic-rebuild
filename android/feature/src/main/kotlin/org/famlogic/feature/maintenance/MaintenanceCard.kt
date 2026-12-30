@@ -80,7 +80,10 @@ fun MaintenanceCard(model: MaintenanceModel) {
                     if (fuel.intervals.isEmpty()) FamText(fuel.note, style = FamTextStyle.Hint, color = c.muted)
                     for (iv in fuel.intervals) FamText(MaintenanceWords.fuelLine(iv))
                     MaintenanceWords.lastFill(fuel)?.let { FamText(it, style = FamTextStyle.Hint, color = c.muted) }
-                    FamButton("Log a fill-up", { model.startFill() }, kind = ButtonKind.Secondary)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Fam.space(2)), verticalArrangement = Arrangement.spacedBy(Fam.space(2))) {
+                        FamButton("Log a fill-up", { model.startFill() }, kind = ButtonKind.Secondary)
+                        if (fuel.fills.isNotEmpty()) FamButton("Remove the last fill-up", { model.removeLastFill() }, kind = ButtonKind.Secondary)
+                    }
                 }
                 s.card?.let { card ->
                     FamText("Driver card and glovebox sheet", weight = FontWeight.SemiBold)
@@ -108,6 +111,7 @@ fun MaintenanceCard(model: MaintenanceModel) {
                 for (doc in s.documents) {
                     FamText("${doc.title} (${doc.category.value})")
                     if (doc.url.isNotEmpty()) FamButton("Open", { runCatching { links.openUri(doc.url) } }, kind = ButtonKind.Secondary, modifier = Modifier.semantics { contentDescription = "Open ${doc.title}" })
+                    FamButton("Remove", { model.removeDocument(doc) }, kind = ButtonKind.Secondary, modifier = Modifier.semantics { contentDescription = "Remove ${doc.title}" })
                 }
                 FamButton("Add a document", { model.startDocument() }, kind = ButtonKind.Secondary)
                 FamText("History", weight = FontWeight.SemiBold)
