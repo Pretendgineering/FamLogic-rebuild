@@ -11882,6 +11882,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/location/power": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * My battery plan
+         * @description The thresholds, the saving plan the app follows when the charge is low, and whether the people who see my battery are told when it runs low.
+         */
+        get: operations["getLocationPower"];
+        /**
+         * Change my battery plan
+         * @description Zero thresholds mean the defaults. The low note only goes to people who already see my battery; it never shares the battery with anyone new. A safety session or an emergency is never slowed by the saving plan.
+         */
+        put: operations["setLocationPower"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups/{groupId}/location/pause": {
         parameters: {
             query?: never;
@@ -20140,6 +20166,21 @@ export interface components {
             historyDays?: number;
             /** @description Also share my battery level and charging state with the people who see my location. Off until I choose it. */
             battery?: boolean;
+        };
+        LocationPower: {
+            /** @description 5 to 50, default 20. */
+            lowPercent: number;
+            /** @description 1 up to just under the low threshold, default 10. */
+            criticalPercent: number;
+            /**
+             * @description What the app does when the charge is low. off keeps reporting as usual; saver reports less often; minimal reports rarely.
+             * @enum {string}
+             */
+            saver: "off" | "saver" | "minimal";
+            /** @description The least time between two reports while saving, 15 to 3600, or 0 to leave it to the app. */
+            minIntervalSec: number;
+            /** @description Tell the people who already see my battery when it runs low. */
+            lowAlert: boolean;
         };
         LocationPause: {
             minutes: number;
@@ -60000,6 +60041,117 @@ export interface operations {
                 };
             };
             /** @description Not found, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getLocationPower: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationPower"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setLocationPower: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationPower"];
+            };
+        };
+        responses: {
+            /** @description The plan after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationPower"];
+                };
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group. */
             404: {
                 headers: {
                     [name: string]: unknown;

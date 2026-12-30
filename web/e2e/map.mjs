@@ -33,6 +33,7 @@ const people = [
 ];
 await page.addInitScript(() => localStorage.setItem('famlogic.session', JSON.stringify({ token: 't', deviceId: 'd', accountId: 'a' })));
 const journeys = [];
+let power = { lowPercent: 20, criticalPercent: 10, saver: 'off', minIntervalSec: 0, lowAlert: false };
 let saved = [];
 let checkupDone = '';
 const zones = [];
@@ -90,6 +91,10 @@ await page.route('**/v1/**', (route) => {
       { id: 'safety', title: 'When you need help', items: [{ text: 'You have not chosen anyone to tell if you send an SOS.', where: 'safety:contacts' }] },
     ] });
   }
+  if (u.pathname === '/v1/groups/g1/location/power') {
+    if (req.method() === 'PUT') { const b = req.postDataJSON(); calls.push(`POWER ${b.saver} ${b.lowPercent}/${b.criticalPercent} ${b.minIntervalSec} ${b.lowAlert}`); power = b; }
+    return json(power);
+  }
   const jm = u.pathname.match(/^\/v1\/groups\/g1\/journeys(?:\/(incoming|saved|[^/]+))?(?:\/([^/]+))?$/);
   if (jm) {
     const [, a, b] = jm;
@@ -142,6 +147,15 @@ await save.click();
 await page.waitForSelector('text=Place saved.');
 check(calls.includes('PLACE Gran 51.52,-0.2 150 false'), 'the place was saved with a comma decimal read correctly');
 await page.waitForSelector('.map >> text=Gran');
+await page.getByRole('tab', { name: 'People and places', exact: true }).click();
+const plan = page.locator('section, div').filter({ has: page.getByRole('button', { name: 'Save battery plan' }) }).last();
+await page.selectOption('label:has-text("When the charge is low") select', 'saver');
+await page.fill('label:has-text("Low at (percent)") input', '25');
+await page.fill('label:has-text("Least seconds between reports") input', '120');
+await page.check('label:has-text("Tell the people who already see my battery") input');
+await page.getByRole('button', { name: 'Save battery plan' }).click();
+await page.waitForSelector('text=Battery plan saved.');
+check(calls.includes('POWER saver 25/10 120 true'), 'the battery plan was not saved as chosen: ' + calls.filter((c) => c.startsWith('POWER')).join('|'));
 await page.getByRole('tab', { name: 'Journeys', exact: true }).click();
 const jtext = async () => await page.locator('section[aria-label=Journeys]').innerText();
 await page.waitForSelector('text=Sam is going to School');

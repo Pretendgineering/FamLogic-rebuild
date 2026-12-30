@@ -15,6 +15,7 @@ import (
 
 	"github.com/pretendgineering/famlogic/server/internal/crypto"
 	"github.com/pretendgineering/famlogic/server/internal/ids"
+	"github.com/pretendgineering/famlogic/server/internal/notify"
 	"github.com/pretendgineering/famlogic/server/internal/places"
 	"github.com/pretendgineering/famlogic/server/internal/records"
 )
@@ -168,7 +169,14 @@ type Service struct {
 	Zones Zones
 	// Places names the places a reader of arrival history can see. Nil means none are named.
 	Places PlaceList
+	// Notify tells the people who see my battery that it is low, when I asked for that. Nil leaves it off.
+	Notify Notifier
 	Clock  func() time.Time
+}
+
+// Notifier tells a person.
+type Notifier interface {
+	Notify(ctx context.Context, n notify.Notice) (notify.Outcome, int, error)
 }
 
 // Nearby is told of a reading outside every restricting zone.
@@ -476,6 +484,9 @@ func (s *Service) Report(ctx context.Context, a records.Actor, p Position) (bool
 		// Inside a hidden zone nothing is kept: no position, no time, no trace of a gap.
 		_, err := s.DB.ExecContext(ctx, `DELETE FROM location_positions WHERE membership_id = ?`, me)
 		return true, err
+	}
+	if err := s.watchBattery(ctx, a, me, set, p); err != nil {
+		return false, err
 	}
 	raw, _ := json.Marshal(p)
 	sealed, err := s.Seal.Seal(ctx, a.GroupID, crypto.ClassSensitive, raw, []byte("loc:"+me))
