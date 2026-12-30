@@ -27,7 +27,9 @@ func startDemo(t *testing.T, data, keys string) (base string, stop func()) {
 	done := make(chan int, 1)
 	go func() { done <- run(ctx, &out, &errOut, nil, e) }()
 	base = fmt.Sprintf("http://127.0.0.1:%d", port)
-	deadline := time.Now().Add(15 * time.Second)
+	// A first start applies every migration, which takes seconds under the race detector and grows with each one
+	// (see the first-start health test), so wait a minute. A server that already stopped fails at once above.
+	deadline := time.Now().Add(60 * time.Second)
 	for {
 		if resp, err := quick.Get(base + "/healthz"); err == nil {
 			resp.Body.Close()
