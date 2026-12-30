@@ -2023,6 +2023,30 @@ func (e FeedActivityKind) Valid() bool {
 	}
 }
 
+// Defines values for FeedPhotoContentType.
+const (
+	Imagegif  FeedPhotoContentType = "image/gif"
+	Imagejpeg FeedPhotoContentType = "image/jpeg"
+	Imagepng  FeedPhotoContentType = "image/png"
+	Imagewebp FeedPhotoContentType = "image/webp"
+)
+
+// Valid indicates whether the value is a known member of the FeedPhotoContentType enum.
+func (e FeedPhotoContentType) Valid() bool {
+	switch e {
+	case Imagegif:
+		return true
+	case Imagejpeg:
+		return true
+	case Imagepng:
+		return true
+	case Imagewebp:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FeedReactionKind.
 const (
 	Laugh  FeedReactionKind = "laugh"
@@ -7967,8 +7991,13 @@ type CreateFeedCommentRequest struct {
 type CreateFeedPostRequest struct {
 	ChangeId string     `json:"changeId"`
 	Expires  *time.Time `json:"expires,omitempty"`
-	Pinned   *bool      `json:"pinned,omitempty"`
-	Text     string     `json:"text"`
+
+	// PhotoIds Pictures uploaded first with purpose feed_photo (JPEG, PNG, GIF or WebP). Location and camera details are removed when they are uploaded. They are removed with the post.
+	PhotoIds *[]string `json:"photoIds,omitempty"`
+	Pinned   *bool     `json:"pinned,omitempty"`
+
+	// Text The words. May be empty only when the post has pictures.
+	Text string `json:"text"`
 }
 
 // CreateGroupRequest defines model for CreateGroupRequest.
@@ -9142,6 +9171,17 @@ type FeedMemorySettings struct {
 	HiddenPosts  []string `json:"hiddenPosts"`
 }
 
+// FeedPhoto defines model for FeedPhoto.
+type FeedPhoto struct {
+	ContentType FeedPhotoContentType `json:"contentType"`
+	Id          string               `json:"id"`
+	Name        string               `json:"name"`
+	Size        int64                `json:"size"`
+}
+
+// FeedPhotoContentType defines model for FeedPhoto.ContentType.
+type FeedPhotoContentType string
+
 // FeedPost defines model for FeedPost.
 type FeedPost struct {
 	// Author The author's membership id.
@@ -9157,8 +9197,11 @@ type FeedPost struct {
 	Comments int        `json:"comments"`
 	Expires  *time.Time `json:"expires,omitempty"`
 	Id       string     `json:"id"`
-	Pinned   bool       `json:"pinned"`
-	Posted   time.Time  `json:"posted"`
+
+	// Photos The post's pictures in the order the author chose, up to 5. Open one with the post's photo route. A shared screen is never told of them.
+	Photos *[]FeedPhoto `json:"photos,omitempty"`
+	Pinned bool         `json:"pinned"`
+	Posted time.Time    `json:"posted"`
 
 	// Reactions How many people left each reaction, in a fixed order, and whether I am one of them.
 	Reactions []FeedReaction `json:"reactions"`

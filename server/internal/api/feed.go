@@ -4,9 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
+	"strconv"
 	"time"
 
+	"github.com/pretendgineering/famlogic/server/internal/blobs"
 	"github.com/pretendgineering/famlogic/server/internal/feed"
 	"github.com/pretendgineering/famlogic/server/internal/groups"
 	"github.com/pretendgineering/famlogic/server/internal/identity"
@@ -25,6 +28,7 @@ type FeedService interface {
 	AddComment(ctx context.Context, a records.Actor, postID, text, changeID string) (feed.Comment, error)
 	Comments(ctx context.Context, a records.Actor, postID string) ([]feed.Comment, error)
 	DeleteComment(ctx context.Context, a records.Actor, id string) error
+	OpenPhoto(ctx context.Context, a records.Actor, postID, fileID string) (blobs.Blob, io.ReadCloser, error)
 	React(ctx context.Context, a records.Actor, postID, kind string) error
 	Unreact(ctx context.Context, a records.Actor, postID, kind string) error
 }
@@ -42,6 +46,13 @@ func apiFeedPost(p feed.Post) FeedPost {
 		if t, err := time.Parse(time.RFC3339, p.Expires); err == nil {
 			out.Expires = &t
 		}
+	}
+	if len(p.Photos) > 0 {
+		ph := make([]FeedPhoto, 0, len(p.Photos))
+		for _, f := range p.Photos {
+			ph = append(ph, FeedPhoto{Id: f.ID, Name: f.Name, ContentType: FeedPhotoContentType(f.ContentType), Size: f.Size})
+		}
+		out.Photos = &ph
 	}
 	return out
 }
@@ -173,6 +184,9 @@ func feedRoutes(mux *http.ServeMux, id Identity, gs Groups, fs FeedService) {
 			return
 		}
 		pi := feed.PostInput{Text: in.Text, ChangeID: in.ChangeId}
+		if in.PhotoIds != nil {
+			pi.PhotoIDs = *in.PhotoIds
+		}
 		if in.Pinned != nil {
 			pi.Pinned = *in.Pinned
 		}
@@ -185,6 +199,25 @@ func feedRoutes(mux *http.ServeMux, id Identity, gs Groups, fs FeedService) {
 			return
 		}
 		writeJSON(w, http.StatusCreated, apiFeedPost(p))
+	})
+	route("GET "+g+"/{postId}/photos/{fileId}", false, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		b, rc, err := fs.OpenPhoto(r.Context(), a, r.PathValue("postId"), r.PathValue("fileId"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		defer rc.Close()
+		h := w.Header()
+		h.Set("Content-Type", b.ContentType)
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+		h.Set("Cache-Control", "private, no-store")
+		h.Set("Content-Length", strconv.FormatInt(b.Size, 10))
+		h.Set("Content-Disposition", "inline; filename="+strconv.Quote(safeFilename(b.Name)))
+		w.WriteHeader(http.StatusOK)
+		if _, err := io.Copy(w, rc); err != nil {
+			panic(http.ErrAbortHandler)
+		}
 	})
 	route("GET "+g+"/{postId}/comments", false, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
 		list, err := fs.Comments(r.Context(), a, r.PathValue("postId"))

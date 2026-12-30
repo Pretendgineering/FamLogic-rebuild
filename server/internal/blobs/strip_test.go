@@ -157,3 +157,22 @@ func TestAPictureUploadedForChatIsStoredWithoutItsMetadataAndOthersAreNotTouched
 		t.Fatalf("a picture that cannot be cleaned is refused: %v", err)
 	}
 }
+
+func TestAPictureUploadedForAFeedPostIsAlsoCleanedOfItsMetadata(t *testing.T) {
+	f, ctx := newFx(t)
+	var buf bytes.Buffer
+	jpeg.Encode(&buf, picture(), nil)
+	raw := buf.Bytes()
+	dirty := append(append(append([]byte{}, raw[:2]...), marker(0xE1, "Exif\x00\x00GPS 10.5 20.25")...), raw[2:]...)
+	b, err := f.s.Put(ctx, f.jules, PurposeFeedPhoto, "lake.jpg", bytes.NewReader(dirty))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rc, err := f.s.Open(ctx, f.jules, b.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := read(t, rc); bytes.Contains(got, []byte("GPS")) || b.Size != int64(len(got)) {
+		t.Fatal("what is stored has no metadata, and the size is the cleaned size")
+	}
+}

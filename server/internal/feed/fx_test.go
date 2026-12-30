@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/pretendgineering/famlogic/server/internal/blobs"
 	"github.com/pretendgineering/famlogic/server/internal/crypto"
 	"github.com/pretendgineering/famlogic/server/internal/groups"
 	"github.com/pretendgineering/famlogic/server/internal/migrate"
@@ -20,6 +21,7 @@ type fx struct {
 	g                   *groups.Service
 	p                   *policy.Service
 	now                 *time.Time
+	blobs               *blobs.Service
 	jules, robin, casey records.Actor
 	julesMem, robinMem  string
 	caseyMem            string
@@ -80,6 +82,7 @@ func newFx(t *testing.T) (*fx, context.Context) {
 		return d.Allowed, err
 	}
 	f.rs = &records.Service{DB: db, Seal: kr, Now: clock, Allow: allow}
-	f.c = &Service{Records: f.rs, Now: clock, DB: db}
+	f.blobs = &blobs.Service{DB: db, Dir: filepath.Join(dir, "blobs"), Seal: kr, Records: f.rs, Now: clock}
+	f.c = &Service{Records: f.rs, Now: clock, DB: db, Files: f.blobs}
 	return f, ctx
 }

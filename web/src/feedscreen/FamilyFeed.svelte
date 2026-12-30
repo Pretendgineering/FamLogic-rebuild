@@ -9,8 +9,9 @@
   import Button from '../ui/Button.svelte';
   import Kudos from './Kudos.svelte';
   import PostTalk from './PostTalk.svelte';
+  import PostPhotos from './PostPhotos.svelte';
   import Memories from './Memories.svelte';
-  import { activityHref, activityText, combined, oldestDay, filterActivity, filterPosts, filtering, grouped, pageBefore, type ActivityKind } from './feedscreen';
+  import { activityHref, activityText, combined, oldestDay, filterActivity, filterPosts, filtering, grouped, pageBefore, photoExplainer, photoLimit, type ActivityKind } from './feedscreen';
 
   let { api, group, refresh = 0 }: { api: Api; group: GroupMembership; refresh?: number } = $props();
 
@@ -29,6 +30,8 @@
   let error = $state('');
   let text = $state('');
   let pinned = $state(false);
+  let picked = $state<File[]>([]);
+  let pickerKey = $state(0);
   let busy = $state(false);
   let thanking = $state(false);
   let changeId = newChangeId();
@@ -119,13 +122,17 @@
   }
   async function post(e: SubmitEvent) {
     e.preventDefault();
-    if (!text.trim()) return;
+    if (!text.trim() && picked.length === 0) return;
     busy = true;
     error = '';
     try {
-      await api.createFeedPost(group.groupId, { text: text.trim(), pinned: pinned || undefined, changeId });
+      const photoIds: string[] = [];
+      for (const f of picked) photoIds.push((await api.uploadBlob(group.groupId, 'feed_photo', f)).id);
+      await api.createFeedPost(group.groupId, { text: text.trim(), pinned: pinned || undefined, photoIds: photoIds.length > 0 ? photoIds : undefined, changeId });
       text = '';
       pinned = false;
+      picked = [];
+      pickerKey += 1;
       changeId = newChangeId();
       await load();
     } catch (err) {
@@ -185,8 +192,12 @@
   {#if canPost && view !== 'activity'}<form onsubmit={post}>
     <label for="feed-text">Write a post</label>
     <textarea id="feed-text" rows="3" maxlength="4000" bind:value={text}></textarea>
+    {#key pickerKey}
+      <label class="f">Add pictures <input type="file" multiple accept="image/jpeg,image/png,image/gif,image/webp" onchange={(e) => { picked = Array.from(e.currentTarget.files ?? []).slice(0, photoLimit); }} /></label>
+    {/key}
+    <p class="quiet">{photoExplainer}{picked.length > 0 ? ` ${picked.length} chosen.` : ''}</p>
     <label class="check"><input type="checkbox" bind:checked={pinned} /> Pin to the top</label>
-    <Button type="submit" disabled={busy || !text.trim()}>Post</Button>
+    <Button type="submit" disabled={busy || (!text.trim() && picked.length === 0)}>Post</Button>
   </form>{/if}
   {#if loaded && view !== 'activity' && !filtering(filter)}<Memories {api} groupId={group.groupId} {nameOf} refresh={refresh} />{/if}
   {#if !loaded}
@@ -230,7 +241,8 @@
         {#each d.posts as p (p.id)}
           <li>
             <div class="meta"><strong>{nameOf(p.author)}</strong> <span class="quiet">{when(p.posted)}</span></div>
-            <p class="body">{p.text}</p>
+            {#if p.text}<p class="body">{p.text}</p>{/if}
+            <PostPhotos {api} groupId={group.groupId} post={p} who={nameOf(p.author)} />
             <PostTalk {api} {group} post={p} {canInteract} {nameOf} {members} onchange={changed} />
             {#if p.canRemove}<button class="link" type="button" onclick={() => remove(p)} aria-label={`Remove post by ${nameOf(p.author)}`}>Remove</button>{/if}
           </li>
@@ -245,7 +257,8 @@
           <li>
             {#if r.post}
               <div class="meta"><strong>{nameOf(r.post.author)}</strong> <span class="quiet">{when(r.post.posted)}</span></div>
-              <p class="body">{r.post.text}</p>
+              {#if r.post.text}<p class="body">{r.post.text}</p>{/if}
+              <PostPhotos {api} groupId={group.groupId} post={r.post} who={nameOf(r.post.author)} />
               <PostTalk {api} {group} post={r.post} {canInteract} {nameOf} {members} onchange={changed} />
               {#if r.post.canRemove}<button class="link" type="button" onclick={() => remove(r.post!)} aria-label={`Remove post by ${nameOf(r.post.author)}`}>Remove</button>{/if}
             {:else if r.activity}
