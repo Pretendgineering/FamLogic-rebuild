@@ -83,8 +83,6 @@
   button:disabled {
     opacity: 0.55;
     cursor: default;
-    border-style: dashed;
-    border-color: currentColor;
   }
   .icon {
     width: 1.1em;
