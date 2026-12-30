@@ -34,15 +34,15 @@ import org.famlogic.core.ui.FamTabs
 import org.famlogic.core.ui.FamText
 import org.famlogic.core.ui.FamTextStyle
 
-/** Budget on Android: accounts, budgets, goals, bills, subscriptions, one tab each, all in the person's own ledger. Never a total across currencies. */
+/** Budget on Android: accounts, budgets, goals, bills, subscriptions, forecast, one tab each, all in the person's own ledger. Never a total across currencies. */
 @Composable
 fun LedgerCard(suite: BudgetSuite) {
     var tab by rememberSaveable { mutableStateOf("accounts") }
     var family by rememberSaveable { mutableStateOf(false) }
-    val tabs = listOf("accounts" to "Accounts", "budgets" to "Budgets", "goals" to "Goals", "bills" to "Bills", "subscriptions" to "Subscriptions")
+    val tabs = listOf("accounts" to "Accounts", "budgets" to "Budgets", "goals" to "Goals", "bills" to "Bills", "subscriptions" to "Subscriptions", "forecast" to "Forecast")
     FamCard(title = "Budget") {
         FamTabs(tabs.map { NavItem(it.first, it.second, emptyList()) }, tab, { tab = it })
-        if (tab == "bills" || tab == "subscriptions") {
+        if (tab == "bills" || tab == "subscriptions" || tab == "forecast") {
             FamChoiceRow {
                 FamChoice("Mine", !family, { family = false })
                 FamChoice("The family's", family, { family = true })
@@ -53,6 +53,7 @@ fun LedgerCard(suite: BudgetSuite) {
             "goals" -> GoalsPanel(suite.goals, suite.ledger)
             "bills" -> BillsPanel(if (family) suite.familyBills else suite.bills, suite.ledger, family)
             "subscriptions" -> SubscriptionsPanel(if (family) suite.familySubscriptions else suite.subscriptions, suite.ledger, family)
+            "forecast" -> ForecastPanel(if (family) suite.familyForecast else suite.forecast, suite.ledger, family)
             else -> AccountsPanel(suite.ledger)
         }
     }

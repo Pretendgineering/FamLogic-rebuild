@@ -13,6 +13,8 @@ class BudgetSuite(
     householdBillsBackend: () -> BillsBackend?,
     subscriptionsBackend: () -> SubscriptionsBackend?,
     householdSubscriptionsBackend: () -> SubscriptionsBackend?,
+    forecastBackend: () -> ForecastBackend? = { null },
+    householdForecastBackend: () -> ForecastBackend? = { null },
     onSignedOut: () -> Unit = {},
     today: () -> LocalDate = { LocalDate.now() },
 ) {
@@ -25,13 +27,17 @@ class BudgetSuite(
     val subscriptions = SubscriptionsModel(subscriptionsBackend, scope, digits, onSignedOut, today)
     val familySubscriptions = SubscriptionsModel(householdSubscriptionsBackend, scope, digits, onSignedOut, today)
 
+    val forecast = ForecastModel(forecastBackend, scope, digits, false, onSignedOut, today)
+    val familyForecast = ForecastModel(householdForecastBackend, scope, digits, true, onSignedOut, today)
+
     fun open(groupId: String) {
         ledger.open(groupId); budgets.open(groupId); goals.open(groupId)
         bills.open(groupId); familyBills.open(groupId); subscriptions.open(groupId); familySubscriptions.open(groupId)
+        forecast.open(groupId); familyForecast.open(groupId)
     }
 
     fun clear() {
-        ledger.clear(); budgets.clear(); goals.clear(); bills.clear(); familyBills.clear(); subscriptions.clear(); familySubscriptions.clear()
+        ledger.clear(); budgets.clear(); goals.clear(); bills.clear(); familyBills.clear(); subscriptions.clear(); familySubscriptions.clear(); forecast.clear(); familyForecast.clear()
     }
 
     companion object {
@@ -45,7 +51,9 @@ class BudgetSuite(
             familyBills: BillsBackend = NoBillsBackend,
             subscriptions: SubscriptionsBackend = NoSubscriptionsBackend,
             familySubscriptions: SubscriptionsBackend = NoSubscriptionsBackend,
+            forecast: ForecastBackend = NoForecastBackend,
+            familyForecast: ForecastBackend = NoForecastBackend,
             today: () -> LocalDate = { LocalDate.now() },
-        ) = BudgetSuite(scope, { ledger }, { budgets }, { goals }, { bills }, { familyBills }, { subscriptions }, { familySubscriptions }, today = today)
+        ) = BudgetSuite(scope, { ledger }, { budgets }, { goals }, { bills }, { familyBills }, { subscriptions }, { familySubscriptions }, { forecast }, { familyForecast }, today = today)
     }
 }

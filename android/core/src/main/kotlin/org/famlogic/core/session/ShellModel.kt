@@ -130,7 +130,7 @@ class ShellModel(
     val timelines = org.famlogic.core.timelines.TimelinesModel({ backend?.timelines }, scope, onSignedOut = { signedOutElsewhere() })
     val wake = org.famlogic.core.wake.WakeModel({ backend?.wake }, scope, onSignedOut = { signedOutElsewhere() })
     val pantry = org.famlogic.core.pantry.PantryModel({ backend?.pantry }, scope, onSignedOut = { signedOutElsewhere() })
-    val budget = org.famlogic.core.ledger.BudgetSuite(scope, { backend?.ledger }, { backend?.budgets }, { backend?.goals }, { backend?.bills }, { backend?.householdBills }, { backend?.subscriptions }, { backend?.householdSubscriptions }, onSignedOut = { signedOutElsewhere() })
+    val budget = org.famlogic.core.ledger.BudgetSuite(scope, { backend?.ledger }, { backend?.budgets }, { backend?.goals }, { backend?.bills }, { backend?.householdBills }, { backend?.subscriptions }, { backend?.householdSubscriptions }, { backend?.forecast }, { backend?.householdForecast }, onSignedOut = { signedOutElsewhere() })
     val pictures = org.famlogic.core.photos.PicturesModel({ backend?.pictures }, scope, onSignedOut = { signedOutElsewhere() })
     val board = org.famlogic.core.board.BoardModel({ backend?.board }, scope, onSignedOut = { signedOutElsewhere() })
     val meals = org.famlogic.core.meals.MealsModel({ backend?.meals }, scope, onSignedOut = { signedOutElsewhere() })

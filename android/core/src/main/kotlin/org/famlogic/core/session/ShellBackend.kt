@@ -76,6 +76,8 @@ interface ShellBackend {
     val householdBills: org.famlogic.core.ledger.BillsBackend get() = org.famlogic.core.ledger.NoBillsBackend
     val subscriptions: org.famlogic.core.ledger.SubscriptionsBackend get() = org.famlogic.core.ledger.NoSubscriptionsBackend
     val householdSubscriptions: org.famlogic.core.ledger.SubscriptionsBackend get() = org.famlogic.core.ledger.NoSubscriptionsBackend
+    val forecast: org.famlogic.core.ledger.ForecastBackend get() = org.famlogic.core.ledger.NoForecastBackend
+    val householdForecast: org.famlogic.core.ledger.ForecastBackend get() = org.famlogic.core.ledger.NoForecastBackend
     val board: org.famlogic.core.board.BoardBackend get() = org.famlogic.core.board.NoBoardBackend
     val pictures: org.famlogic.core.photos.PicturesBackend get() = org.famlogic.core.photos.NoPicturesBackend
     val meals: org.famlogic.core.meals.MealsBackend get() = org.famlogic.core.meals.NoMealsBackend
@@ -191,6 +193,8 @@ class ApiBackend(
     override val householdBills = org.famlogic.core.ledger.ApiHouseholdBillsBackend(baseUrl, client)
     override val subscriptions = org.famlogic.core.ledger.ApiSubscriptionsBackend(baseUrl, client)
     override val householdSubscriptions = org.famlogic.core.ledger.ApiHouseholdSubscriptionsBackend(baseUrl, client)
+    override val forecast = org.famlogic.core.ledger.ApiForecastBackend(baseUrl, client)
+    override val householdForecast = org.famlogic.core.ledger.ApiHouseholdForecastBackend(baseUrl, client)
     override val board = org.famlogic.core.board.ApiBoardBackend(baseUrl, client)
     override val pictures = org.famlogic.core.photos.ApiPicturesBackend(baseUrl, client)
     override val meals = org.famlogic.core.meals.ApiMealsBackend(baseUrl, client)
