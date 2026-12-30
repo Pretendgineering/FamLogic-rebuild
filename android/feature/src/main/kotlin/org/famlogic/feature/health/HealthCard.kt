@@ -42,10 +42,10 @@ import org.famlogic.core.ui.FamTextStyle
 fun HealthCard(model: HealthModel) {
     var tab by rememberSaveable { mutableStateOf("log") }
     Column(verticalArrangement = Arrangement.spacedBy(Fam.space(3))) {
-        FamTabs(
-            listOf(NavItem("log", "Measurements, water and sleep", emptyList()), NavItem("trends", "Trends", emptyList()), NavItem("medicines", "Medicines", emptyList()), NavItem("conditions", "Allergies and conditions", emptyList()), NavItem("visits", "Visit notes", emptyList()), NavItem("illness", "Illness", emptyList()), NavItem("care", "Who can read", emptyList())),
-            tab, { tab = it },
-        )
+        // Seven parts do not fit one row on a phone without cutting their names, so they sit in three short rows.
+        for (row in listOf(listOf("log" to "Log", "trends" to "Trends", "medicines" to "Medicines"), listOf("conditions" to "Conditions", "visits" to "Visit notes"), listOf("illness" to "Illness", "care" to "Who can read"))) {
+            FamTabs(row.map { NavItem(it.first, it.second, emptyList()) }, tab, { tab = it })
+        }
         when (tab) {
             "trends" -> TrendsTab(model)
             "medicines" -> MedicinesTab(model.medicines)

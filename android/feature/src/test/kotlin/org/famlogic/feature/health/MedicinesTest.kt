@@ -105,7 +105,7 @@ class MedicinesTest {
 
     @Test fun anAllergyIsShownAndAddedAsPrivate() {
         val b = FakeMeds()
-        show(b, "Allergies and conditions")
+        show(b, "Conditions")
         rule.onNodeWithText("Peanuts").assertExists()
         rule.onNodeWithText("Allergy").assertExists()
         rule.onNodeWithText("Add an allergy or condition").performClick(); rule.waitForIdle()
