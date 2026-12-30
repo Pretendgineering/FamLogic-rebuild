@@ -31,6 +31,16 @@
     { id: 'sender', label: 'Who it is from', hint: 'The sender only.' },
     { id: 'hidden', label: 'Nothing', hint: 'Only that something happened in this group.' },
   ];
+  const digestModes = [
+    { id: 'off', label: 'As they happen', hint: 'Each ordinary update arrives on its own.' },
+    { id: 'digest_only', label: 'In a digest', hint: 'Ordinary updates wait and arrive together. The count still goes up as they come in.' },
+    { id: 'both', label: 'Both', hint: 'Each update arrives on its own, and a digest sums up the day.' },
+  ];
+  const digestTimes = [
+    { id: 'evening', label: 'Evening (about 6 pm)' },
+    { id: 'morning', label: 'Morning (about 8 am)' },
+    { id: 'both', label: 'Morning and evening' },
+  ];
   const mutes = [
     { label: '1 hour', ms: 3600e3 },
     { label: '8 hours', ms: 8 * 3600e3 },
@@ -226,6 +236,26 @@
       {/if}
       {#if locked('notice.quiet.enabled')}<p class="hint">{lockLine}</p>{/if}
     </section>
+
+    {#if by['notice.digest.mode']}
+      <div class="grp" role="radiogroup" aria-labelledby="n-digest">
+        <h3 id="n-digest">Digest of ordinary updates</h3>
+        {#each digestModes as m (m.id)}
+          <label class="opt">
+            <input type="radio" name="digest" value={m.id} disabled={busy || locked('notice.digest.mode')} checked={val('notice.digest.mode') === m.id} onchange={() => void put('notice.digest.mode', m.id)} />
+            <span><span class="name">{m.label}</span><span class="hint">{m.hint}</span></span>
+          </label>
+        {/each}
+        {#if val('notice.digest.mode') !== 'off'}
+          <label class="f">When it arrives
+            <select value={val('notice.digest.when') as string} disabled={busy || locked('notice.digest.when')} onchange={(e) => void put('notice.digest.when', e.currentTarget.value)}>
+              {#each digestTimes as t (t.id)}<option value={t.id}>{t.label}</option>{/each}
+            </select>
+          </label>
+        {/if}
+        <p class="hint">A digest only says how many updates there are and where, at the level you chose below. It leaves out anything you can no longer see. Urgent and important notices never wait for it.</p>
+      </div>
+    {/if}
 
     <div class="grp" role="radiogroup" aria-labelledby="n-preview">
       <h3 id="n-preview">What a notification shows</h3>

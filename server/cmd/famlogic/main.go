@@ -64,6 +64,7 @@ import (
 	"github.com/pretendgineering/famlogic/server/internal/places"
 	"github.com/pretendgineering/famlogic/server/internal/policy"
 	"github.com/pretendgineering/famlogic/server/internal/polls"
+	"github.com/pretendgineering/famlogic/server/internal/privacycheck"
 	"github.com/pretendgineering/famlogic/server/internal/privacyzones"
 	"github.com/pretendgineering/famlogic/server/internal/profiles"
 	"github.com/pretendgineering/famlogic/server/internal/progress"
@@ -292,6 +293,25 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 	if !cfg.Demo { // the demo sends no notification to anyone
 		go push.Loop(ctx, outbox, pushSvc, 5*time.Second, func(err error) { fmt.Fprintf(errOut, "web push: %s\n", err) })
 	}
+	if !cfg.Demo { // digests go out when they fall due, and wait while outbound channels are held after a restore
+		go func() {
+			t := time.NewTicker(time.Minute)
+			defer t.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
+					if held, err := backup.OutboundHeld(ctx, db); err != nil || held {
+						continue
+					}
+					if _, err := outbox.RunDigests(ctx); err != nil && ctx.Err() == nil {
+						fmt.Fprintf(errOut, "digests: %s\n", err)
+					}
+				}
+			}
+		}()
+	}
 	// The jobs engine runs recurring work (S13). Modules register their handlers
 	// and add sources; nothing is registered yet. After a restore it stays paused
 	// with the outbound channels until a Server Admin has reviewed the data.
@@ -377,7 +397,10 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 	}
 	zoneSvc := &privacyzones.Service{DB: db, Allow: taskSvc.Allow, Seal: keyring}
 	safetySvc.Zones = zoneInside{zoneSvc}
-	locationSvc := &thereabouts.Service{DB: db, Allow: taskSvc.Allow, Seal: keyring, Observer: fenceSvc, Zones: zoneSvc, Near: journeySvc, Places: placeSvc}
+	locationSvc := &thereabouts.Service{DB: db, Allow: taskSvc.Allow, Seal: keyring, Observer: fenceSvc, Zones: zoneSvc, Near: journeySvc, Places: placeSvc, Notify: outbox}
+	// The yearly privacy check-up reads each module's own choices fresh; other modules add their part to Providers.
+	checkupSources := &privacycheck.Sources{DB: db, Location: locationSvc, Zones: zoneSvc, Contacts: safetySvc, Trips: journeySvc}
+	checkupSvc := &privacycheck.Service{DB: db, Providers: []privacycheck.Provider{checkupSources.Provider()}}
 	// A settled arrival is kept as a stay, and ends a Safe Journey headed there, and only from a reading outside every private zone.
 	var routineDeparted, routineArrived func(ctx context.Context, group, member, place string) error // set once the routines service exists
 	fenceSvc.OnVisit = func(ctx context.Context, a records.Actor, member, place, dir string, pt places.Point) error {
@@ -624,7 +647,7 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 	}
 	go vaultRunner.Run(ctx)
 	go hookSvc.Run(ctx)
-	go purgeLoop(ctx, groupSvc, &retention.Service{DB: db, Audit: auditSvc}, blobSvc, errOut)
+	go purgeLoop(ctx, groupSvc, &retention.Service{DB: db, Audit: auditSvc}, blobSvc, feedSvc, errOut)
 	srv := &http.Server{
 		Handler: api.Handler(api.Deps{
 			Version:        version.Version,
@@ -663,6 +686,7 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 			Places:         placeSvc,
 			Location:       locationSvc,
 			PrivacyZones:   zoneSvc,
+			PrivacyCheckup: checkupSvc,
 			Settings:       &settings.Service{DB: db, Cat: settingsCat},
 			AwayShared: func(ctx context.Context, group string, members []string, at time.Time) map[string]string {
 				st := &settings.Service{DB: db, Cat: settingsCat}
@@ -794,7 +818,7 @@ func main() {
 // purgeLoop removes groups whose deletion recovery period has passed (06A) and
 // applies the retention settings (02N).
 // It runs once at start and then hourly, and stops with the server.
-func purgeLoop(ctx context.Context, g *groups.Service, r *retention.Service, b *blobs.Service, errOut io.Writer) {
+func purgeLoop(ctx context.Context, g *groups.Service, r *retention.Service, b *blobs.Service, f *feed.Service, errOut io.Writer) {
 	t := time.NewTicker(time.Hour)
 	defer t.Stop()
 	for {
@@ -803,6 +827,9 @@ func purgeLoop(ctx context.Context, g *groups.Service, r *retention.Service, b *
 		}
 		if _, err := r.Purge(ctx); err != nil && ctx.Err() == nil {
 			fmt.Fprintf(errOut, "retention purge: %s\n", err)
+		}
+		if _, err := f.ApplyPostRetention(ctx, time.Now()); err != nil && ctx.Err() == nil {
+			fmt.Fprintf(errOut, "feed post retention: %s\n", err)
 		}
 		if _, err := b.Sweep(ctx); err != nil && ctx.Err() == nil {
 			fmt.Fprintf(errOut, "file sweep: %s\n", err)

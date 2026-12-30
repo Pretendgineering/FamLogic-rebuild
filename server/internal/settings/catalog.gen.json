@@ -176,6 +176,46 @@
       "reset": "full (03J, 04C)"
     },
     {
+      "key": "notice.digest.mode",
+      "label": "Digest of ordinary updates",
+      "type": "enum",
+      "allowed": [
+        "off",
+        "digest_only",
+        "both"
+      ],
+      "default": "off",
+      "scope": "membership",
+      "readableBy": "self",
+      "changeableBy": "self",
+      "dependsOn": [
+        "notice.mode"
+      ],
+      "storage": "server",
+      "sync": "eligible clients",
+      "reset": "off, so every update arrives as it happens (03J, IDEA-010)"
+    },
+    {
+      "key": "notice.digest.when",
+      "label": "When the digest arrives",
+      "type": "enum",
+      "allowed": [
+        "morning",
+        "evening",
+        "both"
+      ],
+      "default": "evening",
+      "scope": "membership",
+      "readableBy": "self",
+      "changeableBy": "self",
+      "dependsOn": [
+        "notice.digest.mode"
+      ],
+      "storage": "server",
+      "sync": "eligible clients",
+      "reset": "evening (about 18:00, in the group's notification time zone)"
+    },
+    {
       "key": "profiles.size_reminders",
       "label": "Remind me when a size on a profile is out of date",
       "type": "boolean",

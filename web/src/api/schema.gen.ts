@@ -6296,6 +6296,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/rewards/goal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The reward I am saving toward
+         * @description Only mine. Progress is my own balance against the reward's cost; a goal moves no stars.
+         */
+        get: operations["getStarGoal"];
+        /**
+         * Choose the reward I am saving toward
+         * @description Replaces any earlier goal. With earmark on, spending those stars on something else needs an adult to approve it.
+         */
+        put: operations["setStarGoal"];
+        post?: never;
+        /** Stop saving toward a reward */
+        delete: operations["clearStarGoal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups/{groupId}/rewards/balance": {
         parameters: {
             query?: never;
@@ -11930,6 +11957,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/location/power": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * My battery plan
+         * @description The thresholds, the saving plan the app follows when the charge is low, and whether the people who see my battery are told when it runs low.
+         */
+        get: operations["getLocationPower"];
+        /**
+         * Change my battery plan
+         * @description Zero thresholds mean the defaults. The low note only goes to people who already see my battery; it never shares the battery with anyone new. A safety session or an emergency is never slowed by the saving plan.
+         */
+        put: operations["setLocationPower"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups/{groupId}/location/pause": {
         parameters: {
             query?: never;
@@ -12200,6 +12253,28 @@ export interface paths {
          * @description Active journeys of others. An ETA shows only with the ETA grant. No position is ever returned.
          */
         get: operations["listIncomingJourneys"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/journeys/usual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * How long my trips to one place usually take
+         * @description Worked out only from my own finished trips to the same destination, with no routing service and no positions. Minutes is zero when there are fewer than three trips.
+         */
+        get: operations["getUsualJourneyTime"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12479,6 +12554,50 @@ export interface paths {
         get: operations["searchMapPlaces"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/privacy-checkup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The yearly privacy check-up, built fresh from my settings
+         * @description Who can see what about me, in plain words, with the screen that changes each line. It reads only my own choices and changes nothing.
+         */
+        get: operations["getPrivacyCheckup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/privacy-checkup/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say I have been through it
+         * @description It is not offered again for a year.
+         */
+        post: operations["finishPrivacyCheckup"];
         delete?: never;
         options?: never;
         head?: never;
@@ -16191,6 +16310,15 @@ export interface components {
             kindDays?: {
                 [key: string]: number;
             };
+            /** @description How many days posts are kept before they are removed; 0 keeps them for good, which is the default. */
+            postDays?: number;
+            /** @description The periods a group may choose for postDays, in days; 0 is Keep. */
+            postOptions?: number[];
+            /**
+             * Format: date-time
+             * @description When removal may begin after a change that removes more. Present only while a change is waiting out its week or in force.
+             */
+            postRemovalsFrom?: string;
         };
         SetFeedSettingsRequest: {
             activityDays: number;
@@ -16198,6 +16326,8 @@ export interface components {
             kindDays?: {
                 [key: string]: number;
             };
+            /** @description How long posts are kept: 0 for Keep, or 30, 90, 180 or 365 days. Left unsent, it stays as it is. A change that removes more takes effect a week later. */
+            postDays?: number;
         };
         ReminderSnooze: {
             id: string;
@@ -17640,6 +17770,22 @@ export interface components {
             /** @enum {string} */
             approval: "required" | "none";
             retired: boolean;
+        };
+        StarGoal: {
+            /** @description False when I have no goal; the other fields are then empty. */
+            set: boolean;
+            itemId: string;
+            title: string;
+            cost: number;
+            /** @description My balance counted toward it, never more than the cost. */
+            saved: number;
+            percent: number;
+            reached: boolean;
+            earmark: boolean;
+        };
+        SetStarGoalRequest: {
+            itemId: string;
+            earmark?: boolean;
         };
         RewardCatalog: {
             items: components["schemas"]["RewardItem"][];
@@ -20161,6 +20307,21 @@ export interface components {
             /** @description Also share my battery level and charging state with the people who see my location. Off until I choose it. */
             battery?: boolean;
         };
+        LocationPower: {
+            /** @description 5 to 50, default 20. */
+            lowPercent: number;
+            /** @description 1 up to just under the low threshold, default 10. */
+            criticalPercent: number;
+            /**
+             * @description What the app does when the charge is low. off keeps reporting as usual; saver reports less often; minimal reports rarely.
+             * @enum {string}
+             */
+            saver: "off" | "saver" | "minimal";
+            /** @description The least time between two reports while saving, 15 to 3600, or 0 to leave it to the app. */
+            minIntervalSec: number;
+            /** @description Tell the people who already see my battery when it runs low. */
+            lowAlert: boolean;
+        };
         LocationPause: {
             minutes: number;
         };
@@ -20381,6 +20542,12 @@ export interface components {
             /** @description The saved place whose leaving starts this trip by itself, or empty. */
             startsOnLeaving?: string;
         };
+        UsualJourneyTime: {
+            /** @description The middle of my last trips here, or zero when there are too few to say usually. */
+            minutes: number;
+            /** @description How many finished trips it was worked out from, at most ten. */
+            trips: number;
+        };
         SavedJourneyList: {
             journeys: components["schemas"]["SavedJourney"][];
         };
@@ -20446,6 +20613,23 @@ export interface components {
         };
         MapSearchResults: {
             results: components["schemas"]["MapSearchResult"][];
+        };
+        PrivacyCheckup: {
+            sections: components["schemas"]["PrivacyCheckupSection"][];
+            /** @description When I last finished one, or empty. */
+            lastDoneAt: string;
+            /** @description True when none was finished in the last year. */
+            due: boolean;
+        };
+        PrivacyCheckupSection: {
+            id: string;
+            title: string;
+            items: components["schemas"]["PrivacyCheckupItem"][];
+        };
+        PrivacyCheckupItem: {
+            text: string;
+            /** @description The screen that changes it, for example map:sharing, map:zones, map:history, map:journeys or safety:contacts. */
+            where?: string;
         };
         PrivacyZone: {
             id: string;
@@ -41167,6 +41351,146 @@ export interface operations {
             };
         };
     };
+    getStarGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarGoal"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setStarGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetStarGoalRequest"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarGoal"];
+                };
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clearStarGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     getStarBalance: {
         parameters: {
             query?: {
@@ -60191,6 +60515,117 @@ export interface operations {
             };
         };
     };
+    getLocationPower: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationPower"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setLocationPower: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationPower"];
+            };
+        };
+        responses: {
+            /** @description The plan after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationPower"];
+                };
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     pauseLocationSharing: {
         parameters: {
             query?: never;
@@ -61146,6 +61581,58 @@ export interface operations {
             };
         };
     };
+    getUsualJourneyTime: {
+        parameters: {
+            query?: {
+                destination?: string;
+                placeId?: string;
+            };
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsualJourneyTime"];
+                };
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     listSavedJourneys: {
         parameters: {
             query?: never;
@@ -61987,6 +62474,104 @@ export interface operations {
             };
             /** @description The outside service is not available. */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getPrivacyCheckup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The check-up. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyCheckup"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    finishPrivacyCheckup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The check-up after finishing. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyCheckup"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

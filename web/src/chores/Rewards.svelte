@@ -2,7 +2,7 @@
   // Stars: my balance and history, the rewards on offer, requests waiting for a
   // grown-up, and the grown-up tools to add rewards and correct a balance.
   import { onMount, untrack } from 'svelte';
-  import { Api, ApiError, type GroupMembership, type Habit, type HabitSettings, type Member, type PermissionEntry, type RewardEntry, type RewardItem, type RewardRequest } from '../api/client';
+  import { Api, ApiError, type GroupMembership, type Habit, type HabitSettings, type Member, type PermissionEntry, type RewardEntry, type RewardItem, type RewardRequest, type StarGoal } from '../api/client';
   import { newChangeId } from '../lib/ids';
   import Banner from '../ui/Banner.svelte';
   import Button from '../ui/Button.svelte';
@@ -35,6 +35,8 @@
   let showAll = $state(false);
   let habitSettings = $state<HabitSettings>({ enabled: false, deductions: false });
   let habits = $state<Habit[]>([]);
+  let goal = $state<StarGoal | null>(null);
+  let earmark = $state(false);
   let addingHabit = $state(false);
   let recording = $state<Habit | null>(null);
   let hTitle = $state('');
@@ -63,6 +65,8 @@
       items = c.items;
       requests = r.requests;
       perms = p.entries;
+      goal = await api.starGoal(group.groupId).then((g) => (g.set ? g : null)).catch(() => null);
+      if (goal) earmark = goal.earmark;
       habitSettings = await api.habitSettings(group.groupId).catch(() => habitSettings);
       habits = habitSettings.enabled ? await api.habits(group.groupId).then((h) => h.habits).catch(() => []) : [];
       who ||= members.find((m) => m.membershipId !== group.membershipId)?.membershipId ?? group.membershipId;
@@ -143,6 +147,16 @@
   {:else}
     <div class="balance" role="status"><span class="num">{balance}</span> <span>{balance === 1 ? 'star' : 'stars'} to spend</span></div>
 
+    {#if goal}
+      <section class="goal" aria-label="What I am saving for">
+        <div class="title">Saving for {goal.title}</div>
+        <div class="bar" role="progressbar" aria-label="Progress toward {goal.title}" aria-valuemin="0" aria-valuemax="100" aria-valuenow={goal.percent}><span style:width="{goal.percent}%"></span></div>
+        <div class="meta"><span>{goal.reached ? `You have enough: ${stars(goal.cost)}.` : `${goal.saved} of ${stars(goal.cost)}`}</span></div>
+        <label class="check"><input type="checkbox" checked={earmark} onchange={(e) => void act('earmark', () => api.setStarGoal(group.groupId, goal!.itemId, e.currentTarget.checked))} /> Keep these stars for it: a grown-up has to say yes before they are spent on something else</label>
+        <div class="acts"><Button variant="secondary" busy={busy === 'goal-clear'} onclick={() => void act('goal-clear', () => api.clearStarGoal(group.groupId))}>Stop saving for this</Button></div>
+      </section>
+    {/if}
+
     <h3>Rewards</h3>
     {#if items.length === 0}
       <EmptyState what={canManage ? 'No rewards yet. Add one for the family to work towards.' : 'No rewards yet. A grown-up can add some.'} />
@@ -155,6 +169,7 @@
               <div class="meta"><span>{stars(i.cost)}</span>{#if i.approval === 'none'}<span>No approval needed</span>{/if}{#if whyNot(i, balance)}<span>{whyNot(i, balance)}</span>{/if}</div>
             </div>
             <Button variant="secondary" busy={busy === i.id} disabled={!!whyNot(i, balance)} onclick={() => void ask(i)}>{i.approval === 'none' ? 'Get it' : 'Ask for it'}</Button>
+            {#if goal?.itemId !== i.id}<Button variant="secondary" busy={busy === 'goal' + i.id} onclick={() => void act('goal' + i.id, () => api.setStarGoal(group.groupId, i.id, false))}>Save for this</Button>{/if}
             {#if canManage}<Button variant="secondary" onclick={() => act(i.id, () => api.retireReward(group.groupId, i.id))}>Remove</Button>{/if}
           </li>
         {/each}
@@ -327,6 +342,10 @@
   .card { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-tile); padding: var(--s2) var(--s3); }
   .grow { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
   .title { font-weight: 600; }
+  .goal { display: grid; gap: var(--s2); padding: var(--s3); border: 1px solid var(--c-line); border-radius: var(--r-tile); background: var(--c-surface); }
+  .bar { height: 12px; border: 2px solid var(--c-line); border-radius: var(--r-field); overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--c-accent); }
+  .check { display: flex; gap: var(--s2); align-items: flex-start; }
   .meta { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); color: var(--c-muted); font-size: var(--font-hint); }
   .acts { display: flex; gap: var(--s2); flex-wrap: wrap; }
   .amt { font-weight: 700; font-size: var(--font-card); }

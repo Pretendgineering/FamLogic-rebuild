@@ -54,7 +54,7 @@ fun AppearanceCard(prefs: UiPrefs, systemDark: Boolean, clock: org.famlogic.core
                 FamChoice(name, prefs.theme == id, { onChange(prefs.copy(theme = id)) }, leading = { Swatch(colours) })
             }
         }
-        ReadingSection(prefs.reading) { onChange(prefs.copy(reading = it)) }
+        ReadingSection(prefs, onChange)
         if (defaults != null) org.famlogic.feature.groupdefaults.GroupDefaultsSection(defaults.first, defaults.second)
     }
 }
@@ -78,15 +78,18 @@ private fun Swatch(colours: Map<String, Long>) {
 
 /** How text is drawn: the same six choices as the web client, each shown at once and kept on this device. */
 @Composable
-fun ReadingSection(r: org.famlogic.core.ui.Reading, onChange: (org.famlogic.core.ui.Reading) -> Unit) {
+fun ReadingSection(prefs: UiPrefs, onChange: (UiPrefs) -> Unit) {
+    val r = prefs.reading
     Section("Reading") {
         FamText("Make text easier to read. Each choice shows at once, here and everywhere. This device only. Some people find the other letter shapes easier to read; try them and keep what helps.", color = Fam.colors.muted, style = FamTextStyle.Hint)
-        ReadingGroup("Letters", org.famlogic.core.ui.ReadingFont.entries, r.font, { it.label }) { onChange(r.copy(font = it)) }
-        ReadingGroup("Text size", org.famlogic.core.ui.ReadingSize.entries, r.size, { it.label }) { onChange(r.copy(size = it)) }
-        ReadingGroup("Spacing", org.famlogic.core.ui.ReadingSpacing.entries, r.spacing, { it.label }) { onChange(r.copy(spacing = it)) }
-        ReadingGroup("Weight", org.famlogic.core.ui.ReadingWeight.entries, r.weight, { it.label }) { onChange(r.copy(weight = it)) }
-        ReadingGroup("Alignment", org.famlogic.core.ui.ReadingAlign.entries, r.align, { it.label }) { onChange(r.copy(align = it)) }
-        ReadingGroup("Line length", org.famlogic.core.ui.ReadingWidth.entries, r.width, { it.label }) { onChange(r.copy(width = it)) }
+        ReadingGroup("Letters", org.famlogic.core.ui.ReadingFont.entries, r.font, { it.label }) { onChange(prefs.copy(reading = r.copy(font = it))) }
+        ReadingGroup("Text size", org.famlogic.core.ui.ReadingSize.entries, r.size, { it.label }) { onChange(prefs.copy(reading = r.copy(size = it))) }
+        ReadingGroup("Spacing", org.famlogic.core.ui.ReadingSpacing.entries, r.spacing, { it.label }) { onChange(prefs.copy(reading = r.copy(spacing = it))) }
+        ReadingGroup("Weight", org.famlogic.core.ui.ReadingWeight.entries, r.weight, { it.label }) { onChange(prefs.copy(reading = r.copy(weight = it))) }
+        ReadingGroup("Alignment", org.famlogic.core.ui.ReadingAlign.entries, r.align, { it.label }) { onChange(prefs.copy(reading = r.copy(align = it))) }
+        ReadingGroup("Line length", org.famlogic.core.ui.ReadingWidth.entries, r.width, { it.label }) { onChange(prefs.copy(reading = r.copy(width = it))) }
+        ReadingGroup("Colours for colour vision", org.famlogic.core.ui.Vision.entries, prefs.vision, { it.label }) { onChange(prefs.copy(vision = it)) }
+        FamText(prefs.vision.note + if (prefs.theme == "contrast" && prefs.vision != org.famlogic.core.ui.Vision.Standard) " The High contrast theme keeps its own colours." else "", color = Fam.colors.muted, style = FamTextStyle.Hint)
         Column(
             Modifier.fillMaxWidth().background(Fam.colors.surface2, androidx.compose.foundation.shape.RoundedCornerShape(Fam.radius("card"))).padding(Fam.space(4)).semantics { contentDescription = "Preview" },
             verticalArrangement = Arrangement.spacedBy(Fam.space(1)),
@@ -94,7 +97,7 @@ fun ReadingSection(r: org.famlogic.core.ui.Reading, onChange: (org.famlogic.core
             FamText("Dinner on Thursday", style = FamTextStyle.Card)
             FamText("Sam is cooking pasta at six. Robin has swimming until half past five, so Jules will bring them home first. Bring the green bag.")
         }
-        org.famlogic.core.ui.FamButton("Back to standard", { onChange(org.famlogic.core.ui.Reading()) }, kind = org.famlogic.core.ui.ButtonKind.Secondary, enabled = !r.isStandard)
+        org.famlogic.core.ui.FamButton("Back to standard", { onChange(prefs.copy(reading = org.famlogic.core.ui.Reading(), vision = org.famlogic.core.ui.Vision.Standard)) }, kind = org.famlogic.core.ui.ButtonKind.Secondary, enabled = !r.isStandard || prefs.vision != org.famlogic.core.ui.Vision.Standard)
     }
 }
 

@@ -27,7 +27,9 @@ func startDemo(t *testing.T, data, keys string) (base string, stop func()) {
 	done := make(chan int, 1)
 	go func() { done <- run(ctx, &out, &errOut, nil, e) }()
 	base = fmt.Sprintf("http://127.0.0.1:%d", port)
-	deadline := time.Now().Add(15 * time.Second)
+	// Start-up applies every migration, which takes about a second normally but about 14 seconds under the race
+	// detector (measured 30 December 2026), so a loaded runner needs far more than the 15 seconds this once allowed.
+	deadline := time.Now().Add(60 * time.Second)
 	for {
 		if resp, err := quick.Get(base + "/healthz"); err == nil {
 			resp.Body.Close()
@@ -47,7 +49,7 @@ func startDemo(t *testing.T, data, keys string) (base string, stop func()) {
 		cancel()
 		select {
 		case <-done:
-		case <-time.After(15 * time.Second):
+		case <-time.After(60 * time.Second):
 			t.Fatal("demo did not stop")
 		}
 	}
