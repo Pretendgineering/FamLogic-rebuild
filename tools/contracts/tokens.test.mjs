@@ -54,3 +54,57 @@ for (const [name, c] of Object.entries(t['event-colors'])) {
     }
   }
 }
+
+// Colour-vision palettes (XC-ACCESS): each replaces the meaning-carrying colours of any theme except
+// High contrast, so every text pair must still hold with that theme's backgrounds and text.
+test('two colour-vision palettes, each with the same tokens in both schemes', () => {
+  assert.deepEqual(Object.keys(t.vision), ['red-green', 'blue-yellow']);
+  const want = ['accent', 'accent-soft', 'danger', 'on-accent', 'on-danger', 'on-sos', 'secondary', 'sos'];
+  for (const v of Object.values(t.vision)) for (const sc of ['light', 'dark']) assert.deepEqual(Object.keys(v[sc]).sort(), want);
+});
+for (const [vid, v] of Object.entries(t.vision)) {
+  for (const [id, theme] of Object.entries(t.themes)) {
+    if (id === 'contrast') continue;
+    for (const scheme of ['light', 'dark']) {
+      const merged = { ...theme[scheme], ...v[scheme] };
+      for (const [fg, bg] of t['text-pairs']) {
+        test(`${vid} on ${id}/${scheme}: ${fg} on ${bg} is at least 4.5:1`, () => {
+          const r = ratio(merged[fg], merged[bg]);
+          assert.ok(r >= 4.5, `${vid} ${id} ${scheme} ${fg}/${bg} is ${r.toFixed(2)}`);
+        });
+      }
+    }
+  }
+}
+
+// A colour-vision simulation (Machado, Oliveira and Fernandes 2009, full strength) turns each palette's
+// accent, secondary and danger into what the named people see; they must stay clearly different (CIE76 delta E).
+const toLin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const rgbOf = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const sims = {
+  normal: null,
+  protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+  deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
+  tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]],
+};
+const lab = (h, k) => {
+  const c = rgbOf(h).map(toLin);
+  const [r, g, b] = k ? sims[k].map((m) => Math.max(0, Math.min(1, m[0] * c[0] + m[1] * c[1] + m[2] * c[2]))) : c;
+  const X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+  const f = (x) => (x > 0.008856 ? Math.cbrt(x) : 7.787 * x + 16 / 116);
+  return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))];
+};
+const dE = (a, b, k) => Math.hypot(...lab(a, k).map((x, i) => x - lab(b, k)[i]));
+const seenBy = { 'red-green': ['normal', 'protan', 'deutan'], 'blue-yellow': ['normal', 'tritan'] };
+for (const [vid, v] of Object.entries(t.vision)) {
+  for (const scheme of ['light', 'dark']) {
+    for (const k of seenBy[vid]) {
+      for (const [a, b] of [['accent', 'secondary'], ['accent', 'danger'], ['secondary', 'danger']]) {
+        test(`${vid}/${scheme}: ${a} and ${b} stay apart for ${k} (delta E at least 20)`, () => {
+          const d = dE(v[scheme][a], v[scheme][b], k === 'normal' ? null : k);
+          assert.ok(d >= 20, `${vid} ${scheme} ${a}/${b} for ${k} is ${d.toFixed(1)}`);
+        });
+      }
+    }
+  }
+}

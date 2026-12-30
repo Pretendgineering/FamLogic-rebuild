@@ -414,6 +414,56 @@ themes:
       on-danger: "#000000"
       sos: "#e5534b"
       on-sos: "#000000"
+# Colour-vision palettes (XC-ACCESS, IDEA-383), chosen by a person on top of any theme except High contrast
+# (which keeps its own colours). Each one replaces only the colours that carry meaning (accent, secondary,
+# danger, SOS and the tint behind selected things); the theme keeps its backgrounds, text and lines. The
+# pairs were picked so accent, secondary and danger stay clearly apart for the people the palette is named
+# for (checked in tokens.test.mjs with a colour-vision simulation), and every text pair still meets 4.5:1 on
+# every theme. Colour is still never the only cue anywhere in the app. "Black and white" is not a palette
+# here: the clients draw everything in greys.
+vision:
+  red-green:
+    name: "Red-green safe"
+    description: "Blue, burnt orange and crimson, kept apart for protanopia and deuteranopia."
+    light:
+      accent: "#0b4f9e"
+      on-accent: "#ffffff"
+      accent-soft: "#e1ecf9"
+      secondary: "#9a4a00"
+      danger: "#a8124a"
+      on-danger: "#ffffff"
+      sos: "#8f0f3f"
+      on-sos: "#ffffff"
+    dark:
+      accent: "#7db3f0"
+      on-accent: "#0b1d33"
+      accent-soft: "#1f3552"
+      secondary: "#f0a050"
+      danger: "#f58bb0"
+      on-danger: "#000000"
+      sos: "#f07aa0"
+      on-sos: "#000000"
+  blue-yellow:
+    name: "Blue-yellow safe"
+    description: "Teal, purple and red, kept apart for tritanopia."
+    light:
+      accent: "#00696b"
+      on-accent: "#ffffff"
+      accent-soft: "#dcf0ef"
+      secondary: "#7a3fa0"
+      danger: "#b3261e"
+      on-danger: "#ffffff"
+      sos: "#8f1d17"
+      on-sos: "#ffffff"
+    dark:
+      accent: "#4fd1c4"
+      on-accent: "#062a28"
+      accent-soft: "#14393a"
+      secondary: "#cfa0f0"
+      danger: "#ff8a70"
+      on-danger: "#000000"
+      sos: "#ff7a5c"
+      on-sos: "#000000"
 # Pairs that must meet 4.5:1 (7:1 in the High contrast theme) in every theme and scheme.
 text-pairs:
   - [text, bg]
