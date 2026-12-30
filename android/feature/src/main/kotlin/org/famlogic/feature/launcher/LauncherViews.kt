@@ -145,8 +145,13 @@ fun AppDrawer(
     onOpen: (AppInfo) -> Unit,
     onPrefs: (DrawerPrefs) -> Unit,
     modifier: Modifier = Modifier,
+    /** False on a child's managed tablet when no Group Admin is signed in: arranging then waits for the parent PIN. */
+    canArrange: Boolean = true,
 ) {
     val s by model.state.collectAsState()
+    val arrange = canArrange || s.unlocked
+    val onPrefs: (DrawerPrefs) -> Unit = { if (arrange) onPrefs(it) }
+    var askPin by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var open by remember { mutableStateOf<Entry?>(null) }
     val decide = { id: String -> model.gate(id) }
@@ -166,6 +171,13 @@ fun AppDrawer(
         }
         item { StateBanners(model) }
         if (s.snapshot?.managed == true) item { LevelNote(model.level) }
+        if (!arrange) item {
+            FamCard {
+                FamText("A grown-up arranges the apps on this tablet.", color = Fam.colors.muted)
+                if (askPin) ParentPinGate(model, s.snapshot!!.groupId, "arrange the apps")
+                else FamButton("Grown-up: arrange apps", { askPin = true }, kind = ButtonKind.Secondary)
+            }
+        }
         item { FamField("Search apps", query, { query = it }) }
         open?.let { e -> item { Closed(e, model) { open = null } } }
         if (favs.isNotEmpty()) {

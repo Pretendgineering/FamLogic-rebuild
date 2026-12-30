@@ -247,8 +247,9 @@ class LauncherActivity : ComponentActivity() {
             if (hand == HandOver.SignOut && shell.screen == Screen.SignIn) { kindStore.setHandOver(HandOver.None); hand = HandOver.None }
         }
         val step = DeviceSetup.next(kind, l.chosen || skipped, homeAsked, isHome)
+        val isAdmin = shell.groups.firstOrNull { it.groupId == shell.activeGroupId }?.isGroupAdmin == true
         val thisDevice = ThisDevice(
-            kind = kind, isHomeApp = isHome,
+            kind = kind, isHomeApp = isHome, model = vm.launcher, groupId = shell.activeGroupId, isAdmin = isAdmin,
             onChangeKind = {
                 // A new answer starts the device over: its chosen child device and the rules held for it are dropped.
                 vm.launcher.reset(); skipped = false
@@ -265,7 +266,8 @@ class LauncherActivity : ComponentActivity() {
                     apps && !l.global.bedtime -> {
                         BackHandler { apps = false }
                         CompositionLocalProvider(LocalAppIcons provides installed::icon) {
-                            AppDrawer(vm.launcher, prefs, ::open, { prefs = it; vm.drawerStore.save(it) })
+                            AppDrawer(vm.launcher, prefs, ::open, { prefs = it; vm.drawerStore.save(it) },
+                                canArrange = l.snapshot?.managed != true || shell.groups.firstOrNull { it.groupId == shell.activeGroupId }?.isGroupAdmin == true)
                         }
                     }
                     car.active && !famlogic -> CarHome(vm.car, accountName = main?.me?.username ?: "this account", onOpen = ::openCar, onFamLogic = { famlogic = true })

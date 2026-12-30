@@ -24,9 +24,18 @@ type ScreenPins interface {
 	PINStyle(ctx context.Context, membershipID string) (string, error)
 }
 
+// ParentPins is the group's parent PIN: set by a Group Admin, typed on a child's device or a shared screen.
+type ParentPins interface {
+	SetParentPIN(ctx context.Context, groupID, setBy, pin string) error
+	ClearParentPIN(ctx context.Context, groupID string) error
+	HasParentPIN(ctx context.Context, groupID string) (bool, error)
+	CheckParentPIN(ctx context.Context, groupID, membershipID, pin string) error
+}
+
 // ScreenIdentityService is the whole PIN and identification service.
 type ScreenIdentityService interface {
 	ScreenPins
+	ParentPins
 	screenIdentity
 }
 
@@ -90,6 +99,82 @@ func screenPinRoutes(mux *http.ServeMux, id Identity, gs Groups, pins ScreenPins
 			return
 		}
 		status(w, r, m)
+	}))
+}
+
+// parentPinRoutes: any member may ask whether the group has a parent PIN and check one; only a Group Admin sets or
+// removes it. A check opens nothing on the server, it only lets a device unlock its own settings.
+func parentPinRoutes(mux *http.ServeMux, id Identity, gs Groups, pins ParentPins) {
+	const p = "/v1/groups/{groupId}/parent-pin"
+	type summary = struct {
+		membership string
+		admin      bool
+	}
+	member := func(h func(w http.ResponseWriter, r *http.Request, m summary)) http.HandlerFunc {
+		return authed(id, func(w http.ResponseWriter, r *http.Request, pr identity.Principal) {
+			sum, err := gs.Switch(r.Context(), pr.AccountID, r.PathValue("groupId"))
+			if err != nil || sum.Suspended || sum.DeletionState != "" {
+				writeError(w, http.StatusNotFound, "no such group")
+				return
+			}
+			h(w, r, summary{sum.MembershipID, sum.IsGroupAdmin})
+		})
+	}
+	status := func(w http.ResponseWriter, r *http.Request) {
+		set, err := pins.HasParentPIN(r.Context(), r.PathValue("groupId"))
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "something went wrong")
+			return
+		}
+		writeJSON(w, http.StatusOK, ParentPinStatus{Set: set})
+	}
+	mux.HandleFunc("GET "+p, member(func(w http.ResponseWriter, r *http.Request, m summary) { status(w, r) }))
+	mux.HandleFunc("PUT "+p, member(func(w http.ResponseWriter, r *http.Request, m summary) {
+		if !m.admin {
+			writeError(w, http.StatusForbidden, "only a Group Admin can set the parent PIN")
+			return
+		}
+		var in SetParentPinRequest
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&in); err != nil {
+			writeError(w, http.StatusBadRequest, "send valid JSON with the fields the contract names")
+			return
+		}
+		if err := pins.SetParentPIN(r.Context(), r.PathValue("groupId"), m.membership, in.Pin); errors.Is(err, screenid.ErrBad) {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		} else if err != nil {
+			writeError(w, http.StatusInternalServerError, "something went wrong")
+			return
+		}
+		status(w, r)
+	}))
+	mux.HandleFunc("DELETE "+p, member(func(w http.ResponseWriter, r *http.Request, m summary) {
+		if !m.admin {
+			writeError(w, http.StatusForbidden, "only a Group Admin can remove the parent PIN")
+			return
+		}
+		if err := pins.ClearParentPIN(r.Context(), r.PathValue("groupId")); err != nil {
+			writeError(w, http.StatusInternalServerError, "something went wrong")
+			return
+		}
+		status(w, r)
+	}))
+	mux.HandleFunc("POST "+p+"/check", member(func(w http.ResponseWriter, r *http.Request, m summary) {
+		var in SetParentPinRequest
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&in); err != nil {
+			writeError(w, http.StatusBadRequest, "send valid JSON with the fields the contract names")
+			return
+		}
+		switch err := pins.CheckParentPIN(r.Context(), r.PathValue("groupId"), m.membership, in.Pin); {
+		case err == nil:
+			w.WriteHeader(http.StatusNoContent)
+		case errors.Is(err, screenid.ErrLocked):
+			writeError(w, http.StatusTooManyRequests, err.Error())
+		case errors.Is(err, screenid.ErrWrong):
+			writeError(w, http.StatusForbidden, "that did not work")
+		default:
+			writeError(w, http.StatusInternalServerError, "something went wrong")
+		}
 	}))
 }
 

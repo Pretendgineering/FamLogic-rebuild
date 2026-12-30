@@ -36,6 +36,7 @@ fun ChooseDevice(
     LaunchedEffect(groupId) { model.chooseFrom(groupId); model.loadPeople(groupId) }
     var name by remember { mutableStateOf(defaultName) }
     var who by remember { mutableStateOf("") }
+    var askPin by remember { mutableStateOf(false) }
     SetupFrame(step, of, modifier) {
         if (s.error.isNotEmpty()) FamBanner(BannerKind.Error, s.error)
         if (s.choices.isNotEmpty()) FamCard(title = "Is this tablet already in the list?") {
@@ -53,9 +54,12 @@ fun ChooseDevice(
         } else if (s.choices.isEmpty()) FamCard(title = "Add this tablet") {
             FamText("A grown-up signs in on this tablet to add it. If you are the grown-up, go back and sign in with your own account.", color = Fam.colors.muted)
         }
-        // Only a Group Admin may drop the rules: a child who is signed in here must not be able to skip them.
-        if (canSkip) FamButton("None of these. Use this device without rules.", onSkip, kind = ButtonKind.Secondary)
-        else FamText("To use this tablet without rules, ask a grown-up to sign in and choose that.", color = Fam.colors.muted)
+        // Dropping the rules is for a grown-up: a Group Admin signed in here, or the group's parent PIN.
+        if (canSkip || s.unlocked) FamButton("None of these. Use this device without rules.", onSkip, kind = ButtonKind.Secondary)
+        else {
+            if (askPin) ParentPinGate(model, groupId, "use this tablet without rules")
+            else FamButton("Use without rules (grown-up PIN)", { askPin = true }, kind = ButtonKind.Secondary)
+        }
         onBack?.let { FamButton("Back to what this device is", it, kind = ButtonKind.Secondary) }
     }
 }

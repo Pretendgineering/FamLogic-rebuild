@@ -1219,6 +1219,8 @@ How famlogic-prototype 0.99.19 behaves here, in plain words, and what v1.0 does 
 | Younger children have no settings except colours; a parent gets in by holding the family name. | **Keep** | Governed by the role preset and the parent PIN. |
 | A family parent PIN unlocks settings on a child's device or a display. | **Keep** | Per group, set by a Group Admin. |
 
+**Built in S25 task 16 (Proposed engineering choices, the coordinator's picks; Taylor has not seen them):** one parent PIN per group, off until a Group Admin sets one under Family Display (web), 4 to 8 digits, not an obvious one, kept hashed with the same method and the same lockout as personal PINs (five wrong tries lock that member out for five minutes, even for the right PIN; a wrong PIN and a group with none answer the same). The server checks it (`POST /v1/groups/{groupId}/parent-pin/check`) for any member of the group and it opens nothing on the server: it only lets one device unlock its own settings for five minutes, then it closes again. On a child's tablet it unlocks changing what the device is and the Home app, choosing "use without rules", and arranging apps on the tablet; a Group Admin signed in on the device does not need it. It signs no one in and shows no one's private data. Setting or removing it and each successful use are in the audit log (`parentpin.set`, `delete.clearParentPin`, `parentpin.used`); wrong tries are counted but not logged. Not built: unlocking a shared display's own settings (a display has no settings of its own yet beyond the TV's server address).
+
 #### Features
 
 - [ ] Grouped member list with a short explanation once per preset. Compact panels for modules, personal spaces, shared actions, Home, speech, devices and admin eligibility.

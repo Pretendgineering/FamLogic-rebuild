@@ -179,6 +179,7 @@ Trips: save a trip on a phone with one person told. On the car screen, parked wi
 
 - Hand-over of a child's tablet (S25-T14): on a real tablet, sign in as a grown-up, add the tablet for a child, and check you are signed out and the sign-in screen appears. Then turn the network off before the sign-out and check it waits and says so; close the app right after adding and reopen it, and check it still signs you out. On another device, open My devices and check the tablet's sign-in is gone. Not passed: never run on a device.
 
+- Parent PIN (S25-T16): on a real child's tablet (signed in as the child), set a parent PIN on the web as a Group Admin, then check that This device, Use without rules and arranging apps ask for it, a wrong PIN says so, five wrong tries lock the child out for five minutes even for the right PIN, and a right one opens the settings for five minutes and then they close again. Check each use appears in the audit log. Not passed: never run on a tablet.
 ## Updating the app from your server (S35, 06BD)
 
 Use a phone with an installed FamLogic test build (`org.famlogic.app.dev`) signed with the same key as the build on your server (any build from a release made by the release workflow), and a server whose image carries a higher build. Nothing here can be proven in a unit test: the checks and the hand-off are tested, but what Android does with them is not.
