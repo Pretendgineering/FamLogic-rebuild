@@ -133,7 +133,7 @@
 <main>
   <header>
     <h1>{appName}</h1>
-    <Appearance />
+    <Appearance compact />
   </header>
 
   {#if demo}
