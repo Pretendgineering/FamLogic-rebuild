@@ -24,6 +24,16 @@ import (
 // MinPassword is the shortest password an export accepts, the same as the recovery kit's.
 const MinPassword = 12
 
+// Limits for reading an archive back in, so a hostile or damaged one cannot fill memory.
+const (
+	MaxArchiveFiles       = 5000
+	MaxArchiveFile  int64 = 64 << 20
+	MaxArchiveTotal int64 = 512 << 20
+)
+
+// ErrTooBig is answered for an archive over the limits above.
+var ErrTooBig = errors.New("This archive is larger than FamLogic will read.")
+
 // ErrPassword is returned when an export password is too short.
 var ErrPassword = errors.New("Use a password of at least 12 characters, or none.")
 
@@ -177,17 +187,28 @@ func ReadLocked(data []byte, password string) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	if len(zr.File) > MaxArchiveFiles {
+		return nil, ErrTooBig
+	}
 	out := map[string][]byte{}
+	var total int64
 	for _, f := range zr.File {
+		if int64(f.UncompressedSize64) > MaxArchiveFile || total+int64(f.UncompressedSize64) > MaxArchiveTotal {
+			return nil, ErrTooBig
+		}
+		total += int64(f.UncompressedSize64)
 		if f.Method != aesMethod {
 			rc, err := f.Open()
 			if err != nil {
 				return nil, err
 			}
-			b, err := io.ReadAll(rc)
+			b, err := io.ReadAll(io.LimitReader(rc, MaxArchiveFile+1))
 			rc.Close()
 			if err != nil {
 				return nil, err
+			}
+			if int64(len(b)) > MaxArchiveFile {
+				return nil, ErrTooBig
 			}
 			out[f.Name] = b
 			continue
@@ -222,8 +243,11 @@ func ReadLocked(data []byte, password string) (map[string][]byte, error) {
 		plain := make([]byte, len(body))
 		newLECounter(block).XORKeyStream(plain, body)
 		if binary.LittleEndian.Uint16(f.Extra[9:]) == zip.Deflate {
-			if plain, err = io.ReadAll(flate.NewReader(bytes.NewReader(plain))); err != nil {
+			if plain, err = io.ReadAll(io.LimitReader(flate.NewReader(bytes.NewReader(plain)), MaxArchiveFile+1)); err != nil {
 				return nil, errors.New("This archive is damaged.")
+			}
+			if int64(len(plain)) > MaxArchiveFile {
+				return nil, ErrTooBig
 			}
 		}
 		out[f.Name] = plain
