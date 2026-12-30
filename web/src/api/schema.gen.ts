@@ -20482,6 +20482,8 @@ export interface components {
             text: string;
             /** @description Files uploaded first with the purpose chat. Pictures are cleaned of location and camera details on upload. */
             attachmentIds?: string[];
+            /** @description Optional. An id the sender makes for this send. A repeat from the same person with the same id returns the first message and posts nothing, so a queued send can be tried again safely. A 409 means the first is still being made; try again shortly. */
+            changeId?: string;
         };
         ChatAttachment: {
             id: string;
@@ -20660,13 +20662,15 @@ export interface components {
             repeat?: string;
             /** @description RFC 3339. When a repeating message stops. At most a year ahead, and a year if left out. */
             repeatUntil?: string;
+            /** @description Optional, used when scheduling. A repeat with the same id from the same person returns the first scheduled message and schedules nothing more. */
+            changeId?: string;
         };
         ChatScheduled: {
             id: string;
             conversationId: string;
             text: string;
             sendAt: string;
-            /** @description pending, held (waiting for the sender to look at it) or failed. */
+            /** @description pending, held (waiting for the sender to look at it) or failed. A repeat of a send that has already gone out answers sent. */
             state: string;
             /** @description Why it is held or failed, in plain words. */
             reason?: string;
