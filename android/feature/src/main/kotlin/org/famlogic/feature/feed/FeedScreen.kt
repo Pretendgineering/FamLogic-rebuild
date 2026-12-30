@@ -2,11 +2,13 @@ package org.famlogic.feature.feed
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -57,8 +59,15 @@ fun FeedScreen(
         }
         if (s.canPost && s.view != FeedView.Activity) {
             FamField("Write a post", s.text, model::type, singleLine = false)
+            val device = org.famlogic.feature.chat.LocalChatDevice.current
+            if (device != null) FamButton(org.famlogic.core.feed.FeedPictures.ADD, { device.pickFiles(model::addPictures) }, kind = ButtonKind.Secondary)
+            FamText(org.famlogic.core.feed.FeedPictures.chosen(s.pictures.size), style = FamTextStyle.Hint, color = c.muted)
+            for ((i, f) in s.pictures.withIndex()) {
+                FamText(f.name)
+                FamButton("Remove", { model.removePicture(i) }, kind = ButtonKind.Secondary, modifier = Modifier.semantics { contentDescription = org.famlogic.core.feed.FeedPictures.remove(f.name) })
+            }
             FamChoice("Pin to the top", selected = s.pinned, onSelect = { model.pin(!s.pinned) })
-            FamButton("Post", { model.post() }, busy = s.busy, enabled = s.text.isNotBlank() && !s.busy)
+            FamButton("Post", { model.post() }, busy = s.busy, enabled = (s.text.isNotBlank() || s.pictures.isNotEmpty()) && !s.busy)
         }
         val shownPosts = FeedWords.filterPosts(s.posts, s.from, zone, s.by)
         val shownActivity = FeedWords.filterActivity(s.activity, s.kinds, s.from, zone, s.by)
@@ -102,9 +111,35 @@ fun FeedScreen(
 @Composable
 private fun PostRow(model: FeedModel, p: org.famlogic.core.api.models.FeedPost, s: org.famlogic.core.feed.FeedState, zone: ZoneId, polls: org.famlogic.core.polls.PollsModel?) {
     FamText("${s.nameOf(p.author)}  ${FeedWords.timeOf(p.posted, zone)}", weight = FontWeight.Bold)
-    FamText(p.text)
+    if (p.text.isNotBlank()) FamText(p.text)
+    PostPhotos(model, p, s)
     if (p.canRemove) FamButton("Remove", { model.remove(p) }, kind = ButtonKind.Secondary, modifier = Modifier.semantics { contentDescription = "Remove post by ${s.nameOf(p.author)}" })
     PostTalk(model, p, s, polls)
+}
+
+/** The pictures on a post. Each is read with the person's sign-in; one that cannot be opened says so and the rest still show. */
+@Composable
+private fun PostPhotos(model: FeedModel, p: org.famlogic.core.api.models.FeedPost, s: org.famlogic.core.feed.FeedState) {
+    val photos = p.photos.orEmpty()
+    if (photos.isEmpty()) return
+    val who = s.nameOf(p.author)
+    androidx.compose.runtime.LaunchedEffect(p.id, photos.size) { model.loadPhotos(p) }
+    Column(verticalArrangement = Arrangement.spacedBy(Fam.space(2)), modifier = Modifier.semantics { contentDescription = org.famlogic.core.feed.FeedPictures.listLabel(who) }) {
+        for ((i, ph) in photos.withIndex()) {
+            val bytes = s.opened[ph.id]
+            when {
+                ph.id !in s.opened -> FamText(org.famlogic.core.feed.FeedPictures.loading(i), style = FamTextStyle.Hint, color = Fam.colors.muted)
+                bytes == null -> FamText(org.famlogic.core.feed.FeedPictures.failed(i), style = FamTextStyle.Hint, color = Fam.colors.muted)
+                else -> {
+                    val bmp = androidx.compose.runtime.remember(ph.id, bytes) { org.famlogic.feature.profiles.decodeForCrop(bytes, 1600) }
+                    if (bmp != null) androidx.compose.foundation.Image(
+                        bmp.asImageBitmap(), contentDescription = org.famlogic.core.feed.FeedPictures.alt(i, photos.size, who, ph.name),
+                        modifier = Modifier.fillMaxWidth(), contentScale = androidx.compose.ui.layout.ContentScale.FillWidth,
+                    ) else FamText(org.famlogic.core.feed.FeedPictures.failed(i), style = FamTextStyle.Hint, color = Fam.colors.muted)
+                }
+            }
+        }
+    }
 }
 
 @Composable

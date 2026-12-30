@@ -204,3 +204,7 @@ Use a phone with an installed FamLogic test build (`org.famlogic.app.dev`) signe
 ## Clock everywhere (Android)
 
 Appearance, Clock: choose 24-hour, then look at a chat message time, a calendar event, a task due time and a safety check-in time: all should read 24 hours (for example 21:05). Choose This device's choice and switch the phone's own clock between 12 and 24 hours: they should follow it. As a Group Admin, set the group's clock default under Appearance; a second person who has not chosen should see it, and one who has chosen keeps their own.
+
+## Feed pictures (Android)
+
+Family Feed, Add pictures: choose up to five pictures from the phone (try a large photo taken with the camera). They should be listed as chosen, Post should work with no words, and the post should show each picture in full width. Open it on another device: the same pictures show, and a photo's location is not in the saved copy.

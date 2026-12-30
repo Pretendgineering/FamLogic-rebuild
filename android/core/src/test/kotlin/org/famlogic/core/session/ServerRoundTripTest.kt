@@ -678,6 +678,7 @@ class ServerRoundTripTest {
         dietaryRoundTrip(b, gid)
         syncRoundTrip(b, gid)
         storesRoundTrip(b, gid)
+        feedPicturesRoundTrip(b, gid)
         groupDefaultsRoundTrip(b, gid)
         clockRoundTrip(b, gid)
         supportRoundTrip(b)
@@ -910,6 +911,33 @@ class ServerRoundTripTest {
         assertEquals(listOf(pl.id), b.polls.list(gid, soup.id, "").polls.map { it.id })
         f.delete(gid, soup.id)
         assertEquals(listOf("Pinned: bins out Tuesday"), f.posts(gid, null, 30).posts.map { it.text })
+    }
+
+    private suspend fun feedPicturesRoundTrip(b: ApiBackend, gid: String) {
+        val f = b.feed
+        // A post of only pictures: stored first, named by the post, and read back with the person's sign-in.
+        val img = tinyPng()
+        f.post(gid, "", false, "feed-cid-pic", listOf(org.famlogic.core.chat.PickedFile("lake.png", "image/png", img)))
+        val withPic = f.posts(gid, null, 30).posts.first { it.text.isEmpty() }
+        assertEquals(listOf("lake.png"), withPic.photos.orEmpty().map { it.name })
+        assertTrue((f.photo(gid, withPic.id, withPic.photos!!.single().id) ?: ByteArray(0)).isNotEmpty())
+        f.delete(gid, withPic.id)
+    }
+
+    /** A valid 4 by 3 grey PNG, built by hand because the Android test classpath has no image writer. */
+    private fun tinyPng(): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        fun chunk(type: String, data: ByteArray) {
+            val crc = java.util.zip.CRC32().also { it.update(type.toByteArray()); it.update(data) }.value
+            out.write(java.nio.ByteBuffer.allocate(4).putInt(data.size).array()); out.write(type.toByteArray()); out.write(data)
+            out.write(java.nio.ByteBuffer.allocate(4).putInt(crc.toInt()).array())
+        }
+        out.write(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A))
+        chunk("IHDR", java.nio.ByteBuffer.allocate(13).putInt(4).putInt(3).put(8).put(0).put(0).put(0).put(0).array())
+        val raw = ByteArray(3 * (1 + 4)) { if (it % 5 == 0) 0 else 0x80.toByte() }
+        val packed = java.io.ByteArrayOutputStream().also { o -> java.util.zip.DeflaterOutputStream(o).use { it.write(raw) } }.toByteArray()
+        chunk("IDAT", packed); chunk("IEND", ByteArray(0))
+        return out.toByteArray()
     }
 
     private suspend fun mealsRoundTrip(b: ApiBackend, gid: String, mine: String) {

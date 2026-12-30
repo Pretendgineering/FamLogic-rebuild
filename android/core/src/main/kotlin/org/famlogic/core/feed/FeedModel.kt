@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.Call
 import org.famlogic.core.api.apis.FeedApi
+import org.famlogic.core.api.apis.FilesApi
 import org.famlogic.core.api.apis.GroupsApi
 import org.famlogic.core.api.infrastructure.ApiClient
 import org.famlogic.core.api.infrastructure.ClientException
@@ -24,6 +25,7 @@ import org.famlogic.core.api.models.SetFeedSettingsRequest
 import org.famlogic.core.api.models.FeedPost
 import org.famlogic.core.api.models.FeedReaction
 import org.famlogic.core.api.models.CreateFeedCommentRequest
+import org.famlogic.core.chat.PickedFile
 import org.famlogic.core.session.ApiProblem
 import org.famlogic.core.session.ShellProblem
 import org.famlogic.core.tasks.newChangeId
@@ -125,6 +127,22 @@ object FeedWords {
         posted.atZoneSameInstant(zone).format(org.famlogic.core.clock.ClockFormat.formatter())
 }
 
+/** The pictures on a Feed post, with the web's words (web/src/feedscreen/feedscreen.ts and PostPhotos.svelte). */
+object FeedPictures {
+    const val LIMIT = 5
+    const val EXPLAINER = "Up to 5 pictures a post. Pictures are cleaned of their location, time and camera details before anyone else can see them."
+    const val ONLY_PICTURES = "Only JPEG, PNG, GIF and WebP pictures can go on a post."
+    const val ADD = "Add pictures"
+    private val types = setOf("image/jpeg", "image/png", "image/gif", "image/webp")
+    fun allowed(contentType: String) = contentType in types
+    fun chosen(n: Int) = if (n == 0) EXPLAINER else "$EXPLAINER $n chosen."
+    fun listLabel(who: String) = "Pictures on the post by $who"
+    fun alt(index: Int, count: Int, who: String, name: String) = "Picture ${index + 1} of $count on the post by $who" + if (name.isNotEmpty()) ": $name" else ""
+    fun loading(index: Int) = "Loading picture ${index + 1}"
+    fun failed(index: Int) = "Could not open picture ${index + 1}."
+    fun remove(name: String) = "Remove picture $name"
+}
+
 /** A page of posts, and whether this person may post. */
 /** A page of what other parts of FamLogic did, and where the page before it starts. */
 data class ActivityPage(val items: List<FeedActivity>, val next: Long?)
@@ -135,6 +153,10 @@ interface FeedBackend {
     suspend fun posts(groupId: String, before: OffsetDateTime?, limit: Int): FeedPage
     suspend fun names(groupId: String): Map<String, String>
     suspend fun create(groupId: String, text: String, pinned: Boolean, changeId: String)
+    /** Posts with pictures: each is stored first, then the post names them. (A post without pictures uses [create].) */
+    suspend fun post(groupId: String, text: String, pinned: Boolean, changeId: String, pictures: List<PickedFile>): Unit = error("no server")
+    /** One picture of a post, read with the person's sign-in; null when it cannot be opened. */
+    suspend fun photo(groupId: String, postId: String, fileId: String): ByteArray? = null
     suspend fun delete(groupId: String, postId: String)
     suspend fun react(groupId: String, postId: String, kind: FeedReaction.Kind, on: Boolean): Unit = error("no server")
     suspend fun comments(groupId: String, postId: String): List<FeedComment> = emptyList()
@@ -157,11 +179,27 @@ object NoFeedBackend : FeedBackend {
 class ApiFeedBackend(baseUrl: String, client: Call.Factory = ApiClient.defaultClient) : FeedBackend {
     private val api = FeedApi(baseUrl, client)
     private val groups = GroupsApi(baseUrl, client)
+    private val files = FilesApi(baseUrl, client)
     override suspend fun posts(groupId: String, before: OffsetDateTime?, limit: Int) = guarded { api.listFeedPosts(groupId, before, limit).let { FeedPage(it.posts, it.canPost, it.canInteract) } }
     override suspend fun names(groupId: String) = guarded { groups.listMembers(groupId).members.associate { it.membershipId to it.displayName } }
     override suspend fun create(groupId: String, text: String, pinned: Boolean, changeId: String) {
         guarded { api.createFeedPost(groupId, CreateFeedPostRequest(text, changeId, if (pinned) true else null)) }
     }
+    override suspend fun post(groupId: String, text: String, pinned: Boolean, changeId: String, pictures: List<PickedFile>) {
+        guarded {
+            val ids = pictures.map { f ->
+                val tmp = java.io.File.createTempFile("feed", ".bin")
+                try { tmp.writeBytes(f.bytes); files.uploadBlob(groupId, "feed_photo", tmp, f.name).id } finally { tmp.delete() }
+            }
+            api.createFeedPost(groupId, CreateFeedPostRequest(text, changeId, if (pinned) true else null, photoIds = ids.ifEmpty { null }))
+        }
+    }
+    override suspend fun photo(groupId: String, postId: String, fileId: String): ByteArray? = try {
+        guarded {
+            val f = api.getFeedPhoto(groupId, postId, fileId)
+            try { f.readBytes() } finally { f.delete() }
+        }
+    } catch (e: ShellProblem) { if (e.offline || e.signedOut) throw e else null }
     override suspend fun delete(groupId: String, postId: String) = guarded { api.deleteFeedPost(groupId, postId) }
     override suspend fun react(groupId: String, postId: String, kind: FeedReaction.Kind, on: Boolean) = guarded {
         if (on) api.addFeedReaction(groupId, postId, FeedApi.KindAddFeedReaction.entries.first { it.value == kind.value })
@@ -214,6 +252,10 @@ data class FeedState(
     /** Only what this person did (a membership id); empty for everyone. */
     val by: String = "",
     val window: FeedSettings? = null,
+    /** Pictures chosen for the post being written, held on this phone until it is posted. */
+    val pictures: List<PickedFile> = emptyList(),
+    /** Pictures of posts already read, by file id; null once a picture could not be opened. A file id not here is still loading. */
+    val opened: Map<String, ByteArray?> = emptyMap(),
 ) {
     val filtering: Boolean get() = kinds.isNotEmpty() || from.isNotEmpty() || by.isNotEmpty()
     /** Whether an older page can be asked for in this view. */
@@ -332,17 +374,38 @@ class FeedModel(
     fun type(text: String) = _state.update { it.copy(text = text.take(4000)) }
     fun pin(on: Boolean) = _state.update { it.copy(pinned = on) }
 
+    /** Adds chosen pictures, up to five a post. Anything that is not a picture the server takes is skipped, and the person is told. */
+    fun addPictures(picked: List<PickedFile>) {
+        val ok = picked.filter { FeedPictures.allowed(it.contentType) }
+        _state.update { st -> st.copy(pictures = (st.pictures + ok).take(FeedPictures.LIMIT), error = if (ok.size < picked.size) FeedPictures.ONLY_PICTURES else "") }
+    }
+    fun removePicture(i: Int) = _state.update { it.copy(pictures = it.pictures.filterIndexed { j, _ -> j != i }) }
+
+    /** Reads the pictures of [p] that are not read yet. A picture that cannot be opened is marked so, and the others still show. */
+    fun loadPhotos(p: FeedPost) {
+        val g = groupId ?: return
+        val todo = p.photos.orEmpty().filter { it.id !in _state.value.opened }
+        if (todo.isEmpty()) return
+        scope.launch {
+            val b = backend() ?: return@launch
+            for (ph in todo) {
+                val bytes = try { b.photo(g, p.id, ph.id) } catch (e: ShellProblem) { if (e.signedOut) onSignedOut(); null }
+                _state.update { it.copy(opened = it.opened + (ph.id to bytes)) }
+            }
+        }
+    }
+
     fun post() {
         val g = groupId ?: return
         val s = _state.value
-        if (s.text.isBlank() || s.busy) return
+        if ((s.text.isBlank() && s.pictures.isEmpty()) || s.busy) return
         _state.update { it.copy(busy = true, error = "") }
         scope.launch {
             val b = backend() ?: return@launch
             try {
-                b.create(g, s.text.trim(), s.pinned, changeId)
+                if (s.pictures.isEmpty()) b.create(g, s.text.trim(), s.pinned, changeId) else b.post(g, s.text.trim(), s.pinned, changeId, s.pictures)
                 changeId = newChangeId()
-                _state.update { it.copy(text = "", pinned = false) }
+                _state.update { it.copy(text = "", pinned = false, pictures = emptyList()) }
                 load()
             } catch (e: ShellProblem) { problem(e, "Could not post that.") }
             _state.update { it.copy(busy = false) }
