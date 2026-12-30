@@ -4,6 +4,8 @@
   import { applyPrefs, readPrefs, rememberStart } from '../ui/mode';
   import { chooseActive, loadActive, saveActive, usable, whyUnavailable } from '../lib/groups';
   import { Feed } from '../lib/feed';
+  import { setClockPref } from '../lib/clockPref.svelte';
+  import { readClockStyle } from '../lib/clockStyle';
   import { Live, type LiveState } from '../lib/live';
   import { offlineChanges } from '../lib/offlineChanges';
   import OfflineBanner from './OfflineBanner.svelte';
@@ -109,6 +111,14 @@
 
   const shown = $derived<Section>(active ? section : 'groups');
 
+  // The person's clock style in this group, for every screen that shows a time.
+  $effect(() => {
+    const g = active;
+    if (!g) return;
+    api.mySettings(g.groupId).then((r) => {
+      if (g.groupId === active?.groupId) setClockPref(readClockStyle(r.settings.find((x) => x.key === 'display.clock_style')?.value));
+    }).catch(() => {});
+  });
   // What this person may view here decides which Groups features are listed.
   $effect(() => {
     const g = active;

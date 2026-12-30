@@ -3,6 +3,7 @@
   import type { Api, GroupMembership } from '../api/client';
   import GroupDefaults from './GroupDefaults.svelte';
   import { readClockStyle, type ClockStyle } from '../lib/clockStyle';
+  import { setClockPref } from '../lib/clockPref.svelte';
   import { applyPrefs, readPrefs, savePrefs, themeIds, type Prefs } from '../ui/mode';
   import { themeLabels, themeNotes, themeSwatches } from '../ui/themes.gen';
   import { places } from '../shell/places';
@@ -20,6 +21,7 @@
     if (!api || !group) return;
     try {
       await api.setMySetting(group.groupId, 'display.clock_style', clock);
+      setClockPref(clock);
       clockMsg = '';
     } catch {
       clockMsg = 'Could not save the clock choice.';

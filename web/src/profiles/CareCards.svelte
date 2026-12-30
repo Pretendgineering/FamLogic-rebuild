@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clockHour12 } from '../lib/clockPref.svelte';
   // The Care Cards of one profile: make one, see exactly what the recipient sees,
   // when it was opened, and stop it at once.
   import { onMount } from 'svelte';
@@ -109,7 +110,7 @@
       copied = false;
     }
   }
-  const when = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short', hour12: clockHour12() });
 </script>
 
 <section class="cc">

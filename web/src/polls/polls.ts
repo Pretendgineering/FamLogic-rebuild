@@ -1,5 +1,6 @@
 // What the poll control shows, kept apart so it can be tested.
 import type { Poll } from '../api/client';
+import { clockHour12 } from '../lib/clockPref.svelte';
 
 /** The share of voters who chose an option, as a whole percent (0 when nobody has voted). */
 export function percent(votes: number | undefined, voters: number | undefined): number {
@@ -15,7 +16,7 @@ export function nextChoices(poll: Pick<Poll, 'multiple'>, current: string[], id:
 
 /** One plain line about when the poll ends or ended. */
 export function whenText(poll: Pick<Poll, 'closed' | 'closedAt' | 'closes'>, now: Date = new Date()): string {
-  const day = (iso: string) => new Date(iso).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const day = (iso: string) => new Date(iso).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: clockHour12() });
   if (poll.closed) return poll.closedAt ? `Closed ${day(poll.closedAt)}` : 'Closed';
   if (poll.closes && new Date(poll.closes) > now) return `Closes ${day(poll.closes)}`;
   return 'Open until its maker closes it';
