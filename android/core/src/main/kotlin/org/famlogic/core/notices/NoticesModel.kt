@@ -69,6 +69,13 @@ object NoticeWords {
         Triple("sender", "Who it is from", "The sender only."),
         Triple("hidden", "Nothing", "Only that something happened in this group."),
     )
+    val digestModes = listOf(
+        Triple("off", "As they happen", "Each ordinary update arrives on its own."),
+        Triple("digest_only", "In a digest", "Ordinary updates wait and arrive together. The count still goes up as they come in."),
+        Triple("both", "Both", "Each update arrives on its own, and a digest sums up the day."),
+    )
+    val digestTimes = listOf("evening" to "Evening (about 6 pm)", "morning" to "Morning (about 8 am)", "both" to "Morning and evening")
+    const val DIGEST_NOTE = "A digest only says how many updates there are and where, at the level you chose below. It leaves out anything you can no longer see. Urgent and important notices never wait for it."
     /** Label to length in milliseconds. */
     val mutes = listOf("1 hour" to 3_600_000L, "8 hours" to 8 * 3_600_000L, "1 day" to 86_400_000L, "1 week" to 7 * 86_400_000L)
     const val WHICH_ZONE = "You have homes in different time zones. Which should quiet hours use?"
