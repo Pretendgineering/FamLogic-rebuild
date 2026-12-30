@@ -317,6 +317,7 @@ func run(ctx context.Context, out, errOut io.Writer, args []string, getenv func(
 	meetingSvc := &meetings.Service{Records: recordsSvc, Allow: recordsSvc.Allow, Enabled: toolSvc.Enabled, Tasks: maintenance.TaskCreator{DB: db, Tasks: taskSvc}}
 	dayProfileSvc := &dayprofiles.Service{DB: db, Allow: recordsSvc.Allow}
 	taskSvc.Kind = dayProfileSvc.KindOn
+	taskSvc.Jobs = jobEngine
 	calendarSvc.Kind = dayProfileSvc.KindOn
 	exportSvc := &export.Service{Tasks: taskSvc, Calendars: calendarSvc, Contacts: profileSvc, Albums: albumSvc, Files: blobSvc, Meetings: meetingSvc, Member: recordsSvc.MembershipOf}
 	dayProfileKinds := (&dayprofiles.Service{DB: db, Allow: taskSvc.Allow}).KindsFor

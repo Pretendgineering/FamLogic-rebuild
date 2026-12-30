@@ -67,6 +67,12 @@ type CalendarService interface {
 	GuestICS(ctx context.Context, token string) (string, error)
 	SetAttendance(ctx context.Context, a calendar.Actor, eventID, occurrence, memberID, status string) error
 	Attendance(ctx context.Context, a calendar.Actor, eventID string) ([]calendar.Attendance, error)
+	Jobs(ctx context.Context, a calendar.Actor, eventID string) ([]calendar.Job, error)
+	AddJob(ctx context.Context, a calendar.Actor, eventID, occurrence, title, assignee string) (calendar.Job, error)
+	EditJob(ctx context.Context, a calendar.Actor, eventID, jobID string, c calendar.JobChange) error
+	TakeJob(ctx context.Context, a calendar.Actor, eventID, jobID string, take bool) error
+	SetJobDone(ctx context.Context, a calendar.Actor, eventID, jobID string, done bool) error
+	DeleteJob(ctx context.Context, a calendar.Actor, eventID, jobID string) error
 	SourceOf(ctx context.Context, a records.Actor, calendarID string) (calendar.SourceInfo, error)
 	RefreshSource(ctx context.Context, a records.Actor, calendarID string) (calendar.SourceInfo, error)
 	RevokeFeed(ctx context.Context, a records.Actor, id string) error
@@ -772,6 +778,97 @@ func calendarRoutes(mux *http.ServeMux, id Identity, gs Groups, cs CalendarServi
 			return
 		}
 		writeJSON(w, http.StatusOK, apiInvites(list))
+	})
+	apiJob := func(j calendar.Job) CalendarJob {
+		o := CalendarJob{Id: j.ID, Title: j.Title, Done: j.Done()}
+		if j.Occurrence != "" {
+			occ := j.Occurrence
+			o.Occurrence = &occ
+		}
+		if j.Assignee != "" {
+			who := j.Assignee
+			o.Assignee = &who
+		}
+		if j.Done() {
+			at := j.DoneAt
+			o.DoneAt = &at
+			if j.DoneBy != "" {
+				by := j.DoneBy
+				o.DoneBy = &by
+			}
+		}
+		return o
+	}
+	route("GET "+g+"/events/{eventId}/jobs", false, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		list, err := cs.Jobs(r.Context(), a, r.PathValue("eventId"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		out := CalendarJobList{Jobs: make([]CalendarJob, 0, len(list))}
+		for _, j := range list {
+			out.Jobs = append(out.Jobs, apiJob(j))
+		}
+		writeJSON(w, http.StatusOK, out)
+	})
+	route("POST "+g+"/events/{eventId}/jobs", true, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		var in AddCalendarJobRequest
+		if !decode(w, r, &in) {
+			return
+		}
+		occ, who := "", ""
+		if in.Occurrence != nil {
+			occ = *in.Occurrence
+		}
+		if in.Assignee != nil {
+			who = *in.Assignee
+		}
+		j, err := cs.AddJob(r.Context(), a, r.PathValue("eventId"), occ, in.Title, who)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusCreated, apiJob(j))
+	})
+	route("PATCH "+g+"/events/{eventId}/jobs/{jobId}", true, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		var in EditCalendarJobRequest
+		if !decode(w, r, &in) {
+			return
+		}
+		if err := cs.EditJob(r.Context(), a, r.PathValue("eventId"), r.PathValue("jobId"), calendar.JobChange{Title: in.Title, Assignee: in.Assignee}); err != nil {
+			fail(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	route("DELETE "+g+"/events/{eventId}/jobs/{jobId}", true, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		if err := cs.DeleteJob(r.Context(), a, r.PathValue("eventId"), r.PathValue("jobId")); err != nil {
+			fail(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	route("PUT "+g+"/events/{eventId}/jobs/{jobId}/mine", true, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		var in SetCalendarJobMineRequest
+		if !decode(w, r, &in) {
+			return
+		}
+		if err := cs.TakeJob(r.Context(), a, r.PathValue("eventId"), r.PathValue("jobId"), in.Mine); err != nil {
+			fail(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	route("PUT "+g+"/events/{eventId}/jobs/{jobId}/done", true, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
+		var in SetCalendarJobDoneRequest
+		if !decode(w, r, &in) {
+			return
+		}
+		if err := cs.SetJobDone(r.Context(), a, r.PathValue("eventId"), r.PathValue("jobId"), in.Done); err != nil {
+			fail(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	})
 	route("GET "+g+"/events/{eventId}/attendance", false, func(w http.ResponseWriter, r *http.Request, a records.Actor) {
 		list, err := cs.Attendance(r.Context(), a, r.PathValue("eventId"))

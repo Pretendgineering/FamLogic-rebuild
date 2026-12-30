@@ -10737,6 +10737,214 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/tasks/{taskId}/reset:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getChecklistReset
+      summary: When a checklist starts a fresh round
+      tags: [tasks]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The reset settings and the round it is on.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChecklistReset'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group or task, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: setChecklistReset
+      summary: Make a checklist start a fresh round on a schedule
+      description: Needs the right to edit the list. The ticks are cleared at each reset; finished rounds, assignments, categories and instructions are kept.
+      tags: [tasks]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChecklistResetRequest'
+      responses:
+        '200':
+          description: The reset settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChecklistReset'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group or task, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: clearChecklistReset
+      summary: Stop a checklist starting again by itself
+      description: Finished rounds are kept.
+      tags: [tasks]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Stopped.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group or task, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/tasks/{taskId}/reset/now:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: resetChecklistNow
+      summary: Start a fresh round now
+      description: The early manual reset. Needs the right to edit the list.
+      tags: [tasks]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The task after the reset.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group or task, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/tasks/{taskId}/rounds:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: listChecklistRounds
+      summary: Finished rounds of a recurring checklist, newest first
+      tags: [tasks]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The rounds.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChecklistRoundList'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group or task, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/tasks/{taskId}/versions:
     parameters:
       - name: groupId
@@ -12613,6 +12821,293 @@ paths:
                 $ref: '#/components/schemas/Error'
         '404':
           description: No such group, calendar or event, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/events/{eventId}/jobs:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: listCalendarEventJobs
+      summary: Jobs on an event
+      description: "Readable by the people asked to the event and the people who may edit it; someone who can merely see the event gets a not found. A job names its holder by membership id. A repeating event's jobs belong to one date each."
+      tags: [calendar]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The jobs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarJobList'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group, calendar, event or job, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: addCalendarEventJob
+      summary: Add a job to an event
+      description: "Needs the right to edit the event. For a repeating event give the date. A holder, if named, must be invited. Up to 20 jobs for one date. Nobody is told."
+      tags: [calendar]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddCalendarJobRequest'
+      responses:
+        '201':
+          description: Added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarJob'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group, calendar, event or job, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/events/{eventId}/jobs/{jobId}:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      operationId: editCalendarEventJob
+      summary: Rename a job or hand it to someone else
+      description: "Needs the right to edit the event. A new holder must be invited and starts with the job not done. Send an empty assignee to give the job back."
+      tags: [calendar]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditCalendarJobRequest'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group, calendar, event or job, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: deleteCalendarEventJob
+      summary: Remove a job
+      description: "Needs the right to edit the event."
+      tags: [calendar]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Done.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group, calendar, event or job, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/events/{eventId}/jobs/{jobId}/mine:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: setCalendarEventJobMine
+      summary: Take an open job, or give back one of mine
+      description: "Someone invited to the event may take a job nobody holds, or give back their own (an editor may give any back). Giving back clears the tick."
+      tags: [calendar]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetCalendarJobMineRequest'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group, calendar, event or job, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/events/{eventId}/jobs/{jobId}/done:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: setCalendarEventJobDone
+      summary: Tick a job or take the tick away
+      description: "The holder, or someone who may edit the event."
+      tags: [calendar]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetCalendarJobDoneRequest'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group, calendar, event or job, or I may not see it.
           content:
             application/json:
               schema:
@@ -23381,6 +23876,124 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/health/goals:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: listHealthGoals
+      summary: My water and sleep goals
+      description: Only mine; nobody else reads them, a carer included.
+      tags: [health]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthGoalList'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/health/goals/{kind}:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [water, sleep]
+    put:
+      operationId: setHealthGoal
+      summary: Set my goal of one kind
+      description: Replaces the goal I had. A sleep goal is in hours; a water goal keeps the unit I type.
+      tags: [health]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetHealthGoalRequest'
+      responses:
+        '200':
+          description: After the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthGoal'
+        '400':
+          description: Not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found, or I may not see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: clearHealthGoal
+      summary: Clear my goal of one kind
+      description: Clearing one I never set is not an error.
+      tags: [health]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Done.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/groups/{groupId}/health/conditions/{conditionId}:
     parameters:
       - name: groupId
@@ -29060,6 +29673,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/display/join-code:
+    get:
+      operationId: getScreenJoinCode
+      summary: The group join code this screen is showing
+      description: >-
+        Called with the screen's own token. Answers with the code only while it waits to be used. Once it is used,
+        expires or is cancelled the answer is 404 and the screen takes the code down.
+      tags: [display]
+      security:
+        - displayAuth: []
+      responses:
+        '200':
+          description: A code is waiting to be scanned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreenJoinCode'
+        '401':
+          description: This screen is not paired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: This screen is not showing a code.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/display/albums:
     get:
       operationId: getDisplayAlbums
@@ -29291,6 +29933,93 @@ paths:
                 $ref: '#/components/schemas/Error'
         '404':
           description: No such display.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/groups/{groupId}/displays/{displayId}/join-code:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: displayId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: showJoinCode
+      summary: Show a group join code on a screen
+      description: >-
+        Group Admins only. Makes a short invitation (ten minutes, one use) that the screen shows as a QR code. Whoever
+        scans it joins by the usual invitation page and then waits for a Group Admin to approve. Approval is always
+        required, a Group Admin role cannot be given this way, and a new code replaces the screen's earlier one.
+      tags: [display]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShowJoinCodeRequest'
+      responses:
+        '201':
+          description: The screen shows the code.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinCodeShown'
+        '400':
+          description: This group has no such role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Only a Group Admin can do this.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such screen.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: cancelJoinCode
+      summary: Take a join code off a screen
+      description: Group Admins only. Cancels the invitation and takes the code down at once.
+      tags: [display]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Done.
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Only a Group Admin can do this.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: That screen is not showing a code.
           content:
             application/json:
               schema:
@@ -37168,6 +37897,36 @@ components:
         endedOn:
           type: string
           description: A day, or empty.
+    HealthGoal:
+      type: object
+      required: [kind, target, unit]
+      properties:
+        kind:
+          type: string
+          enum: [water, sleep]
+        target:
+          type: string
+          description: As typed.
+        unit:
+          type: string
+          description: Hours for sleep; for water, what was typed.
+    HealthGoalList:
+      type: object
+      required: [goals]
+      properties:
+        goals:
+          type: array
+          items:
+            $ref: '#/components/schemas/HealthGoal'
+    SetHealthGoalRequest:
+      type: object
+      required: [target]
+      properties:
+        target:
+          type: string
+        unit:
+          type: string
+          description: Needed for water; ignored for sleep.
     HealthConditionList:
       type: object
       required: [conditions]
@@ -39690,6 +40449,88 @@ components:
           $ref: '#/components/schemas/ConvertPlan'
         task:
           $ref: '#/components/schemas/Task'
+    ChecklistResetRequest:
+      type: object
+      required: [rule, start]
+      properties:
+        rule:
+          type: string
+          description: An RFC 5545 rule such as FREQ=WEEKLY;BYDAY=SA.
+        start:
+          type: string
+          description: The first local date and time, for example 2026-12-26T07:00:00.
+        zone:
+          type: string
+        carryOver:
+          type: boolean
+        onlyKinds:
+          type: array
+          items:
+            type: string
+        exceptKinds:
+          type: array
+          items:
+            type: string
+    ChecklistReset:
+      type: object
+      required: [rule, start, zone, round, roundStarted]
+      properties:
+        rule:
+          type: string
+        start:
+          type: string
+        zone:
+          type: string
+        carryOver:
+          type: boolean
+        onlyKinds:
+          type: array
+          items:
+            type: string
+        exceptKinds:
+          type: array
+          items:
+            type: string
+        round:
+          type: integer
+          description: The round the list is on now, starting at 1.
+        roundStarted:
+          type: string
+          format: date-time
+        carried:
+          type: integer
+          description: How many steps were left undone when the last round ended, when carry-over is on.
+    ChecklistRound:
+      type: object
+      required: [round, startedAt, endedAt, how, done, total, items]
+      properties:
+        round:
+          type: integer
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: string
+          format: date-time
+        how:
+          type: string
+          enum: [schedule, manual]
+        done:
+          type: integer
+        total:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskItem'
+    ChecklistRoundList:
+      type: object
+      required: [rounds]
+      properties:
+        rounds:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChecklistRound'
     TaskVersion:
       type: object
       required: [revision, changedBy, changedAt]
@@ -40121,6 +40962,71 @@ components:
         markedAt:
           type: string
           format: date-time
+    CalendarJob:
+      type: object
+      required: [id, title, done]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        done:
+          type: boolean
+        occurrence:
+          type: string
+          description: The wall-clock start of the date this job belongs to; left out for a single event.
+        assignee:
+          type: string
+          description: Membership id of the holder; left out while the job is open.
+        doneAt:
+          type: string
+          format: date-time
+        doneBy:
+          type: string
+          description: Membership id of who ticked it.
+    CalendarJobList:
+      type: object
+      required: [jobs]
+      properties:
+        jobs:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarJob'
+    AddCalendarJobRequest:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          maxLength: 100
+        occurrence:
+          type: string
+          description: The wall-clock start of one date of a repeating event; leave out for a single event.
+        assignee:
+          type: string
+          description: Membership id of an invited person who holds the job; leave out to keep it open.
+    EditCalendarJobRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 100
+        assignee:
+          type: string
+          description: Membership id of the new holder, who must be invited. Empty gives the job back. Leave out to keep it as it is.
+    SetCalendarJobMineRequest:
+      type: object
+      required: [mine]
+      properties:
+        mine:
+          type: boolean
+          description: True takes an open job; false gives back a job I hold.
+    SetCalendarJobDoneRequest:
+      type: object
+      required: [done]
+      properties:
+        done:
+          type: boolean
     CalendarAttendanceList:
       type: object
       required: [attendance]
@@ -43776,6 +44682,21 @@ components:
         kind: {type: string, description: message or quiet.}
         text: {type: string, description: The message; left out for quiet time.}
         endsAt: {type: string, format: date-time}
+    ScreenJoinCode:
+      type: object
+      required: [token, expiresAt]
+      properties:
+        token: {type: string, description: 'The invitation the QR code carries.'}
+        expiresAt: {type: string, format: date-time}
+    ShowJoinCodeRequest:
+      type: object
+      properties:
+        preset: {type: string, description: 'The role the newcomer starts on, never Group Admin. Friend if left out.'}
+    JoinCodeShown:
+      type: object
+      required: [expiresAt]
+      properties:
+        expiresAt: {type: string, format: date-time}
     ScreenNoticeList:
       type: object
       required: [notices]
@@ -44195,6 +45116,7 @@ components:
       properties:
         apps: {type: array, maxItems: 500, items: {type: string}}
         usage: {type: object, additionalProperties: {type: integer}, description: Minutes used per app so far today.}
+        at: {type: string, format: date-time, description: 'Look at another moment instead of now ("What does Sam see?"). It records no usage and changes nothing.'}
     LauncherEvaluation:
       type: object
       required: [device, policy, facts, grants, global, decisions, usedTotal, used, at, level]

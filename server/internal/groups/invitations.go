@@ -70,8 +70,9 @@ func (s *Service) adminMembership(ctx context.Context, q DBTX, accountID, groupI
 
 // InviteOptions say what an invitation gives the person who uses it.
 type InviteOptions struct {
-	Preset        string // the role they start on; empty means Friend
-	NeedsApproval bool   // a Group Admin must approve before they get in
+	Preset        string        // the role they start on; empty means Friend
+	NeedsApproval bool          // a Group Admin must approve before they get in
+	Lifetime      time.Duration // how long it can be accepted; zero means InvitationLifetime
 }
 
 // Invite makes a one-time invitation to start on Friend with no approval step.
@@ -98,7 +99,11 @@ func (s *Service) InviteWith(ctx context.Context, accountID, groupID string, o I
 		return Invitation{}, err
 	}
 	now := s.Now()
-	inv := Invitation{ID: ids.New("inv", now), GroupID: groupID, Token: "fli_" + base64.RawURLEncoding.EncodeToString(raw), ExpiresAt: now.Add(InvitationLifetime).UTC()}
+	life := InvitationLifetime
+	if o.Lifetime > 0 {
+		life = o.Lifetime
+	}
+	inv := Invitation{ID: ids.New("inv", now), GroupID: groupID, Token: "fli_" + base64.RawURLEncoding.EncodeToString(raw), ExpiresAt: now.Add(life).UTC()}
 	_, err = s.DB.ExecContext(ctx, `INSERT INTO invitations (id, group_id, token_hash, created_by, created_at, expires_at, preset, needs_approval) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
 		inv.ID, groupID, tokenHash(inv.Token), mem, stamp(now), stamp(inv.ExpiresAt), o.Preset, needs)
 	return inv, err

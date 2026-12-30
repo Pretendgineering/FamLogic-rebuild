@@ -4277,6 +4277,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/tasks/{taskId}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        /** When a checklist starts a fresh round */
+        get: operations["getChecklistReset"];
+        /**
+         * Make a checklist start a fresh round on a schedule
+         * @description Needs the right to edit the list. The ticks are cleared at each reset; finished rounds, assignments, categories and instructions are kept.
+         */
+        put: operations["setChecklistReset"];
+        post?: never;
+        /**
+         * Stop a checklist starting again by itself
+         * @description Finished rounds are kept.
+         */
+        delete: operations["clearChecklistReset"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/tasks/{taskId}/reset/now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a fresh round now
+         * @description The early manual reset. Needs the right to edit the list.
+         */
+        post: operations["resetChecklistNow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/tasks/{taskId}/rounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        /** Finished rounds of a recurring checklist, newest first */
+        get: operations["listChecklistRounds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups/{groupId}/tasks/{taskId}/versions": {
         parameters: {
             query?: never;
@@ -4948,6 +5019,109 @@ export interface paths {
          * @description The most specific rule wins and group permissions still apply on top (spec 03F, 03G). Events that follow the calendar follow its sharing; an event shared on its own keeps its own audience. Repeating the same changeId changes nothing.
          */
         put: operations["setCalendarSharing"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/events/{eventId}/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Jobs on an event
+         * @description Readable by the people asked to the event and the people who may edit it; someone who can merely see the event gets a not found. A job names its holder by membership id. A repeating event's jobs belong to one date each.
+         */
+        get: operations["listCalendarEventJobs"];
+        put?: never;
+        /**
+         * Add a job to an event
+         * @description Needs the right to edit the event. For a repeating event give the date. A holder, if named, must be invited. Up to 20 jobs for one date. Nobody is told.
+         */
+        post: operations["addCalendarEventJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/events/{eventId}/jobs/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                eventId: string;
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a job
+         * @description Needs the right to edit the event.
+         */
+        delete: operations["deleteCalendarEventJob"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a job or hand it to someone else
+         * @description Needs the right to edit the event. A new holder must be invited and starts with the job not done. Send an empty assignee to give the job back.
+         */
+        patch: operations["editCalendarEventJob"];
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/events/{eventId}/jobs/{jobId}/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                eventId: string;
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Take an open job, or give back one of mine
+         * @description Someone invited to the event may take a job nobody holds, or give back their own (an editor may give any back). Giving back clears the tick.
+         */
+        put: operations["setCalendarEventJobMine"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/events/{eventId}/jobs/{jobId}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                eventId: string;
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Tick a job or take the tick away
+         * @description The holder, or someone who may edit the event.
+         */
+        put: operations["setCalendarEventJobDone"];
         post?: never;
         delete?: never;
         options?: never;
@@ -8869,6 +9043,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/health/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * My water and sleep goals
+         * @description Only mine; nobody else reads them, a carer included.
+         */
+        get: operations["listHealthGoals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/health/goals/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                kind: "water" | "sleep";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set my goal of one kind
+         * @description Replaces the goal I had. A sleep goal is in hours; a water goal keeps the unit I type.
+         */
+        put: operations["setHealthGoal"];
+        post?: never;
+        /**
+         * Clear my goal of one kind
+         * @description Clearing one I never set is not an error.
+         */
+        delete: operations["clearHealthGoal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups/{groupId}/health/conditions/{conditionId}": {
         parameters: {
             query?: never;
@@ -11122,6 +11345,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/display/join-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The group join code this screen is showing
+         * @description Called with the screen's own token. Answers with the code only while it waits to be used. Once it is used, expires or is cancelled the answer is 404 and the screen takes the code down.
+         */
+        get: operations["getScreenJoinCode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/display/albums": {
         parameters: {
             query?: never;
@@ -11246,6 +11489,33 @@ export interface paths {
          * @description Needs manage_area on display. The screen stops at once and the display stays registered.
          */
         delete: operations["unpairDisplay"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/displays/{displayId}/join-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                displayId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show a group join code on a screen
+         * @description Group Admins only. Makes a short invitation (ten minutes, one use) that the screen shows as a QR code. Whoever scans it joins by the usual invitation page and then waits for a Group Admin to approve. Approval is always required, a Group Admin role cannot be given this way, and a new code replaces the screen's earlier one.
+         */
+        post: operations["showJoinCode"];
+        /**
+         * Take a join code off a screen
+         * @description Group Admins only. Cancels the invitation and takes the code down at once.
+         */
+        delete: operations["cancelJoinCode"];
         options?: never;
         head?: never;
         patch?: never;
@@ -14628,6 +14898,22 @@ export interface components {
             /** @description A day, or empty. */
             endedOn: string;
         };
+        HealthGoal: {
+            /** @enum {string} */
+            kind: "water" | "sleep";
+            /** @description As typed. */
+            target: string;
+            /** @description Hours for sleep; for water, what was typed. */
+            unit: string;
+        };
+        HealthGoalList: {
+            goals: components["schemas"]["HealthGoal"][];
+        };
+        SetHealthGoalRequest: {
+            target: string;
+            /** @description Needed for water; ignored for sleep. */
+            unit?: string;
+        };
         HealthConditionList: {
             conditions: components["schemas"]["HealthCondition"][];
         };
@@ -15957,6 +16243,45 @@ export interface components {
             plan: components["schemas"]["ConvertPlan"];
             task?: components["schemas"]["Task"];
         };
+        ChecklistResetRequest: {
+            /** @description An RFC 5545 rule such as FREQ=WEEKLY;BYDAY=SA. */
+            rule: string;
+            /** @description The first local date and time, for example 2026-12-26T07:00:00. */
+            start: string;
+            zone?: string;
+            carryOver?: boolean;
+            onlyKinds?: string[];
+            exceptKinds?: string[];
+        };
+        ChecklistReset: {
+            rule: string;
+            start: string;
+            zone: string;
+            carryOver?: boolean;
+            onlyKinds?: string[];
+            exceptKinds?: string[];
+            /** @description The round the list is on now, starting at 1. */
+            round: number;
+            /** Format: date-time */
+            roundStarted: string;
+            /** @description How many steps were left undone when the last round ended, when carry-over is on. */
+            carried?: number;
+        };
+        ChecklistRound: {
+            round: number;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            endedAt: string;
+            /** @enum {string} */
+            how: "schedule" | "manual";
+            done: number;
+            total: number;
+            items: components["schemas"]["TaskItem"][];
+        };
+        ChecklistRoundList: {
+            rounds: components["schemas"]["ChecklistRound"][];
+        };
         TaskVersion: {
             revision: number;
             changedBy: string;
@@ -16166,6 +16491,41 @@ export interface components {
             markedBy?: string;
             /** Format: date-time */
             markedAt?: string;
+        };
+        CalendarJob: {
+            id: string;
+            title: string;
+            done: boolean;
+            /** @description The wall-clock start of the date this job belongs to; left out for a single event. */
+            occurrence?: string;
+            /** @description Membership id of the holder; left out while the job is open. */
+            assignee?: string;
+            /** Format: date-time */
+            doneAt?: string;
+            /** @description Membership id of who ticked it. */
+            doneBy?: string;
+        };
+        CalendarJobList: {
+            jobs: components["schemas"]["CalendarJob"][];
+        };
+        AddCalendarJobRequest: {
+            title: string;
+            /** @description The wall-clock start of one date of a repeating event; leave out for a single event. */
+            occurrence?: string;
+            /** @description Membership id of an invited person who holds the job; leave out to keep it open. */
+            assignee?: string;
+        };
+        EditCalendarJobRequest: {
+            title?: string;
+            /** @description Membership id of the new holder, who must be invited. Empty gives the job back. Leave out to keep it as it is. */
+            assignee?: string;
+        };
+        SetCalendarJobMineRequest: {
+            /** @description True takes an open job; false gives back a job I hold. */
+            mine: boolean;
+        };
+        SetCalendarJobDoneRequest: {
+            done: boolean;
         };
         CalendarAttendanceList: {
             attendance: components["schemas"]["CalendarAttendance"][];
@@ -19044,6 +19404,20 @@ export interface components {
             /** Format: date-time */
             endsAt: string;
         };
+        ScreenJoinCode: {
+            /** @description The invitation the QR code carries. */
+            token: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        ShowJoinCodeRequest: {
+            /** @description The role the newcomer starts on, never Group Admin. Friend if left out. */
+            preset?: string;
+        };
+        JoinCodeShown: {
+            /** Format: date-time */
+            expiresAt: string;
+        };
         ScreenNoticeList: {
             notices: components["schemas"]["ScreenNotice"][];
         };
@@ -19417,6 +19791,11 @@ export interface components {
             usage?: {
                 [key: string]: number;
             };
+            /**
+             * Format: date-time
+             * @description Look at another moment instead of now ("What does Sam see?"). It records no usage and changes nothing.
+             */
+            at?: string;
         };
         LauncherEvaluation: {
             device: components["schemas"]["LauncherDevice"];
@@ -34027,6 +34406,276 @@ export interface operations {
             };
         };
     };
+    getChecklistReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The reset settings and the round it is on. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistReset"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group or task, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setChecklistReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistResetRequest"];
+            };
+        };
+        responses: {
+            /** @description The reset settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistReset"];
+                };
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group or task, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clearChecklistReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stopped. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group or task, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    resetChecklistNow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The task after the reset. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group or task, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listChecklistRounds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rounds. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistRoundList"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group or task, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     listTaskVersions: {
         parameters: {
             query?: never;
@@ -36341,6 +36990,354 @@ export interface operations {
                 };
             };
             /** @description No such group, calendar or event, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listCalendarEventJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The jobs. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarJobList"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, calendar, event or job, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    addCalendarEventJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddCalendarJobRequest"];
+            };
+        };
+        responses: {
+            /** @description Added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarJob"];
+                };
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, calendar, event or job, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteCalendarEventJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                eventId: string;
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, calendar, event or job, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    editCalendarEventJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                eventId: string;
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditCalendarJobRequest"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, calendar, event or job, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setCalendarEventJobMine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                eventId: string;
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCalendarJobMineRequest"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, calendar, event or job, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setCalendarEventJobDone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                eventId: string;
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCalendarJobDoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such group, calendar, event or job, or I may not see it. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -49680,6 +50677,157 @@ export interface operations {
             };
         };
     };
+    listHealthGoals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthGoalList"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setHealthGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                kind: "water" | "sleep";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetHealthGoalRequest"];
+            };
+        };
+        responses: {
+            /** @description After the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthGoal"];
+                };
+            };
+            /** @description Not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found, or I may not see it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clearHealthGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                kind: "water" | "sleep";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     deleteHealthCondition: {
         parameters: {
             query?: never;
@@ -56810,6 +57958,44 @@ export interface operations {
             };
         };
     };
+    getScreenJoinCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A code is waiting to be scanned. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenJoinCode"];
+                };
+            };
+            /** @description This screen is not paired. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This screen is not showing a code. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     getDisplayAlbums: {
         parameters: {
             query?: never;
@@ -57101,6 +58287,117 @@ export interface operations {
                 };
             };
             /** @description No such display. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    showJoinCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                displayId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ShowJoinCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description The screen shows the code. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinCodeShown"];
+                };
+            };
+            /** @description This group has no such role. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Only a Group Admin can do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such screen. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    cancelJoinCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                displayId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Only a Group Admin can do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description That screen is not showing a code. */
             404: {
                 headers: {
                     [name: string]: unknown;
