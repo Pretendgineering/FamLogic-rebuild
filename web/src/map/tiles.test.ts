@@ -28,3 +28,26 @@ describe('map pictures', () => {
     expect(plan([])).toBeNull();
   });
 });
+
+describe('a route on the picture', () => {
+  const path = [
+    { lat: 10, lng: 20, label: '08:00 UTC' },
+    { lat: 10.01, lng: 20.01, label: '08:10 UTC' },
+    { lat: 10.02, lng: 20.0, label: '08:20 UTC' },
+  ];
+  it('fits the whole route and gives one trail point per reading', () => {
+    const p = plan([], path)!;
+    expect(p.pins).toHaveLength(0);
+    expect(p.trail).toHaveLength(3);
+    for (const t of p.trail) {
+      expect(t.left).toBeGreaterThanOrEqual(0);
+      expect(t.left).toBeLessThanOrEqual(TILE * 3);
+      expect(t.top).toBeGreaterThanOrEqual(0);
+      expect(t.top).toBeLessThanOrEqual(TILE * 3);
+    }
+    expect(p.trail[0].label).toBe('08:00 UTC');
+  });
+  it('is the same as before when there is no route', () => {
+    expect(plan([{ lat: 10, lng: 20, label: 'A' }])!.trail).toEqual([]);
+  });
+});

@@ -2,13 +2,15 @@
   // My location history: how long it is kept, replaying a day, and deleting it. Someone else's day opens
   // only if they gave me the history grant and still share with me; otherwise it is simply not there.
   import { onMount } from 'svelte';
-  import { Api, ApiError, type GroupMembership, type LocationSettings, type Member } from '../api/client';
+  import { Api, ApiError, type GroupMembership, type LocationSettings, type MapServices, type Member } from '../api/client';
+  import MapPicture from './MapPicture.svelte';
+  import type { Pt } from './tiles';
   import Banner from '../ui/Banner.svelte';
   import Button from '../ui/Button.svelte';
   import Card from '../ui/Card.svelte';
   import { dayLine, historyKeepChoices, historyLine, visitLine } from './words';
 
-  let { api, group, members }: { api: Api; group: GroupMembership; members: Member[] } = $props();
+  let { api, group, members, services = null }: { api: Api; group: GroupMembership; members: Member[]; services?: MapServices | null } = $props();
 
   let set = $state<LocationSettings | null>(null);
   let keep = $state('30');
@@ -16,6 +18,9 @@
   let day = $state(new Date().toISOString().slice(0, 10));
   let lines = $state<string[] | null>(null);
   let stays = $state<string[]>([]);
+  // The day as a route on the map picture, only when pictures are on, with a slider to move along it.
+  let route = $state<Pt[]>([]);
+  let step = $state(0);
   let month = $state(new Date().toISOString().slice(0, 7));
   let days = $state<{ day: string; points: number; distanceM: number; stays: number; placeMinutes: number }[] | null>(null);
   let deleteFrom = $state('');
@@ -62,6 +67,8 @@
     try {
       const r = await api.locationHistory(group.groupId, person, day);
       lines = r.points.map(historyLine);
+      route = r.points.map((x) => ({ lat: x.lat, lng: x.lng, label: new Date(x.at).toISOString().slice(11, 16) + ' UTC' }));
+      step = 0;
       // Arrivals and departures follow the same grant and are simply absent where they are not shared.
       try {
         stays = (await api.locationVisits(group.groupId, person, day)).visits.map(visitLine);
@@ -127,7 +134,17 @@
     <div class="acts"><Button variant="secondary" onclick={() => void replay()}>Show that day</Button></div>
     {#if lines !== null}
       {#if lines.length === 0}<p class="quiet">No points on that day.</p>
-      {:else}<ul class="plain">{#each lines as l, i (i)}<li>{l}</li>{/each}</ul>{/if}
+      {:else}
+        {#if services?.tiles && route.length > 0}
+          <MapPicture points={[]} path={route} cursor={step} template={services.tileUrl} attribution={services.attribution} />
+          {#if route.length > 1}
+            <label class="f">Move along the day: {lines[step]}
+              <input type="range" min="0" max={route.length - 1} step="1" bind:value={step} />
+            </label>
+          {/if}
+        {/if}
+        <ul class="plain">{#each lines as l, i (i)}<li>{l}</li>{/each}</ul>
+      {/if}
       {#if stays.length > 0}
         <p class="quiet">Arrivals and departures at saved places, kept 90 days.</p>
         <ul class="plain">{#each stays as l, i (i)}<li>{l}</li>{/each}</ul>
