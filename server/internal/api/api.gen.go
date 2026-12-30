@@ -12726,6 +12726,8 @@ type PlacePoint struct {
 
 // PlaceReminder defines model for PlaceReminder.
 type PlaceReminder struct {
+	// AskPurchase A leave reminder that asks what was bought. It only asks; Pantry changes when the answer is confirmed there.
+	AskPurchase *bool                  `json:"askPurchase,omitempty"`
 	CooldownMin int                    `json:"cooldownMin"`
 	Direction   PlaceReminderDirection `json:"direction"`
 	Done        bool                   `json:"done"`
@@ -12747,6 +12749,9 @@ type PlaceReminderList struct {
 
 // PlaceReminderRequest defines model for PlaceReminderRequest.
 type PlaceReminderRequest struct {
+	// AskPurchase Only for a leave reminder.
+	AskPurchase *bool `json:"askPurchase,omitempty"`
+
 	// CooldownMin Minutes before the same reminder may fire again. Left out means 30, up to 1440.
 	CooldownMin *int                          `json:"cooldownMin,omitempty"`
 	Direction   PlaceReminderRequestDirection `json:"direction"`

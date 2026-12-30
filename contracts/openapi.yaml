@@ -46191,6 +46191,7 @@ components:
         cooldownMin: {type: integer}
         lastFired: {type: string}
         done: {type: boolean}
+        askPurchase: {type: boolean, description: "A leave reminder that asks what was bought. It only asks; Pantry changes when the answer is confirmed there."}
     PlaceReminderList:
       type: object
       required: [reminders]
@@ -46205,6 +46206,7 @@ components:
         text: {type: string, maxLength: 200}
         once: {type: boolean}
         cooldownMin: {type: integer, description: "Minutes before the same reminder may fire again. Left out means 30, up to 1440."}
+        askPurchase: {type: boolean, description: "Only for a leave reminder."}
     ExportRequest:
       type: object
       required: [modules]

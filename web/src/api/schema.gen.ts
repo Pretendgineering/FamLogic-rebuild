@@ -20451,6 +20451,8 @@ export interface components {
             cooldownMin: number;
             lastFired: string;
             done: boolean;
+            /** @description A leave reminder that asks what was bought. It only asks; Pantry changes when the answer is confirmed there. */
+            askPurchase?: boolean;
         };
         PlaceReminderList: {
             reminders: components["schemas"]["PlaceReminder"][];
@@ -20463,6 +20465,8 @@ export interface components {
             once?: boolean;
             /** @description Minutes before the same reminder may fire again. Left out means 30, up to 1440. */
             cooldownMin?: number;
+            /** @description Only for a leave reminder. */
+            askPurchase?: boolean;
         };
         ExportRequest: {
             /** @description What to export. Tasks include checklists, chores and routines. Budget and health are only exported with a password: asking for either without one is refused with 400. */
