@@ -474,8 +474,8 @@ private fun GroupPart(feature: GroupFeature, active: GroupMembership, state: She
         GroupFeature.Tools -> {
             LaunchedEffect(active.groupId, active.isGroupAdmin, LocalChangesSeen.current) { model.tools.open(active.groupId, active.isGroupAdmin) }
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.timers.open(active.groupId, active.membershipId) }
-            LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.timelines.open(active.groupId); model.wake.open(active.groupId); model.meetings.open(active.groupId) }
-            org.famlogic.feature.tools.ToolsCard(model.tools, model.timers, model.timelines, model.wake, model.meetings, active.membershipId)
+            LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.timelines.open(active.groupId); model.wake.open(active.groupId); model.meetings.open(active.groupId); model.progress.open(active.groupId) }
+            org.famlogic.feature.tools.ToolsCard(model.tools, model.timers, model.timelines, model.wake, model.meetings, active.membershipId, model.progress)
         }
         GroupFeature.Meals -> {
             LaunchedEffect(active.groupId, LocalChangesSeen.current) { model.meals.open(active.groupId) }
