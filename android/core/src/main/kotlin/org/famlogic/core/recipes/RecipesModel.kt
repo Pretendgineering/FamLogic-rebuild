@@ -114,7 +114,8 @@ class RecipesModel(
 ) {
     private val _state = MutableStateFlow(RecipesState())
     val state: StateFlow<RecipesState> = _state
-    private var groupId: String? = null
+    var groupId: String? = null
+        private set
 
     fun open(groupId: String) {
         if (this.groupId != groupId) _state.value = RecipesState()
