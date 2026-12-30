@@ -225,6 +225,8 @@ export type ShopStore = components['schemas']['ShopStore'];
 export type AisleGrouping = components['schemas']['AisleGrouping'];
 export type PantryAdjustment = components['schemas']['PantryAdjustment'];
 export type PantryReason = components['schemas']['AdjustPantryRequest']['reason'];
+export type PlaceReminder = components['schemas']['PlaceReminder'];
+export type PlaceReminderRequest = components['schemas']['PlaceReminderRequest'];
 export type PurchaseLine = components['schemas']['PurchaseLine'];
 export type Recipe = components['schemas']['Recipe'];
 export type RecipeIngredient = components['schemas']['RecipeIngredient'];
@@ -1208,6 +1210,9 @@ export class Api {
   locationViewers = (groupId: string) => this.call<{ viewers: LocationViewer[] }>('GET', `${this.locationPath(groupId)}/viewers`);
   whatCanIMake = (groupId: string, servings = 0) => this.call<{ recipes: MealCookable[] }>('GET', `${this.mealPath(groupId)}/what-can-i-make${servings > 0 ? `?servings=${servings}` : ''}`);
   retirePantryItem = (groupId: string, id: string) => this.call<void>('DELETE', `${this.pantryPath(groupId)}/${encodeURIComponent(id)}`);
+  placeReminders = (groupId: string) => this.call<{ reminders: PlaceReminder[] }>('GET', `/v1/groups/${encodeURIComponent(groupId)}/place-reminders`);
+  addPlaceReminder = (groupId: string, b: PlaceReminderRequest) => this.call<PlaceReminder>('POST', `/v1/groups/${encodeURIComponent(groupId)}/place-reminders`, b);
+  removePlaceReminder = (groupId: string, id: string) => this.call<void>('DELETE', `/v1/groups/${encodeURIComponent(groupId)}/place-reminders/${encodeURIComponent(id)}`);
   confirmPurchase = (groupId: string, lines: PurchaseLine[]) => this.call<{ items: PantryItem[] }>('POST', `${this.pantryPath(groupId)}/purchases`, { lines });
   sendMealsToChecklist = (groupId: string, body: { taskId: string; from: string; days: number; onlyShort: boolean }) => this.call<{ added: number; skipped: number }>('POST', `${this.mealPath(groupId)}/send-to-checklist`, body);
   private recipePath = (groupId: string) => `/v1/groups/${encodeURIComponent(groupId)}/recipes`;

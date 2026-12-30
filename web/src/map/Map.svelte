@@ -16,6 +16,7 @@
   import Checkup from './Checkup.svelte';
   import BatteryPlan from './BatteryPlan.svelte';
   import PrivacyZones from './PrivacyZones.svelte';
+  import PlaceReminders from './PlaceReminders.svelte';
   import { batteryLine, parseCoord, placeLine, precisionWords, stateLine, whereLine } from './words';
 
   let { api, group, refresh = 0 }: { api: Api; group: GroupMembership; refresh?: number } = $props();
@@ -26,6 +27,7 @@
     { id: 'people', label: 'People and places' },
     { id: 'zones', label: 'Private zones' },
     { id: 'history', label: 'History' },
+    { id: 'reminders', label: 'My reminders' },
     { id: 'journeys', label: 'Journeys' },
     { id: 'checkup', label: 'Privacy check-up' },
   ];
@@ -300,6 +302,8 @@
   <PrivacyZones {api} {group} />
 {:else if tab === 'history'}
   <History {api} {group} {members} {services} />
+{:else if tab === 'reminders'}
+  <PlaceReminders {api} {group} {places} />
 {:else if tab === 'checkup'}
   <Checkup {api} {group} ongo={(id) => (tab = id)} />
 {:else}

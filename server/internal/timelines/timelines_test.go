@@ -164,3 +164,32 @@ func TestAScreenFollowsTheTimelineGivenToItForToday(t *testing.T) {
 		t.Fatalf("another screen is untouched: %q", got)
 	}
 }
+
+func TestAScreenKeepsABlocksRoutineOnlyWhenItIsForEveryoneAndOnScreens(t *testing.T) {
+	f, ctx := newFx(t)
+	now := time.Now().UTC().Format(time.RFC3339)
+	add := func(id, members string, onScreens int) {
+		t.Helper()
+		if _, err := f.db.Exec(`INSERT INTO routines (id, group_id, title, kind, members, on_screens, created_by, created_at, updated_at) VALUES (?, ?, 'Out', 'routine', ?, ?, ?, ?, ?)`, id, f.group, members, onScreens, f.julesMem, now, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	add("rt_on", "[]", 1)
+	add("rt_off", "[]", 0)
+	add("rt_named", `["`+f.julesMem+`"]`, 1)
+	tl, err := f.c.Save(ctx, f.robin, Input{Name: "School day", Zone: "UTC", Shared: true, Blocks: []Block{
+		{Start: 7 * 60, End: 8 * 60, Label: "On", RoutineID: "rt_on"},
+		{Start: 8 * 60, End: 9 * 60, Label: "Off", RoutineID: "rt_off"},
+		{Start: 9 * 60, End: 10 * 60, Label: "Named", RoutineID: "rt_named"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := f.c.ScreenTimeline(ctx, f.group, tl.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Blocks[0].RoutineID != "rt_on" || got.Blocks[1].RoutineID != "" || got.Blocks[2].RoutineID != "" {
+		t.Fatalf("only a routine for everyone that is on screens may stay linked: %+v", got.Blocks)
+	}
+}

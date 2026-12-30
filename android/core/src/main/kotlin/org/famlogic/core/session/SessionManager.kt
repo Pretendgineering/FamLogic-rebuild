@@ -61,6 +61,8 @@ class SessionManager(
             useToken(saved.token)
             try {
                 return StartState.SignedIn(identity.me())
+            } catch (e: AddressRefused) {
+                return StartState.Unreachable(addressRefused())
             } catch (e: IOException) {
                 return StartState.Unreachable(UNREACHABLE)
             } catch (e: ClientException) {
@@ -80,6 +82,8 @@ class SessionManager(
                 s.needsSetup -> StartState.SetupOff
                 else -> StartState.NeedsSignIn
             }
+        } catch (e: AddressRefused) {
+            StartState.Unreachable(addressRefused())
         } catch (e: IOException) {
             StartState.Unreachable(UNREACHABLE)
         } catch (e: ClientException) {
@@ -89,6 +93,10 @@ class SessionManager(
             StartState.Unreachable(refused(null))
         }
     }
+
+    private fun addressRefused() =
+        "The server's address refused this phone. Some homes only allow the server on home Wi-Fi or over a VPN. " +
+            "Your sign-in is kept, so try again once you are on that network, or change the server."
 
     private fun refused(status: Int?): String {
         val code = if (status != null) " (answer $status)" else ""

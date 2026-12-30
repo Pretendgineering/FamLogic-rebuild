@@ -1,6 +1,7 @@
 package org.famlogic.feature.shell
 
 import androidx.compose.foundation.background
+import org.famlogic.core.ui.famClickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -247,7 +248,7 @@ private fun HomeAction(label: String, icon: List<String>, onClick: () -> Unit) {
         Modifier.size(maxOf(Fam.sizes.controlMin, 48.dp))
             .background(c.accentSoft, androidx.compose.foundation.shape.CircleShape)
             .semantics { contentDescription = label; role = androidx.compose.ui.semantics.Role.Button }
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
+            .famClickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { org.famlogic.core.ui.FamIcon(icon, size = 24.dp, color = c.secondary) }
 }
@@ -439,7 +440,7 @@ private fun GroupRow(g: GroupMembership, isActive: Boolean, unread: Int, onClick
                 .fillMaxWidth()
                 .background(if (isActive) c.accentSoft else c.surface, shape)
                 .border(2.dp, if (isActive) c.accent else c.line, shape)
-                .clickable(enabled = usable, onClick = onClick, interactionSource = remember { MutableInteractionSource() }, indication = null)
+                .famClickable(enabled = usable, onClick = onClick, interactionSource = remember { MutableInteractionSource() }, indication = null)
                 .padding(horizontal = Fam.space(4), vertical = Fam.space(3)),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Fam.space(3)),

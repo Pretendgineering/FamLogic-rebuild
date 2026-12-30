@@ -37,6 +37,7 @@ let power = { lowPercent: 20, criticalPercent: 10, saver: 'off', minIntervalSec:
 let saved = [];
 let checkupDone = '';
 const zones = [];
+const reminders = [];
 await page.route('https://tiles.example.test/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64') }));
 await page.route('**/v1/**', (route) => {
   const req = route.request();
@@ -75,6 +76,14 @@ await page.route('**/v1/**', (route) => {
   if (u.pathname === '/v1/groups/g1/location/viewers') return json({ viewers: settings.sharing ? settings.viewers.map((v) => ({ membershipId: v, precision: settings.precision })) : [] });
   if (u.pathname === '/v1/groups/g1/map-services') return json({ tiles: true, tileUrl: 'https://tiles.example.test/{z}/{x}/{y}.png', attribution: 'Test map data', search: true });
   if (u.pathname === '/v1/groups/g1/map-search') { calls.push('SEARCH ' + u.searchParams.get('q')); return json({ results: [{ name: 'Cedar Lake Park, Lakeside', lat: 12.5, lng: 22.25 }] }); }
+  if (u.pathname === '/v1/groups/g1/place-reminders' && req.method() === 'GET') return json({ reminders });
+  if (u.pathname === '/v1/groups/g1/place-reminders' && req.method() === 'POST') {
+    const b = req.postDataJSON();
+    calls.push('REMINDER ' + JSON.stringify(b));
+    reminders.push({ id: 'r1', placeName: 'School', lastFired: '', done: false, once: false, cooldownMin: 30, ...b });
+    return json(reminders.at(-1), 201);
+  }
+  if (u.pathname === '/v1/groups/g1/pantry/purchases') { calls.push('PURCHASE ' + JSON.stringify(req.postDataJSON())); return json({ items: [] }); }
   if (u.pathname === '/v1/groups/g1/privacy-zones' && req.method() === 'GET') return json({ zones });
   if (u.pathname === '/v1/groups/g1/privacy-zones' && req.method() === 'POST') {
     const b = req.postDataJSON();
@@ -203,6 +212,21 @@ check((await page.locator('figure[aria-label="Map picture"] figcaption').innerTe
 check((await page.locator('figure[aria-label="Map picture"] img').first().getAttribute('src')).startsWith('https://tiles.example.test/'), 'tiles come from the configured address');
 check(t.includes('Battery 42%, charging'), 'a shared battery is shown beside the person');
 check(!t.split('Sam')[1].split('Pat')[0].includes('Battery'), 'nobody else shows a battery');
+// A leave reminder that asks what I bought: nothing reaches Pantry until I press Add to Pantry.
+await page.getByRole('tab', { name: 'My reminders', exact: true }).click();
+const rem = page.locator('section[aria-label="My place reminders"]');
+await rem.getByLabel('Place').selectOption('p1');
+await rem.getByLabel('When').selectOption('leave');
+await rem.getByLabel('Ask what I bought').check();
+await rem.getByRole('button', { name: 'Save reminder' }).click();
+await page.waitForSelector('text=Reminder saved.');
+check(calls.some((c) => c.startsWith('REMINDER') && c.includes('"askPurchase":true') && c.includes('"text":"What did you buy?"')), `calls: ${calls}`);
+await rem.getByRole('button', { name: 'What did you buy?' }).click();
+check(!calls.some((c) => c.startsWith('PURCHASE')), 'Pantry changed before it was confirmed');
+await rem.getByLabel('Item').fill('Oat milk');
+await rem.getByRole('button', { name: 'Add to Pantry' }).click();
+await page.waitForSelector('text=Added to Pantry.');
+check(calls.includes('PURCHASE {"lines":[{"name":"Oat milk","quantity":1}]}'), `calls: ${calls}`);
 await page.getByRole('tab', { name: 'Private zones', exact: true }).click();
 const zonesCard = page.locator('section[aria-label="Private zones"]');
 await page.waitForSelector('text=private zones yet');

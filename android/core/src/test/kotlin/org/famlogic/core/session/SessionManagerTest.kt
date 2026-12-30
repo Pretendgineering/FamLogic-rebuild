@@ -88,7 +88,7 @@ class SessionManagerTest {
     fun aRefusalFromAProxyIsReportedNotACrash() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(403))
         val s = manager.start()
-        assertTrue(s is StartState.Unreachable && "403" in s.message)
+        assertTrue(s is StartState.Unreachable && "home Wi-Fi" in s.message)
     }
 
     @Test
@@ -97,6 +97,33 @@ class SessionManagerTest {
         server.enqueue(MockResponse().setResponseCode(403))
         assertTrue(manager.start() is StartState.Unreachable)
         assertEquals("fls_ok", store.load()?.token)
+    }
+
+    private fun behindProxy() = SessionManager(server.url("/").toString().trimEnd('/'), store, org.famlogic.core.session.Hardened.client, "Test phone")
+
+    private fun accessList() = MockResponse().setResponseCode(403).setHeader("Content-Type", "text/html").setBody("<html>403 Forbidden</html>")
+
+    @Test
+    fun anAccessListPageOnOpeningKeepsTheSignInAndSaysWhy() = runBlocking {
+        store.save(StoredSession("fls_ok", "dev_1", "acc_1"))
+        server.enqueue(accessList())
+        val s = behindProxy().start()
+        assertTrue(s is StartState.Unreachable && "home Wi-Fi" in s.message)
+        assertEquals("fls_ok", store.load()?.token)
+    }
+
+    @Test
+    fun anAccessListPageBeforeSignInSaysWhy() = runBlocking {
+        server.enqueue(accessList())
+        val s = behindProxy().start()
+        assertTrue(s is StartState.Unreachable && "home Wi-Fi" in s.message)
+    }
+
+    @Test
+    fun theServersOwnRefusalStaysARefusal() = runBlocking {
+        server.enqueue(json(403, """{"error":"not allowed"}"""))
+        val e = runCatching { org.famlogic.core.api.apis.IdentityApi(server.url("/").toString().trimEnd('/'), org.famlogic.core.session.Hardened.client).setupStatus() }.exceptionOrNull()
+        assertTrue(e is org.famlogic.core.api.infrastructure.ClientException)
     }
 
     @Test

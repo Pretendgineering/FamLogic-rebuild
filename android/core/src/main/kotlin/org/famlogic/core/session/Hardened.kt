@@ -14,6 +14,13 @@ open class NotFamLogicAnswer(message: String) : IOException(message)
 class ServerRefused(val code: Int) : NotFamLogicAnswer("The server answered $code")
 
 /**
+ * A "not allowed" (401 or 403) that is not FamLogic's own: it has no JSON body, so it came from something in front of the server
+ * (an access list, a firewall, a login wall). Some homes only allow the server on home Wi-Fi or over a VPN. It is treated as "cannot
+ * reach the server": the sign-in stays, saved content stays, unsent changes wait, and it works again once the phone is back at home.
+ */
+class AddressRefused(val code: Int) : NotFamLogicAnswer("The server's address answered $code")
+
+/**
  * The one place that keeps a bad answer from ending the app.
  *
  * Every call goes through [client]. A server error (5xx) or an HTML page (what a proxy or a login wall sends) is turned into an
@@ -33,6 +40,10 @@ object Hardened {
             val r = chain.proceed(chain.request())
             if (r.code >= 500) { r.close(); throw ServerRefused(r.code) }
             val type = r.body?.contentType()
+            if ((r.code == 401 || r.code == 403) && !(type != null && type.subtype.contains("json", ignoreCase = true))) {
+                r.close()
+                throw AddressRefused(r.code)
+            }
             if (r.code != 204 && r.code != 304 && type != null && type.subtype.equals("html", ignoreCase = true) && r.code < 400) {
                 r.close()
                 throw NotFamLogicAnswer("The address answered with a web page, not FamLogic")

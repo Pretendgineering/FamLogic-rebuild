@@ -54,6 +54,8 @@ type Reminder struct {
 	CooldownMin int    `json:"cooldownMin"`
 	LastFired   string `json:"lastFired"`
 	Done        bool   `json:"done"`
+	// AskPurchase: a leave reminder that asks "what did you buy?". It only asks; nothing changes until the answer is confirmed.
+	AskPurchase bool `json:"askPurchase"`
 }
 
 // Input makes a reminder.
@@ -63,6 +65,7 @@ type Input struct {
 	Text        string
 	Once        bool
 	CooldownMin int
+	AskPurchase bool
 }
 
 // Notifier tells a person. The notice names the reminder; the words are read from it.
@@ -113,6 +116,9 @@ func (s *Service) Create(ctx context.Context, a records.Actor, in Input) (Remind
 	if in.Text == "" || utf8.RuneCountInString(in.Text) > maxText || (in.Direction != Arrive && in.Direction != Leave) {
 		return Reminder{}, ErrBad
 	}
+	if in.AskPurchase && in.Direction != Leave {
+		return Reminder{}, ErrBad
+	}
 	if in.CooldownMin == 0 {
 		in.CooldownMin = DefaultCooldown
 	}
@@ -132,11 +138,11 @@ func (s *Service) Create(ctx context.Context, a records.Actor, in Input) (Remind
 		once = 1
 	}
 	id := ids.New("pr", s.now())
-	if _, err := s.DB.ExecContext(ctx, `INSERT INTO place_reminders (id, group_id, membership_id, place_id, direction, text, once, cooldown_min, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		id, a.GroupID, me, pl.ID, in.Direction, in.Text, once, in.CooldownMin, stamp(s.now())); err != nil {
+	if _, err := s.DB.ExecContext(ctx, `INSERT INTO place_reminders (id, group_id, membership_id, place_id, direction, text, once, cooldown_min, created_at, ask_purchase) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		id, a.GroupID, me, pl.ID, in.Direction, in.Text, once, in.CooldownMin, stamp(s.now()), btoi(in.AskPurchase)); err != nil {
 		return Reminder{}, err
 	}
-	return Reminder{ID: id, PlaceID: pl.ID, PlaceName: pl.Name, Direction: in.Direction, Text: in.Text, Once: in.Once, CooldownMin: in.CooldownMin}, nil
+	return Reminder{ID: id, PlaceID: pl.ID, PlaceName: pl.Name, Direction: in.Direction, Text: in.Text, Once: in.Once, CooldownMin: in.CooldownMin, AskPurchase: in.AskPurchase}, nil
 }
 
 // List returns my reminders, with the place's name. A reminder at a place that has since been archived is shown with a blank name.
@@ -145,7 +151,7 @@ func (s *Service) List(ctx context.Context, a records.Actor) ([]Reminder, error)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT r.id, r.place_id, COALESCE(p.name, ''), r.direction, r.text, r.once, r.cooldown_min, r.last_fired, r.done_at IS NOT NULL
+	rows, err := s.DB.QueryContext(ctx, `SELECT r.id, r.place_id, COALESCE(p.name, ''), r.direction, r.text, r.once, r.cooldown_min, r.last_fired, r.done_at IS NOT NULL, r.ask_purchase
 		FROM place_reminders r LEFT JOIN places p ON p.id = r.place_id AND p.archived_at IS NULL
 		WHERE r.membership_id = ? AND r.removed_at IS NULL ORDER BY r.created_at, r.id`, me)
 	if err != nil {
@@ -155,11 +161,12 @@ func (s *Service) List(ctx context.Context, a records.Actor) ([]Reminder, error)
 	out := []Reminder{}
 	for rows.Next() {
 		var r Reminder
-		var once int
-		if err := rows.Scan(&r.ID, &r.PlaceID, &r.PlaceName, &r.Direction, &r.Text, &once, &r.CooldownMin, &r.LastFired, &r.Done); err != nil {
+		var once, ask int
+		if err := rows.Scan(&r.ID, &r.PlaceID, &r.PlaceName, &r.Direction, &r.Text, &once, &r.CooldownMin, &r.LastFired, &r.Done, &ask); err != nil {
 			return nil, err
 		}
 		r.Once = once == 1
+		r.AskPurchase = ask == 1
 		out = append(out, r)
 	}
 	return out, rows.Err()
@@ -310,4 +317,11 @@ func (s *Service) fire(ctx context.Context, a records.Actor, member, place, dir 
 		}
 	}
 	return nil
+}
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

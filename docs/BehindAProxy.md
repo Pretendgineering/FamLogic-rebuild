@@ -1,6 +1,6 @@
 # Running FamLogic behind a reverse proxy
 
-A reverse proxy (Nginx Proxy Manager, nginx, Caddy, Traefik, Cloudflare) sits between the phone and FamLogic. FamLogic works behind any of them, but a few of their default settings break the Android app while the website still looks fine. This page lists what the app needs and how to fix each proxy. For choosing a way in from outside the house, see [RemoteAccess.md](RemoteAccess.md).
+A reverse proxy (Nginx Proxy Manager, NPMplus, nginx, Caddy, Traefik, Cloudflare) sits between the phone and FamLogic. FamLogic works behind any of them, but a few of their default settings break the Android app while the website still looks fine. This page lists what the app needs and how to fix each proxy. For choosing a way in from outside the house, see [RemoteAccess.md](RemoteAccess.md).
 
 ## What the app needs from any proxy
 
@@ -15,7 +15,7 @@ FamLogic does not read `X-Forwarded-For`, `X-Forwarded-Proto` or `Forwarded`, an
 
 ## nginx and Nginx Proxy Manager
 
-Nginx Proxy Manager writes nginx files for you. Use the same settings: in the proxy host, turn on **Websockets Support** (harmless here) and put the lines below in the **Advanced** tab. The working file is [deploy/proxy/nginx.conf](../deploy/proxy/nginx.conf).
+(NPMplus has its own section below.) Nginx Proxy Manager writes nginx files for you. Use the same settings: in the proxy host, turn on **Websockets Support** (harmless here) and put the lines below in the **Advanced** tab. The working file is [deploy/proxy/nginx.conf](../deploy/proxy/nginx.conf).
 
 ```
 client_max_body_size 30m;     # nginx allows only 1 MiB by default
@@ -25,6 +25,26 @@ proxy_http_version 1.1;
 ```
 
 In Nginx Proxy Manager, also **turn off "Block Common Exploits"** for this host if the app is refused. That option refuses requests that look like attacks and can refuse a phone app's calls. If you also use an Access List, leave it off this host or allow `/v1/`.
+
+## NPMplus
+
+NPMplus ([ZoeyVid/NPMplus](https://github.com/ZoeyVid/NPMplus)) is a different project from Nginx Proxy Manager: it has its own switches and drops some of the old ones. What follows is from its README and its configuration templates, read on 30 December 2026. It has not been run against FamLogic in our checks, so if something below does not match what you see, tell us.
+
+**What is fine as it comes**
+
+- **Live updates.** FamLogic's stream sends the header `X-Accel-Buffering: no`, and NPMplus's "Response Buffering" honours it in its default "On (auto)" choice. If live updates arrive late, set Response Buffering to **Off (auto)** on the FamLogic host, which the NPMplus README recommends for server-sent events.
+- **Websockets** are always on in NPMplus (the switch was removed), so there is nothing to turn on. FamLogic does not use them anyway.
+- **Upload size.** nginx's global limit in NPMplus is off (`client_max_body_size 0`) for proxy hosts. The 1 MiB limit in its configuration belongs to NPMplus's own admin page, not to your hosts.
+- **Forwarded addresses.** NPMplus sets the usual forwarding headers. FamLogic ignores them (see above).
+
+**What can refuse the app**
+
+- **"Send noindex header and block some user agents"** on the host. It answers with status 444 (the connection is closed with no reply, so the app reports a network error, not a 403) to crawlers it lists: search engine and AI crawler names such as Googlebot, GPTBot and ClaudeBot. It does not list `okhttp`, so it should not stop the app, but it is the first thing to switch off while testing.
+- **CrowdSec AppSec.** If you set up CrowdSec with AppSec, it blocks requests with a body over **10 MiB** by default, which would refuse larger FamLogic uploads (FamLogic allows 25 MiB). Turn on **Disable CrowdSec AppSec** for the FamLogic host, or for the path `/v1/` in a custom location. AppSec also buffers upload bodies whatever other setting you choose. Other CrowdSec rules, and any CrowdSec ban list, can also refuse a phone's address; check CrowdSec's decisions for the phone's mobile address.
+- **Access lists, country blocks and "Auth Request"** (Anubis, Authelia, oauth2-proxy, Tinyauth). A login or challenge page in front of `/v1/` stops the app, because the app cannot answer it. Anubis in particular answers with 401 or 403 and a challenge. Leave these off the FamLogic host, or bypass `/v1/`.
+- **Cloudflare in front of NPMplus.** If you also use Cloudflare's proxy, its bot protection and WAF rules apply first; see the Cloudflare section below.
+
+**A short checklist for NPMplus:** on the FamLogic proxy host, turn off the user-agent blocking, turn on "Disable CrowdSec AppSec", remove any access list or auth request, leave Response Buffering on "On (auto)" (or "Off (auto)"), and then run the two curl checks at the end of this page.
 
 ## Caddy
 
