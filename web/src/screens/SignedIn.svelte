@@ -285,13 +285,15 @@
     window.removeEventListener('online', goOnline);
     window.removeEventListener('offline', goOffline);
   });
+  let mainEl = $state<HTMLElement | null>(null);
 </script>
 
 {#if offline}<OfflineBanner {pending} />{/if}
 
+<button type="button" class="skip" onclick={() => mainEl?.focus()}>Skip to the page</button>
 <div class="frame">
 {#if !loading && active}<Nav places={navPlaces} current={currentId} badges={navBadges} />{/if}
-<main class="content">
+<main class="content" tabindex="-1" bind:this={mainEl}>
 {#if demo}
   <Banner kind="info">Demo: a made-up family. It starts fresh when the server restarts and sends nothing to anyone.</Banner>
 {/if}
@@ -436,6 +438,10 @@
 
 <style>
   .frame { display: block; }
+  /* The first stop for the keyboard, so nobody tabs through the whole bar on every page. Drawn only when focused. */
+  .skip { position: absolute; inset-inline-start: var(--s2); inset-block-start: var(--s2); z-index: 1000; transform: translateY(-300%); min-height: var(--control-min); padding: 0 var(--s4); font: inherit; font-weight: 600; color: var(--c-text); background: var(--c-surface); border: 2px solid var(--c-accent); border-radius: var(--r-button); cursor: pointer; }
+  .skip:focus { transform: none; }
+  .content:focus { outline: none; }
   .content { min-width: 0; padding: var(--s4) var(--s4) 6rem; }
   .head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; margin: 0 0 var(--s4); }
   .titles { min-width: 0; }
